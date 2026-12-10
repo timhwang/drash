@@ -8,6 +8,7 @@ import anthropic
 
 from . import report
 from .llm import DEFAULT_MODEL, Claude, ModelCutOff, ModelRefused
+from . import shelf
 from .pipeline import Settings, generate
 
 EPILOG = """\
@@ -49,6 +50,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--judge-model", default=DEFAULT_MODEL, help=f"model that judges (default {DEFAULT_MODEL})")
     parser.add_argument("--effort", default="high", choices=("low", "medium", "high", "xhigh", "max"),
                         help="how hard the model thinks when proposing and judging (default high)")
+    parser.add_argument("--library", default=shelf.DEFAULT, metavar="NAME",
+                        help="the shared library of proved theorems to consult, so that the run does not repeat "
+                             f"what is already there (default {shelf.DEFAULT}); it is brought up to date first")
+    parser.add_argument("--no-library", action="store_true", help="do not consult a library")
+    parser.add_argument("--segulah", action="store_true",
+                        help="open the work with a segulah, a short traditional text said for protection and a good "
+                             "outcome, chosen at random from a small set; it is appended to the report")
     parser.add_argument("--out", default="runs", metavar="DIR", help="folder for the run's files (default ./runs)")
     parser.add_argument("--quiet", action="store_true", help="do not print progress or the report")
     args = parser.parse_args(argv)
@@ -59,10 +67,11 @@ def main(argv: list[str] | None = None) -> int:
     reference = args.reference or "Torah"
 
     settings = Settings(args.candidates, args.rounds, args.attempts, args.model, args.judge_model, args.effort,
-                        args.prefer)
+                        args.prefer, args.segulah)
     log = (lambda message: None) if args.quiet else (lambda message: print(message, file=sys.stderr))
     try:
-        run = generate(reference, Claude(), settings, log, question=args.question)
+        held = None if args.no_library else shelf.load(args.library, log)
+        run = generate(reference, Claude(), settings, log, question=args.question, library=held)
     except ValueError as error:  # a reference that is not in the Torah
         hint = "" if args.question else f'; to ask a question instead, use: drash --question "{reference}"'
         return _fail(f"{error}{hint}")

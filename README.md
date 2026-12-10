@@ -49,7 +49,7 @@ flowchart TD
    ordinary value, so the model does not do arithmetic in its head. A long
    segment, or the whole Torah, is not read in full: the model chooses which
    passages to read closely and which words to look up across the text.
-2. **Propose.** Claude proposes theorems. Each has a formal goal in the claim
+2. **Propose.** Claude is shown what the shared library already holds, and proposes theorems that are not in it. Each has a formal goal in the claim
    language of remez, a motivation in prose, and a label saying whether it is
    a known teaching or a new finding. A goal may contain holes (`?x`) for the
    prover to fill, so "which word of this chapter shares the value of this
@@ -215,6 +215,9 @@ down proposals that do not, and the reflection speaks to it.
 |---|---|---|
 | `-q`, `--question TEXT` | none | An open question to start from. With no passage given, the whole Torah is the field |
 | `--prefer KIND` | `either` | Look for `new` findings, `known` teachings, or `either` |
+| `--library NAME` | `masorah` | The shared library to consult so that the run does not repeat it. See below |
+| `--no-library` | | Do not consult a library |
+| `--segulah` | off | Open the work with a segulah and append it to the report. See below |
 | `--candidates N` | 6 | Theorems to propose |
 | `--rounds N` | 1 | Rounds of refinement against the judge. 0 means propose, judge once, and go on |
 | `--attempts N` | 3 | How many of the ranked theorems to try to prove before giving up |
@@ -230,11 +233,68 @@ on an error.
 example above took 6 calls and about 24,000 output tokens. More candidates and
 more rounds cost more, roughly in proportion.
 
+### Not repeating what is already proved
+
+[Masorah](https://github.com/timhwang/masorah) is the shared library of
+theorems that have been proved and kept. Every run consults it, so that work
+already done is not done again:
+
+- **Before proposing**, drash brings its copy of the library up to date and
+  verifies its signature. The model is shown the entries most relevant to the
+  passage and told not to propose them again.
+- **Before judging**, each proposal's goal is compared with the library. One
+  that is already there is marked, the judge is told, and it goes to the bottom
+  of the ranking and is never attempted.
+- **Before a result is accepted**, it is compared again. This matters for a
+  goal with blanks: if the prover's first way of filling them is already in the
+  library, the next way is taken, and if every way is there, the proposal is
+  set aside and the next one tried.
+
+The comparison is exact, not a judgement. A claim repeats the library when
+every part of it (each side of an "and") is, in the kernel's spelling, a part
+of some theorem there. The same idea in different words, or with its two sides
+the other way round, is not caught mechanically; for those drash relies on the
+model having been shown the library. The Record at the end of a report says
+how many entries were consulted.
+
+If the library cannot be fetched, the copy already on the machine is used. If
+there is none, the run goes ahead and says that repeats were not checked.
+`--no-library` skips all of this.
+
+### A segulah
+
+A *segulah* (סגולה) is a text or practice traditionally held to bring
+protection or a good outcome. With `--segulah`, drash chooses one at random
+from a small set, recites it before the work begins (it is the first line of
+the run's progress), and appends it to the end of the report with its
+translation and source.
+
+```bash
+drash "Genesis 17" --segulah
+```
+
+| Text | Said for |
+|---|---|
+| The prayer of R. Nechunya ben HaKanah on entering the house of study (Berakhot 28b) | That no error come about through one's work |
+| Psalm 119:18, "Open my eyes, that I may see wonders out of Your Torah" | Insight in study |
+| Psalm 90:17, "Establish the work of our hands" | The success of work undertaken |
+| Psalm 91:1, the opening of the "song against harm" | Protection |
+| Numbers 6:24-26, the priestly blessing | Protection and peace |
+| Genesis 48:16, "The angel who redeems me from all evil" | Protection from harm |
+| The first line of Ana BeKoach | Its initials begin the forty-two-letter Name |
+| Psalm 19:15, "May the words of my mouth be acceptable" | That one's words are well received |
+
+The segulah is not shown to the model and plays no part in choosing or proving
+a theorem. The Torah verses are read from the same text as everything else;
+the others were checked against the editions on Sefaria. Hebrew is given
+without vowels, and the four-letter Name is written ה׳. The set is `SEGULOT` in
+[segulah.py](src/drash/segulah.py), and adding one is adding an entry there.
+
 ### What a run leaves behind
 
 ```
 runs/20261210135739-torah-q-why-is-jacob-renamed-israel/
-    report.md      the report: the theorem, its formal proof, the proof in plain words, the exegesis
+    report.md      the report, opening straight on the theorem: then its formal proof, the proof in plain words, the exegesis
     run.json       everything: every round's proposals, scores and comments, the certificate, token use
     theorem.kab    the proved theorem as a file
 ```
@@ -246,8 +306,17 @@ and no prover involved:
 remez check runs/20261210135739-torah-q-why-is-jacob-renamed-israel/theorem.kab --readable
 ```
 
-It is also an ordinary remez theorem file, so it can go into a library of
-theorems, where later theorems can import it and cite it by name.
+It is also ready to share. [Masorah](https://github.com/timhwang/masorah) is
+the common library of proved theorems; one command submits the theorem with
+this report as its exegesis, and it is merged if the library's own check proves
+it:
+
+```bash
+remez submit runs/20261210135739-torah-q-why-is-jacob-renamed-israel/theorem.kab \
+    --exegesis runs/20261210135739-torah-q-why-is-jacob-renamed-israel/report.md
+```
+
+Once it is in, anyone's later theorems can import it and cite it by name.
 
 ### Long segments, and searching the text
 
@@ -261,17 +330,18 @@ longer one, up to the whole Torah, is not given to the model in full. Instead:
   it appears in with prefixes and suffixes attached, and where.
 
 Its theorems may refer to any part of the segment, since the prover works on
-the full text. The report says which passages were read; the model's reasons
-and the words it looked up are in `run.json`.
+the full text. Which passages were read, the model's reasons, and the words it
+looked up are in `run.json`.
 
 ### From Python
 
 ```python
-from drash import Claude, Settings, generate, report
+from drash import Claude, Settings, generate, report, shelf
 
 run = generate("Genesis 17:1-8", Claude(), Settings(candidates=6, rounds=1))
 run = generate("Genesis 17:1-8", Claude(), Settings(prefer="new"))
 run = generate("Torah", Claude(), question="Why is Jacob renamed Israel?")
+run = generate("Genesis 32", Claude(), library=shelf.load("masorah"))   # do not repeat the shared library
 run.theorem["statement"], run.theorem["proof"]     # what was proved, or run.theorem is None
 print(report.markdown(run))
 ```
@@ -307,6 +377,8 @@ print(report.markdown(run))
 | [passage.py](src/drash/passage.py) | Loading the text, the study sheet, the outline for long segments, and looking words up across the text |
 | [llm.py](src/drash/llm.py) | The one way the model is called, and token accounting |
 | [report.py](src/drash/report.py) | The report, the full record, and the theorem file |
+| [shelf.py](src/drash/shelf.py) | Reading the shared library, and deciding whether a claim is already in it |
+| [segulah.py](src/drash/segulah.py) | The texts `--segulah` chooses from |
 | [cli.py](src/drash/cli.py) | The command line |
 
 A few details of how Claude is called, all in `llm.py`:

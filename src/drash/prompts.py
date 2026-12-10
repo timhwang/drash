@@ -222,7 +222,8 @@ a known idea in a new way, or extends it; 5 is a connection you cannot place in 
 proposer labels each proposal known or new. Judge that for yourself: if a proposal labelled new is in fact a \
 familiar teaching, score it low and say so, and if a named source looks invented, say so. Novelty is not merit \
 on its own. An unnoticed connection may be unnoticed because it is a coincidence, and robustness is where you \
-record that.
+record that. A proposal carrying a note from the library is already proved and kept by this study: its novelty \
+is 1, and the suggestion should point toward something the library does not hold.
 
 The statement and the motivation will be printed for a general reader who is not a Torah scholar and reads \
 no Hebrew. If either leaves a Hebrew word untranslated, uses a term without explaining it, or leans on a \
@@ -292,9 +293,17 @@ def _lookup(passage) -> str:
     return f"\n\nWords looked up across {passage.reference}:\n\n{passage.lookup}" if passage.lookup else ""
 
 
-def propose(passage, count: int, question: str | None = None, prefer: str = "either") -> str:
+def _library(shown: str) -> str:
+    if not shown:
+        return ""
+    return ("\n\nAlready proved, and kept in the shared library of this study. Do not propose any of these again, "
+            "whole or in part, or the same claim in other words. A theorem that goes further than one of them is "
+            "welcome.\n\n" + shown)
+
+
+def propose(passage, count: int, question: str | None = None, prefer: str = "either", library: str = "") -> str:
     aim = f"Propose {count} theorems that bear on the question." if question else f"Propose {count} theorems about it."
-    return f"{_asked(question)}{reading(passage)}{_lookup(passage)}\n\n{aim} {_WANTED[prefer]}"
+    return f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_library(library)}\n\n{aim} {_WANTED[prefer]}"
 
 
 def focus(passage, question: str | None = None) -> str:
@@ -311,6 +320,9 @@ def _proposal(candidate) -> str:
              f"  motivation: {candidate.motivation}"]
     if candidate.problems:
         lines.append("  NOTE FROM THE PARSER: " + "; ".join(candidate.problems))
+    if candidate.repeats:
+        lines.append(f"  NOTE FROM THE LIBRARY: this goal is already proved and kept, as entry {candidate.repeats}. "
+                     "It repeats finished work and will not be attempted.")
     return "\n".join(lines)
 
 
@@ -319,18 +331,20 @@ def judge(passage, candidates: list, question: str | None = None) -> str:
             + "\n\nJudge every proposal, using its id.")
 
 
-def refine(passage, candidates: list, count: int, question: str | None = None, prefer: str = "either") -> str:
+def refine(passage, candidates: list, count: int, question: str | None = None, prefer: str = "either",
+           library: str = "") -> str:
     reviewed = []
     for c in candidates:
         scores = ", ".join(f"{name.replace('_', ' ')} {value}" for name, value in (c.scores or {}).items())
         reviewed.append(f"{_proposal(c)}\n  scores: {scores}   overall {c.overall:.2f}\n  critique: {c.critique}"
                         f"\n  suggestion: {c.suggestion}")
-    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}\n\n"
+    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_library(library)}\n\n"
             f"Your earlier proposals, with a judge's scores (1 to 5) and comments:\n\n"
             + "\n\n".join(reviewed)
             + f"\n\n{_WANTED[prefer]}"
             + f"\n\nNow give an improved set of {count} theorems. Keep a proposal that is already strong, word for "
-              f"word. Repair one that has a fixable flaw, especially a goal the parser rejected. Replace one "
+              f"word. Repair one that has a fixable flaw, especially a goal the parser rejected. Replace one the library "
+              f"already holds with something it does not. Replace one "
               f"that is weak at the root with something better. The aim is a set whose best member is as good "
               f"as it can be.")
 

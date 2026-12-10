@@ -8,3 +8,4 @@ dist/
 .env
 .claude/settings.local.json
 runs/
+share/

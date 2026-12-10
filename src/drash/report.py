@@ -1,8 +1,9 @@
 """Writing up a run: a report to read, the full record, and the theorem as a file the kernel can re-check.
 
-The report is for a reader: the theorem, its proof, and the exegesis.  How the
-theorem was chosen (every proposal, the judge's scores and comments, what the
-model chose to read) is kept in ``run.json``, not in the report.
+The report is for a reader, and opens straight on the theorem: then its proof,
+the exegesis, and a short record that names the passage and any question.  How
+the theorem was chosen (every proposal, the judge's scores and comments, what
+the model chose to read) is kept in ``run.json``, not in the report.
 """
 from __future__ import annotations
 
@@ -14,36 +15,30 @@ from .pipeline import Run
 
 _PREFERENCE = {"either": "known teachings and new findings alike", "new": "new findings",
                "known": "known teachings"}
-_STATUS = {"proved": "proved", "not proved": "not proved", "not tried": "not tried", "malformed": "goal did not parse"}
+_STATUS = {"proved": "proved", "not proved": "not proved", "not tried": "not tried", "malformed": "goal did not parse",
+           "in library": "not new"}
 
 
 def markdown(run: Run) -> str:
-    passage = run.passage
-    if run.question:
-        lines = [f"# {run.question}", "", f"*A study of {_place(run.reference)}, starting from this question.*", ""]
-    else:
-        lines = [f"# {run.reference}: an exegesis by proof", ""]
-    if not passage.whole:
-        lines += [f"*The segment is {passage.verses:,} verses long. The model read these passages closely: "
-                  f"{', '.join(passage.reading)}.*", ""]
+    lines = []
     chosen = next((c for c in run.candidates if c.id == run.chosen), None)
     if chosen is None:
-        lines += ["## No theorem was proved", "",
+        lines += ["# No theorem was proved", "",
                   "The model proposed theorems and the best of them were tried, but the proof kernel accepted "
-                  "none. Nothing is claimed about this passage.", "", "### What was tried", ""]
+                  "none. Nothing is claimed about this passage.", "", "## What was tried", ""]
         for candidate in run.candidates:
-            if candidate.status in ("not proved", "malformed"):
+            if candidate.status in ("not proved", "malformed", "in library"):
                 lines.append(f"- **{candidate.title}.** `{_cell(candidate.goal, 200)}` — {_STATUS[candidate.status]}: "
                              f"{_cell(candidate.outcome, 200)}")
         lines.append("")
     else:
         theorem = run.theorem
-        lines += [f"## The theorem: {chosen.title}", "", chosen.statement, "",
+        lines += [f"# The theorem: {chosen.title}", "", chosen.statement, "",
                   f"*Why it was proposed.* {chosen.motivation}", "",
                   "*Known or new.* " + (f"A known teaching: {chosen.source or 'no source was named'}."
                                         if chosen.standing == "known" else
                                         "New: the model knows of no earlier source for it."), "",
-                  "### Formal statement and proof", "",
+                  "## Formal statement and proof", "",
                   "```", f"theorem : {theorem['statement']}", f"by {theorem['proof']}", "```", "",
                   f"Checked by the proof kernel of remez (kernel {run.kernel}). "
                   "The model's opinion played no part in this verdict.", ""]
@@ -53,18 +48,32 @@ def markdown(run: Run) -> str:
         if theorem["solutions"] > 1:
             more = "" if theorem["complete"] else " or more"
             lines += [f"This is one of {theorem['solutions']}{more} ways the goal can be satisfied.", ""]
-        lines += ["### The proof in plain words", "", "```", theorem["readable"], "```", "",
-                  "### Exegesis", "",
+        lines += ["## The proof in plain words", "", "```", theorem["readable"], "```", "",
+                  "## Exegesis", "",
                   run.exegesis["exegesis"], "",
                   f"**What was proved:** {run.exegesis['what_was_shown']}", ""]
 
+    if run.segulah:
+        lines += ["## Segulah", "",
+                  f"> {run.segulah['hebrew']}", ">",
+                  f"> *{run.segulah['english']}*", ">",
+                  f"> {run.segulah['source']}", "",
+                  f"Recited before the work began. {run.segulah['purpose']}", ""]
+
     totals = run.usage.get("totals", {})
     lines += ["## Record", "",
-              f"- Run: {run.started}",
+              f"- Passage: {_place(run.reference)}"]
+    if run.question:
+        lines.append(f"- Question: {run.question}")
+    lines += [f"- Run: {run.started}",
               f"- Models: {run.settings.model} (proposing, refining, exegesis), {run.settings.judge_model} (judging), "
               f"effort {run.settings.effort}",
               f"- Preference: {_PREFERENCE[run.settings.prefer]}",
-              f"- Text: {run.text.get('title', '')}, {run.text.get('edition', '')}",
+              f"- Text: {run.text.get('title', '')}, {run.text.get('edition', '')}"]
+    if run.library:
+        lines.append(f"- Library: {run.library['name']}, {run.library['entries']} entries consulted so as not to "
+                     f"repeat them (signed {run.library['signed']})")
+    lines += [
               f"- Tokens: {totals.get('input', 0):,} in ({totals.get('cache_read', 0):,} more read from cache), "
               f"{totals.get('output', 0):,} out, over {totals.get('calls', 0)} calls"]
     return "\n".join(lines) + "\n"
@@ -77,8 +86,8 @@ def theorem_file(run: Run) -> str | None:
     chosen = next(c for c in run.candidates if c.id == run.chosen)
     name = re.sub(r"[^a-z0-9]+", "_", chosen.title.lower()).strip("_") or "theorem"
     name = name if name[0].isalpha() else f"t_{name}"
-    return (f"-- {chosen.title}\n-- Proposed by an AI model for {run.reference}; proved by the prover of "
-            f"remez.\n-- {chosen.statement}\n\n"
+    return (f"-- Title: {chosen.title}\n-- Passage: {_place(run.reference)}\n"
+            f"-- Proposed by an AI model; proved by the prover of remez.\n-- {chosen.statement}\n\n"
             f"theorem {name} : {run.theorem['statement']}\nby {run.theorem['proof']}\n")
 
 

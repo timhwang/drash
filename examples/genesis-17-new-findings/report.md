@@ -1,6 +1,4 @@
-# Genesis 17:1-8: an exegesis by proof
-
-## The theorem: Whole and dead share their letters
+# The theorem: Whole and dead share their letters
 
 The letters of תמים (tamim, 'whole, blameless'), the last word of God's charge to Abram in Genesis 17:1, rearranged give מתים (metim, 'dead'). That word appears in Exodus 12:33, where the Egyptians cry 'we are all dead men' and press Israel to leave.
 
@@ -8,7 +6,7 @@ The letters of תמים (tamim, 'whole, blameless'), the last word of God's char
 
 *Known or new.* New: the model knows of no earlier source for it.
 
-### Formal statement and proof
+## Formal statement and proof
 
 ```
 theorem : permutation(תמים, מתים) and occurs(מתים, torah("Exodus 12:33"))
@@ -17,7 +15,7 @@ by split(witness([2, 1, 3, 4], decide), witness(12, decide))
 
 Checked by the proof kernel of remez (kernel 2). The model's opinion played no part in this verdict.
 
-### The proof in plain words
+## The proof in plain words
 
 ```
 PROVED
@@ -36,7 +34,7 @@ This result depends on:
   - the text of Exodus as it stands in this edition (UXLC 2.6, build 27.7)
 ```
 
-### Exegesis
+## Exegesis
 
 In Genesis 17:1 God appears to Abram, ninety-nine years old, and charges him: "Walk before Me and be tamim," meaning whole or blameless. Rashi, the great medieval commentator, reads this wholeness as what circumcision, the sign of God's covenant (a binding pledge between God and Abraham's line), would give him. Rearrange the four letters of tamim and they spell metim, "dead." That word appears in Exodus 12:33, on the night of the last plague. The Egyptians press Israel to leave, crying, "We are all dead men." This pairing is a new reading, not one handed down by the tradition. Still, it opens something real. The same letters can make up wholeness or death. The difference lies in how they are ordered, and so in how a life is ordered. Abram is told to walk before God, to set his life in a particular order, and that order is wholeness. Egypt, on the night Israel is spared, finds the same letters arranged as death. The covenant here does not abolish human frailty. It arranges the very stuff of mortality into a whole life lived in God's presence.
 
@@ -44,6 +42,7 @@ In Genesis 17:1 God appears to Abram, ninety-nine years old, and charges him: "W
 
 ## Record
 
+- Passage: Genesis 17:1-8
 - Run: 2026-12-10T14:26:11-05:00
 - Models: claude-opus-5-5 (proposing, refining, exegesis), claude-opus-5-5 (judging), effort high
 - Preference: new findings

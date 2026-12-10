@@ -27,7 +27,8 @@ from remez import kernel, language, prover
 from remez.prover.solve import Solver
 
 from . import passage as passages
-from . import prompts
+from . import segulah as segulot
+from . import prompts, shelf
 from .llm import DEFAULT_MODEL, LLM
 
 
@@ -40,6 +41,7 @@ class Settings:
     judge_model: str = DEFAULT_MODEL
     effort: str = "high"
     prefer: str = "either"  # "new" findings, "known" teachings, or "either"
+    segulah: bool = False  # open the work with a traditional text for protection and a good outcome
 
 
 @dataclass
@@ -58,8 +60,9 @@ class Candidate:
     critique: str = ""
     suggestion: str = ""
     overall: float = 0.0
-    status: str = "not tried"  # "proved", "not proved", "not tried", "malformed"
+    status: str = "not tried"  # "proved", "not proved", "not tried", "malformed", "in library"
     outcome: str = ""
+    repeats: str = ""  # the library entries that already hold this goal, if it is there already
 
 
 @dataclass
@@ -77,26 +80,40 @@ class Run:
     usage: dict = field(default_factory=dict)
     text: dict = field(default_factory=dict)  # edition of the Torah used
     kernel: str = kernel.VERSION
+    segulah: dict | None = None  # the text recited before the work began, if one was asked for
+    library: dict | None = None  # the shared library consulted so as not to repeat it, if there was one
 
     def to_json(self) -> dict:
         return asdict(self)
 
 
 def generate(reference: str, llm: LLM, settings: Settings | None = None,
-             log: Callable[[str], None] = lambda message: None, question: str | None = None) -> Run:
+             log: Callable[[str], None] = lambda message: None, question: str | None = None,
+             library: dict | None = None) -> Run:
     """Run the whole pipeline on a segment of the Torah.
 
     With a ``question``, the study starts from it: the model chooses what to
     read and proposes theorems that bear on the question.  The segment may be
     as wide as the whole Torah or as narrow as a verse.
+
+    ``library`` is the manifest of a shared library of proved theorems (see
+    :func:`drash.shelf.load`).  With one, the model is told what is already
+    there, and nothing already there is attempted or reported as a result.
     """
     settings = settings or Settings()
     if settings.prefer not in prompts.PREFERENCES:
         raise ValueError(f"prefer must be one of {', '.join(prompts.PREFERENCES)}")
     question = " ".join(question.split()) if question and question.strip() else None
+    recited = segulot.choose().to_json() if settings.segulah else None
+    if recited:  # before anything else is done
+        log(f"segulah ({recited['source']}): {recited['hebrew']}")
     passage = passages.load(reference)
     run = Run(passage.reference, datetime.datetime.now().astimezone().isoformat(timespec="seconds"), question,
-              settings, passage, text=remez.torah().fingerprint())
+              settings, passage, text=remez.torah().fingerprint(), segulah=recited)
+    held = shelf.known(library)  # every part of every theorem already proved, in the kernel's spelling
+    if library:
+        run.library = {"name": library["library"], "entries": library["entries"], "theorems": library["theorems"],
+                       "signed": library["generated"], "commit": library.get("commit")}
     log(f"{passage.reference}: {passage.verses:,} verses, {passage.words:,} words, {passage.letters:,} letters")
     if question:
         log(f"question: {question}")
@@ -110,13 +127,16 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
         log("reading " + ", ".join(passage.reading))
 
     log(f"proposing {settings.candidates} theorems")
-    proposed = llm.ask("propose", prompts.proposer_system(), prompts.propose(passage, settings.candidates, question, settings.prefer),
+    shown = shelf.listing(library, passage)  # what the library already holds, for the model to steer clear of
+    proposed = llm.ask("propose", prompts.proposer_system(),
+                       prompts.propose(passage, settings.candidates, question, settings.prefer, shown),
                        prompts.CANDIDATES, model=settings.model, effort=settings.effort)
     candidates = _candidates(proposed, round_number=0)
 
     for round_number in range(settings.rounds + 1):
         for candidate in candidates:
             candidate.problems = syntax_problems(candidate.goal)
+            candidate.repeats = shelf.repeats(candidate.goal, held)
         log(f"judging round {round_number + 1}" + _malformed_note(candidates))
         judged = llm.ask("judge", prompts.JUDGE_SYSTEM, prompts.judge(passage, candidates, question), prompts.JUDGEMENTS,
                          model=settings.judge_model, effort=settings.effort)
@@ -126,7 +146,8 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
         if round_number < settings.rounds:
             log("refining")
             improved = llm.ask("refine", prompts.proposer_system(),
-                               prompts.refine(passage, candidates, settings.candidates, question, settings.prefer),
+                               prompts.refine(passage, candidates, settings.candidates, question, settings.prefer,
+                                              shown),
                                prompts.CANDIDATES,
                                model=settings.model, effort=settings.effort)
             candidates = _candidates(improved, round_number + 1)
@@ -135,10 +156,17 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     for candidate in run.candidates:
         if candidate.problems:
             candidate.status, candidate.outcome = "malformed", "; ".join(candidate.problems)
+        elif candidate.repeats:
+            candidate.status, candidate.outcome = "in library", f"already in the library as {candidate.repeats}"
 
-    for candidate in [c for c in run.candidates if not c.problems][: settings.attempts]:
+    for candidate in [c for c in run.candidates if not c.problems and not c.repeats][: settings.attempts]:
         log(f"attempting to prove: {candidate.title}")
-        theorem = prove(candidate.goal)
+        theorem = prove(candidate.goal, held)
+        if theorem.get("repeats"):  # everything the prover found is on the shelf already
+            candidate.status, candidate.outcome = "in library", theorem["reason"]
+            candidate.repeats = theorem["repeats"]
+            log(f"  {theorem['reason']}")
+            continue
         if theorem["proved"]:
             candidate.status, candidate.outcome = "proved", theorem["statement"]
             run.theorem, run.chosen = theorem, candidate.id
@@ -169,8 +197,13 @@ def syntax_problems(goal: str) -> list[str]:
     return []
 
 
-def prove(goal: str) -> dict:
-    """Hand a goal to the prover.  Whatever comes back as proved has been checked by the kernel."""
+def prove(goal: str, held: dict | None = None) -> dict:
+    """Hand a goal to the prover.  Whatever comes back as proved has been checked by the kernel.
+
+    ``held`` is what a shared library already holds (:func:`drash.shelf.known`).
+    A result that is already there is passed over for the next one the prover
+    found; if all of them are there, nothing is proved and ``repeats`` says where.
+    """
     try:
         search = remez.solve(goal, limit=5)
     except (language.ParseError, prover.Unsolvable, kernel.KernelError) as error:
@@ -180,7 +213,12 @@ def prove(goal: str) -> dict:
             return {"proved": False, "reason": "; ".join(search.notes)}
         looked = f" ({'; '.join(search.notes)})" if search.notes else ""
         return {"proved": False, "reason": f"the prover found nothing that makes the goal true{looked}"}
-    found = search.found[0]
+    fresh = [result for result in search.found if not shelf.repeats(result.statement, held or {})]
+    if not fresh:
+        where = shelf.repeats(search.found[0].statement, held or {})
+        return {"proved": False, "repeats": where,
+                "reason": f"what the prover found is already in the library as {where}"}
+    found = fresh[0]
     # Read the result back as text and have the kernel check it once more, from scratch.
     certificate = remez.prove(found.statement, by=found.proof)
     if not certificate.proved:
@@ -200,8 +238,8 @@ def prove(goal: str) -> dict:
 
 
 def rank(candidates: list) -> list:
-    """Best first.  A goal that cannot be attempted goes to the bottom whatever its scores."""
-    return sorted(candidates, key=lambda c: (bool(c.problems), -c.overall))
+    """Best first.  A goal that cannot be attempted, or is already in the library, goes to the bottom."""
+    return sorted(candidates, key=lambda c: (bool(c.problems), bool(c.repeats), -c.overall))
 
 
 def _candidates(reply: dict, round_number: int) -> list:
@@ -229,4 +267,7 @@ def _apply(candidates: list, reply: dict, weights: dict) -> None:
 
 def _malformed_note(candidates: list) -> str:
     count = sum(bool(c.problems) for c in candidates)
-    return f" ({count} of {len(candidates)} goals do not parse)" if count else ""
+    there = sum(bool(c.repeats) for c in candidates)
+    notes = ([f"{count} of {len(candidates)} goals do not parse"] if count else []) \
+        + ([f"{there} already in the library"] if there else [])
+    return f" ({'; '.join(notes)})" if notes else ""

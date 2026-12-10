@@ -4,7 +4,7 @@ import json
 import remez
 import pytest
 
-from drash import cli, passage, prompts, report
+from drash import cli, passage, prompts, report, shelf
 from drash.llm import Usage
 from drash.pipeline import Settings, generate, prove, rank, syntax_problems
 
@@ -37,6 +37,15 @@ def judged(scores_by_id, novelty=None):
                            for cid, s in scores_by_id.items()]}
 
 
+REAL_LOAD = shelf.load
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """The command line fetches the shared library; in tests there is none unless a test supplies one."""
+    monkeypatch.setattr(shelf, "load", lambda *arguments, **options: None)
+
+
 EXEGESIS = {"exegesis": "A short reflection.", "what_was_shown": "That two numbers are equal."}
 TRUE = proposal("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701')
 FALSE = proposal("A false sum", "hechrachi(חסד) = 73")
@@ -60,13 +69,15 @@ def test_the_best_theorem_is_proved_explained_and_reported():
     assert "Both sides come to 2701, so the claim holds." in result.theorem["readable"]
     assert [(c.id, c.status) for c in result.candidates] == [("a2", "proved"), ("a1", "not tried"), ("a3", "malformed")]
     text = report.markdown(result)
-    for expected in ["## The theorem: Heaven and earth", "*Why it was proposed.* Why Heaven and earth matters.",
+    assert text.startswith("# The theorem: Heaven and earth\n")  # no header: straight into the theorem
+    for expected in ["*Why it was proposed.* Why Heaven and earth matters.",
                      "theorem : hechrachi(torah(\"Genesis 1:1\")) = 2701", "Checked by the proof kernel",
-                     "### Exegesis\n\nA short reflection.",
-                     "**What was proved:** That two numbers are equal.", "## Record", "- Tokens:"]:
+                     "## Exegesis\n\nA short reflection.",
+                     "**What was proved:** That two numbers are equal.", "## Record\n\n- Passage: Genesis 1:1-3\n- Run:",
+                     "- Tokens:"]:
         assert expected in text, expected
     # the report is for a reader: how the theorem was chosen stays in run.json
-    for absent in ["How the theorem was chosen", "Written by an AI model", "A broken goal", "critique of", "| Score |",
+    for absent in ["an exegesis by proof", "The segment is", "How the theorem was chosen", "Written by an AI model", "A broken goal", "critique of", "| Score |",
                    "and no more", "The more ways there are"]:
         assert absent not in text, absent
 
@@ -89,8 +100,8 @@ def test_when_nothing_is_proved_nothing_is_claimed():
     result = generate("Genesis 1:1", llm, Settings(rounds=0))
     assert result.theorem is None and result.exegesis is None and llm.stages() == ["propose", "judge"]
     text = report.markdown(result)
-    assert "## No theorem was proved" in text and "Nothing is claimed about this passage" in text
-    assert "### What was tried" in text and "- **A false sum.**" in text and "the left side is 72" in text
+    assert text.startswith("# No theorem was proved\n") and "Nothing is claimed about this passage" in text
+    assert "## What was tried" in text and "- **A false sum.**" in text and "the left side is 72" in text
     assert "- **A broken goal.**" in text and "goal did not parse" in text
     assert report.theorem_file(result) is None
 
@@ -162,8 +173,9 @@ def test_a_long_segment_is_outlined_and_the_model_chooses_what_to_read():
     propose = llm.asked[1]["user"]
     assert "too long to read whole" in propose and "Genesis 17:5" in propose and "אברהם" in propose
     text = report.markdown(result)
-    assert "The model read these passages closely: Genesis 17:1-8" in text
-    assert "a name is changed" not in text and "could not be found" not in text  # the reading log stays in run.json
+    assert text.startswith("# The theorem: ") and "read these passages" not in text and "verses long" not in text
+    assert "a name is changed" not in text and "could not be found" not in text  # what was read stays in run.json
+    assert result.to_json()["passage"]["reading"] == ["Genesis 17:1-8"]
 
 
 def test_a_short_passage_is_read_whole_with_its_values():
@@ -220,6 +232,10 @@ def test_a_run_is_saved_and_its_theorem_checks_on_its_own(tmp_path):
     folder = report.save(result, tmp_path)
     assert sorted(p.name for p in folder.iterdir()) == ["report.md", "run.json", "theorem.kab"]
     (certificate,) = remez.check_file(folder / "theorem.kab")  # the kernel alone, no model and no prover
+    # labelled the way the shared library labels entries, so that `remez submit` needs nothing more
+    assert (folder / "theorem.kab").read_text().startswith("-- Title: Abraham's peers\n-- Passage: Genesis 1:1-3\n")
+    assert remez.library.header((folder / "theorem.kab").read_text()) == {"title": "Abraham's peers",
+                                                                           "passage": "Genesis 1:1-3"}
     assert certificate.proved and certificate.name == "abraham_s_peers"
     saved = json.loads((folder / "run.json").read_text(encoding="utf-8"))
     assert saved["chosen"] == "a1" and saved["candidates"][0]["scores"]["robustness"] == 4
@@ -231,7 +247,7 @@ def test_command_line(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "Claude", lambda: Scripted(**script))
     assert cli.main(["Genesis 1:1", "--rounds", "0", "--out", str(tmp_path)]) == 0
     out = capsys.readouterr()
-    assert "## The theorem: Heaven and earth" in out.out and "attempting to prove: Heaven and earth" in out.err
+    assert out.out.startswith("# The theorem: Heaven and earth") and "attempting to prove: Heaven and earth" in out.err
     assert len(list(tmp_path.iterdir())) == 1
     monkeypatch.setattr(cli, "Claude", lambda: Scripted(propose=[{"candidates": [FALSE]}], judge=[judged({"a1": 4})]))
     assert cli.main(["Genesis 1:1", "--rounds", "0", "--out", str(tmp_path), "--quiet"]) == 2  # nothing proved
@@ -255,7 +271,8 @@ def test_a_question_about_a_short_passage_runs_through_every_stage(tmp_path):
     assert "Propose 6 theorems that bear on the question." in llm.asked[0]["user"]
     assert "Genesis 32:29" in llm.asked[0]["user"]  # the passage is still read whole, with its values
     text = report.markdown(result)
-    assert text.startswith(f"# {QUESTION}\n\n*A study of Genesis 32:25-33, starting from this question.*")
+    assert text.startswith("# The theorem: ")  # the question is in the record, not a header
+    assert f"## Record\n\n- Passage: Genesis 32:25-33\n- Question: {QUESTION}\n- Run:" in text
     folder = report.save(result, tmp_path)
     assert "-q-why-is-jacob-renamed-israel" in folder.name
     assert json.loads((folder / "run.json").read_text(encoding="utf-8"))["question"] == QUESTION
@@ -274,14 +291,14 @@ def test_a_question_alone_is_studied_across_the_whole_torah():
     assert result.passage.reading == ["Genesis 32:25-33"]
     notes = " | ".join(result.passage.notes)
     assert "looked up ישראל" in notes and "could not look up 'two words'" in notes and "could not look up 'אל מלך'" in notes
-    assert "*A study of the whole Torah, starting from this question.*" in report.markdown(result)
+    assert f"- Passage: the whole Torah\n- Question: {QUESTION}\n" in report.markdown(result)
     assert "If there is a question, choose the" in llm.asked[0]["system"]
 
 
 def test_without_a_question_nothing_mentions_one():
     result, llm = run([TRUE], {"a1": 3})
     assert result.question is None and all("question this study" not in call["user"] for call in llm.asked)
-    assert report.markdown(result).startswith("# Genesis 1:1-3: an exegesis by proof")
+    assert "- Question:" not in report.markdown(result)
     blank, _ = run([TRUE], {"a1": 3})
     assert generate("Genesis 1:1", Scripted(propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 3})],
                                             exegesis=[EXEGESIS]), Settings(rounds=0), question="   ").question is None
@@ -300,7 +317,7 @@ def test_command_line_takes_a_question(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "Claude", lambda: Scripted(**script))
     assert cli.main(["--question", QUESTION, "--rounds", "0", "--out", str(tmp_path)]) == 0  # no segment: the whole Torah
     out = capsys.readouterr()
-    assert out.out.startswith(f"# {QUESTION}") and "Torah: 5,853 verses" in out.err and f"question: {QUESTION}" in out.err
+    assert out.out.startswith("# The theorem: ") and f"- Question: {QUESTION}" in out.out and "Torah: 5,853 verses" in out.err and f"question: {QUESTION}" in out.err
     script = dict(propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 4})], exegesis=[EXEGESIS])
     monkeypatch.setattr(cli, "Claude", lambda: Scripted(**script))
     assert cli.main(["Genesis 32:25-33", "-q", QUESTION, "--rounds", "0", "--out", str(tmp_path), "--quiet"]) == 0
@@ -364,3 +381,174 @@ def test_a_source_is_kept_only_for_a_known_teaching(tmp_path, monkeypatch):
     assert cli.main(["Genesis 17:1-8", "--prefer", "new", "--rounds", "0", "--out", str(tmp_path), "--quiet"]) == 0
     saved = json.loads(next(tmp_path.glob("*/run.json")).read_text(encoding="utf-8"))
     assert saved["settings"]["prefer"] == "new" and saved["candidates"][0]["scores"]["novelty"] == 4
+
+
+# -- a segulah ---------------------------------------------------------------------------------------
+
+def test_no_segulah_unless_asked_for():
+    result, _ = run([TRUE], {"a1": 3})
+    assert result.segulah is None and "Segulah" not in report.markdown(result)
+
+
+def test_a_segulah_opens_the_work_and_closes_the_report():
+    from drash import segulah
+    said = []
+    llm = Scripted(propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 4})], exegesis=[EXEGESIS])
+    result = generate("Genesis 1:1", llm, Settings(rounds=0, segulah=True), log=said.append)
+    chosen = next(s for s in segulah.SEGULOT if s.key == result.segulah["key"])
+    assert said[0] == f"segulah ({chosen.source}): {chosen.text}"  # recited before anything else is done
+    assert all(chosen.text not in call["user"] + call["system"] for call in llm.asked)  # the model is not shown it
+    text = report.markdown(result)
+    assert text.startswith("# The theorem: ")  # the report still opens on the theorem
+    closing = text[text.index("## Segulah"):text.index("## Record")]
+    assert text.index("## Exegesis") < text.index("## Segulah")
+    for expected in [f"> {chosen.text}", f"> *{chosen.english}*", f"> {chosen.source}",
+                     f"Recited before the work began. {chosen.purpose}"]:
+        assert expected in closing, expected
+    assert result.to_json()["segulah"]["hebrew"] == chosen.text and result.to_json()["settings"]["segulah"] is True
+    # a run that proves nothing still carries the one it was opened with
+    nothing = generate("Genesis 1:1", Scripted(propose=[{"candidates": [FALSE]}], judge=[judged({"a1": 4})]),
+                       Settings(rounds=0, segulah=True))
+    assert nothing.theorem is None and "## Segulah" in report.markdown(nothing)
+
+
+def test_the_segulot():
+    import random
+
+    from drash import segulah
+    assert len(segulah.SEGULOT) == 8 and len({s.key for s in segulah.SEGULOT}) == 8
+    assert {segulah.choose(random.Random(seed)).key for seed in range(200)} == {s.key for s in segulah.SEGULOT}
+    by_key = {s.key: s for s in segulah.SEGULOT}
+    # the verses of the Torah are read from the text, with the Name written as is customary
+    blessing = by_key["priestly_blessing"].text
+    assert blessing == "יברכך ה׳ וישמרך · יאר ה׳ פניו אליך ויחנך · ישא ה׳ פניו אליך וישם לך שלום"
+    assert by_key["redeeming_angel"].text.startswith("המלאך הגאל אתי מכל רע יברך את הנערים")
+    for s in segulah.SEGULOT:
+        assert s.text and s.english and s.source and s.purpose and "יהוה" not in s.text
+        assert s.to_json()["hebrew"] == s.text
+    # what is said of Ana BeKoach is itself checked: its initials are the first six letters of the Name of 42
+    assert remez.prove('initials("אנא בכח גדלת ימינך תתיר צרורה") = אבגיתץ').proved
+
+
+def test_segulah_on_the_command_line(tmp_path, monkeypatch, capsys):
+    script = dict(propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 4})], exegesis=[EXEGESIS])
+    monkeypatch.setattr(cli, "Claude", lambda: Scripted(**script))
+    assert cli.main(["Genesis 1:1", "--rounds", "0", "--segulah", "--out", str(tmp_path)]) == 0
+    out = capsys.readouterr()
+    assert out.err.startswith("segulah (") and "## Segulah" in out.out
+    assert "## Segulah" in next(tmp_path.iterdir()).joinpath("report.md").read_text()
+
+
+# -- the shared library: not repeating what is already proved --------------------------------------------------
+
+def a_shelf(*theorems):
+    """A library manifest holding these (title, statement) pairs, shaped as remez writes it."""
+    contents = [{"number": n, "id": f"{n:04d}", "file": f"theorems/{n:04d}-x.kab", "title": title, "passage": "Genesis 1:1",
+                 "exegesis": None, "imports": [], "theorems": [{"name": "t", "statement": statement}]}
+                for n, (title, statement) in enumerate(theorems, 1)]
+    return {"library": "masorah", "entries": len(contents), "theorems": len(contents), "commit": "abc",
+            "generated": "2026-12-10T21:06:49Z", "contents": contents}
+
+
+def test_what_counts_as_a_repeat():
+    held = shelf.known(a_shelf(("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701'),
+                               ("Israel", 'permutation(ישראל, "לי ראש") and permutation(ישראל, "שיר אל")')))
+    assert shelf.repeats('hechrachi( torah("Genesis 1:1") )=2701', held) == "0001 (Heaven and earth)"  # spelling aside
+    assert shelf.repeats('permutation(ישראל, "שיר אל")', held) == "0002 (Israel)"  # one part of an entry
+    assert shelf.repeats('permutation(ישראל, "שיר אל") and hechrachi(torah("Genesis 1:1")) = 2701', held) == \
+        "0002 (Israel), 0001 (Heaven and earth)"  # nothing in it is new
+    assert shelf.repeats('permutation(ישראל, "שיר אל") and hechrachi(חסד) = 72', held) == ""  # part of it is new
+    assert shelf.repeats("hechrachi(חסד) = 72", held) == "" and shelf.repeats("hechrachi(חסד = 72", held) == ""
+    assert shelf.repeats('hechrachi(?x) = 2701', held) == ""  # a goal with a blank is not yet a claim
+    assert shelf.repeats("1 = 1", {}) == "" and shelf.known(None) == {}
+
+
+def test_the_model_is_told_what_the_library_holds_and_a_repeat_is_never_attempted():
+    held = a_shelf(("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701'), ("Mercy", "hechrachi(חסד) = 72"))
+    said = []
+    again = proposal("Mercy, differently titled", "hechrachi( חסד ) = 72")
+    llm = Scripted(propose=[{"candidates": [TRUE, again, OPEN]}], judge=[judged({"a1": 5, "a2": 4, "a3": 2})],
+                   exegesis=[EXEGESIS])
+    result = generate("Genesis 1:1-3", llm, Settings(rounds=0), log=said.append, library=held)
+    propose = llm.asked[0]["user"]
+    assert "Already proved, and kept in the shared library of this study. Do not propose any of these again" in propose
+    assert '- 0001 Heaven and earth [Genesis 1:1]: hechrachi(torah("Genesis 1:1")) = 2701' in propose
+    judge = llm.asked[1]["user"]
+    assert judge.count("NOTE FROM THE LIBRARY: this goal is already proved and kept, as entry") == 2
+    assert "as entry 0001 (Heaven and earth)" in judge and "as entry 0002 (Mercy)" in judge
+    assert "judging round 1 (2 already in the library)" in said
+    # the two best-scored proposals repeat the library, so the third is the one proved
+    assert [(c.id, c.status) for c in result.candidates] == [("a3", "proved"), ("a1", "in library"), ("a2", "in library")]
+    assert result.chosen == "a3" and "attempting to prove: Heaven and earth" not in said
+    assert result.candidates[1].outcome == "already in the library as 0001 (Heaven and earth)"
+    assert result.library == {"name": "masorah", "entries": 2, "theorems": 2, "signed": "2026-12-10T21:06:49Z",
+                              "commit": "abc"}
+    assert "- Library: masorah, 2 entries consulted so as not to repeat them (signed 2026-12-10T21:06:49Z)" in \
+        report.markdown(result)
+
+
+def test_a_blank_is_not_filled_with_something_the_library_already_holds():
+    many = proposal("Abraham's value", 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))', "gematria")
+    first, _ = run([many], {"a1": 4})  # with no library, the prover's first find is reported
+    found = first.theorem["statement"]
+    assert first.theorem["solutions"] > 1
+    result = generate("Genesis 1:1-3", Scripted(propose=[{"candidates": [many]}], judge=[judged({"a1": 4})],
+                                                exegesis=[EXEGESIS]),
+                      Settings(rounds=0), library=a_shelf(("Abraham's peer", found)))
+    assert result.theorem and result.theorem["statement"] != found  # the next find, which the library does not hold
+    assert result.theorem["certificate"]["proved"]
+
+    everything = shelf.known(a_shelf(*[("One of them", s.statement) for s in remez.solve(OPEN["goal"], limit=5).found]))
+    outcome = prove(OPEN["goal"], everything)
+    assert not outcome["proved"] and outcome["repeats"].startswith("0001 (One of them)")
+    assert outcome["reason"].startswith("what the prover found is already in the library as 0001")
+
+
+def test_a_run_whose_only_proposal_is_in_the_library_claims_nothing():
+    said = []
+    llm = Scripted(propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 5})])
+    result = generate("Genesis 1:1-3", llm, Settings(rounds=0), log=said.append,
+                      library=a_shelf(("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701')))
+    assert result.theorem is None and llm.stages() == ["propose", "judge"] and "no theorem was proved" in said
+    text = report.markdown(result)
+    assert "- **Heaven and earth.**" in text and "not new: already in the library as 0001 (Heaven and earth)" in text
+
+
+def test_the_refiner_is_told_too():
+    held = a_shelf(("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701'))
+    llm = Scripted(propose=[{"candidates": [TRUE]}], refine=[{"candidates": [OPEN]}],
+                   judge=[judged({"a1": 5}), judged({"b1": 3})], exegesis=[EXEGESIS])
+    result = generate("Genesis 1:1-3", llm, Settings(rounds=1), library=held)
+    refine = next(call["user"] for call in llm.asked if "Your earlier proposals" in call["user"])
+    assert "NOTE FROM THE LIBRARY" in refine and "Already proved, and kept in the shared library" in refine
+    assert "Replace one the library already holds with something it does not." in refine
+    assert result.chosen == "b1"
+
+
+def test_without_a_library_nothing_mentions_one():
+    result, llm = run([TRUE], {"a1": 3})
+    assert result.library is None and "- Library:" not in report.markdown(result)
+    assert all("shared library" not in call["user"] for call in llm.asked)
+
+
+def test_the_command_line_consults_the_library(tmp_path, monkeypatch, capsys):
+    asked_for = []
+    held = a_shelf(("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701'))
+    monkeypatch.setattr(shelf, "load", lambda name, log: asked_for.append(name) or held)
+    script = dict(propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 4})], exegesis=[EXEGESIS])
+    monkeypatch.setattr(cli, "Claude", lambda: Scripted(**script))
+    assert cli.main(["Genesis 1:1", "--rounds", "0", "--out", str(tmp_path / "a")]) == 2  # it was there already
+    assert asked_for == ["masorah"] and "not new: already in the library as 0001" in capsys.readouterr().out
+    monkeypatch.setattr(cli, "Claude", lambda: Scripted(**script))
+    assert cli.main(["Genesis 1:1", "--rounds", "0", "--no-library", "--out", str(tmp_path / "b")]) == 0
+    assert asked_for == ["masorah"]  # not consulted the second time
+
+
+def test_reading_the_library_never_stops_a_run(tmp_path, monkeypatch):
+    real = REAL_LOAD  # the real thing, not the stand-in the other tests use
+    monkeypatch.setenv("REMEZ_HOME", str(tmp_path))
+    said = []
+    assert real("no_such_library", said.append) is None and "carrying on without one" in said[-1]
+    monkeypatch.setattr(remez.library, "sync", lambda chosen: (_ for _ in ()).throw(remez.library.LibraryError("offline")))
+    assert real("masorah", said.append) is None  # cannot be fetched, and there is no copy here
+    assert said[-1] == "library: masorah could not be read (offline); carrying on without it, so repeats are not checked"
