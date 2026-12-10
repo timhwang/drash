@@ -1,0 +1,502 @@
+{
+ "reference": "Genesis 17:1-8",
+ "started": "2026-12-10T12:58:13-05:00",
+ "settings": {
+  "candidates": 5,
+  "rounds": 1,
+  "attempts": 3,
+  "model": "claude-opus-5-5",
+  "judge_model": "claude-opus-5-5",
+  "effort": "high"
+ },
+ "passage": {
+  "reference": "Genesis 17:1-8",
+  "verses": 8,
+  "words": 99,
+  "letters": 394,
+  "reading": [
+   "Genesis 17:1-8"
+  ],
+  "sheet": "Genesis 17:1\n  words:  ויהי אברם בן תשעים שנה ותשע שנים וירא יהוה אל אברם ויאמר אליו אני אל שדי התהלך לפני והיה תמים\n  values: 31 243 52 820 355 776 400 217 26 31 243 257 47 61 31 314 460 170 26 490   (verse total 5050, 74 letters)\nGenesis 17:2\n  words:  ואתנה בריתי ביני ובינך וארבה אותך במאד מאד\n  values: 462 622 72 88 214 427 47 45   (verse total 1977, 35 letters)\nGenesis 17:3\n  words:  ויפל אברם על פניו וידבר אתו אלהים לאמר\n  values: 126 243 100 146 222 407 86 271   (verse total 1601, 31 letters)\nGenesis 17:4\n  words:  אני הנה בריתי אתך והיית לאב המון גוים\n  values: 61 60 622 421 431 33 101 59   (verse total 1788, 30 letters)\nGenesis 17:5\n  words:  ולא יקרא עוד את שמך אברם והיה שמך אברהם כי אב המון גוים נתתיך\n  values: 37 311 80 401 360 243 26 360 248 30 3 101 59 880   (verse total 3139, 48 letters)\nGenesis 17:6\n  words:  והפרתי אתך במאד מאד ונתתיך לגוים ומלכים ממך יצאו\n  values: 701 421 47 45 886 89 146 100 107   (verse total 2542, 40 letters)\nGenesis 17:7\n  words:  והקמתי את בריתי ביני ובינך ובין זרעך אחריך לדרתם לברית עולם להיות לך לאלהים ולזרעך אחריך\n  values: 561 401 622 72 88 68 297 239 674 642 146 451 50 116 333 239   (verse total 4999, 73 letters)\nGenesis 17:8\n  words:  ונתתי לך ולזרעך אחריך את ארץ מגריך את כל ארץ כנען לאחזת עולם והייתי להם לאלהים\n  values: 866 50 333 239 401 291 273 401 50 291 190 446 146 441 75 116   (verse total 4609, 63 letters)",
+  "outline": "",
+  "notes": []
+ },
+ "history": [
+  [
+   {
+    "id": "a1",
+    "title": "The opening verse sums to the hundredth triangle",
+    "goal": "hechrachi(torah(\"Genesis 17:1\")) = 50 * 101",
+    "statement": "The ordinary value of all the letters of Genesis 17:1 equals 5050, the sum of the numbers from 1 to 100.",
+    "motivation": "The verse opens with Abram aged ninety-nine, on the threshold of the hundredth year in which Isaac will be born (17:17, 21:5). If the verse's total is the sum of every number up to one hundred, it would describe, in number, a life counted year by year up to the promised hundredth. It also suits the command 'walk before Me and be whole (tamim)', since completeness is the theme of the verse.",
+    "passage": "Genesis 17:1",
+    "kind": "gematria",
+    "problems": [],
+    "scores": {
+     "theological_interest": 2,
+     "formal_soundness": 5,
+     "groundedness": 3,
+     "specificity": 2,
+     "robustness": 2
+    },
+    "critique": "The goal is well formed and takes its value from the study sheet, so it can be checked directly. It is weak as a theorem. It restates the sheet's verse total and attaches a chosen number pattern, the 100th triangular number. Nothing in Cordovero's methods treats triangular sums as meaningful, and the link to Abram's ninety-nine years is post hoc.",
+    "suggestion": "Drop the triangular-number framing. Test something the verse itself raises, such as a relation between תמים and the name אל שדי, or the age phrase תשעים שנה ותשע שנים against a reckoning of the coming hundredth year.",
+    "overall": 2.75,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "a2",
+    "title": "Falling on his face and the everlasting covenant",
+    "goal": "mishkal(פניו, עולם) and hechrachi(ומלכים) = hechrachi(עולם)",
+    "statement": "פניו ('his face', 17:3) and עולם ('everlasting', 17:7-8) have equal value and equal length, and ומלכים ('and kings', 17:6) has that same value.",
+    "motivation": "Abram's response to the divine speech is to fall on his face. What he is then given is a covenant and a possession 'le-olam', and kings who will come from him. A mishkal between the posture of self-effacement and the eternity of the covenant would read as a classic lesson: the one who lowers himself before God receives what lasts, and kingship along with it. Mishkal is the stronger form of equal number, so this tie between key words in three verses is worth checking.",
+    "passage": "Genesis 17:3, 17:6-8",
+    "kind": "gematria",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 5,
+     "groundedness": 3,
+     "specificity": 2,
+     "robustness": 3
+    },
+    "critique": "The first conjunct is a mishkal, which is moderately strong. The homily that self-lowering earns what lasts is a recognisable kind of drash. But the three words were plainly picked from the sheet for their shared value. The second conjunct, ומלכים, adds only a value match without equal length, and its prefixed vav makes it weaker still. Nothing in the text ties falling on one's face to עולם specifically.",
+    "suggestion": "Drop the ומלכים conjunct. Strengthen the pairing with a second independent relation between פניו and עולם, such as agreement under another reckoning like kidmi or shemi, so it is more than one numerical tie.",
+    "overall": 3.25,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "a3",
+    "title": "Abraham hidden in the creation",
+    "goal": "permutation(אברהם, הבראם) and occurs(בהבראם, torah(\"Genesis 2:4\"))",
+    "statement": "The letters of the new name אברהם rearrange to הבראם, which appears in Genesis 2:4 as בהבראם, 'when they were created'.",
+    "motivation": "Bereshit Rabbah 12:9 reads 'be-hibar'am' (Gen 2:4) as 'be-Avraham', meaning the world was created for Abraham's sake. The renaming in 17:5 adds the heh that makes this anagram possible, since the old name אברם does not yield it. If the tzeruf holds, the change of name in this passage ties Abraham back to the account of creation, which is the highest kind of letter relation in the Ramak's ranking.",
+    "passage": "Genesis 17:5; Genesis 2:4",
+    "kind": "tzeruf",
+    "problems": [],
+    "scores": {
+     "theological_interest": 4,
+     "formal_soundness": 5,
+     "groundedness": 5,
+     "specificity": 2,
+     "robustness": 4
+    },
+    "critique": "This is the best grounded proposal. It rests on a real midrash (Bereshit Rabbah 12:9) and on the renaming in 17:5, and it uses exact rearrangement, the strongest letter relation. Its weakness is that the result is well known and easy to see, so proving it adds little. The occurs conjunct also checks the prefixed form בהבראם, not הבראם itself.",
+    "suggestion": "Make the claim say what is new. Add not permutation(אברם, הבראם), or show that no rearrangement of אברם is a word of Genesis 2:4, so the dependence on the added heh is part of the goal.",
+    "overall": 4.05,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "a4",
+    "title": "A word of the chapter weighing as much as Abraham",
+    "goal": "mishkal(אברהם, ?x) and ?x != אברהם and occurs(?x, torah(\"Genesis 17\"))",
+    "statement": "Some word of Genesis 17 other than אברהם has the same ordinary value, 248, and the same five-letter length.",
+    "motivation": "The added heh raises the name from 243 to 248, which the tradition connects with the 248 limbs and the 248 positive commandments (Nedarim 32b). Chapter 17 is also the chapter of circumcision, the commandment through which Abraham became 'tamim' in every limb. A word of equal weight inside the covenant chapter, perhaps in the circumcision laws themselves, would show what the new name is tied to. This is an open search, and the prover should name the word.",
+    "passage": "Genesis 17:5",
+    "kind": "gematria",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 4,
+     "groundedness": 4,
+     "specificity": 2,
+     "robustness": 2
+    },
+    "critique": "The tie between 248 and the limbs and positive commandments is accurately attributed. Searching the circumcision chapter is a sensible place to look. But the hole is broad: any five-letter word of value 248 in the chapter satisfies it, and the motivation gives no reason why any particular such word should be meaningful. A hit would likely be an incidental match.",
+    "suggestion": "Narrow the search to the circumcision section with occurs(?x, torah(\"Genesis 17:9-14\")). Better, name the expected word in advance and test it, so the claim is definite rather than a fishing search.",
+    "overall": 3.05,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "a5",
+    "title": "El Shaddai on the wheel",
+    "goal": "exists k in 0..21, wheel(שדי, offset=k) = ?x and occurs(?x, torah(\"Genesis 17:1-8\")) and ?x != שדי",
+    "statement": "At some offset of the reversed-ring wheel, the name שדי is exchanged into a word that occurs in Genesis 17:1-8.",
+    "motivation": "This passage is where God first reveals Himself by the name El Shaddai, and Rashi glosses it as 'I am the one whose divinity suffices (dai) for every creature'. If some temurah of the name lands on a word of the same speech, such as a word of the promise of fruitfulness, covenant or land, that word could be read as a commentary the name gives on itself. Asking which offset works, if any, is an honest open question about the names of God in this chapter.",
+    "passage": "Genesis 17:1",
+    "kind": "temurah",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 3,
+     "groundedness": 3,
+     "specificity": 3,
+     "robustness": 2
+    },
+    "critique": "Grounding the search in the first revelation of El Shaddai, with Rashi's gloss quoted accurately, is apt. Asking which temurah of the name lands in the same speech is a fair open question. But scanning all 22 wheel offsets against every word of the passage multiplies the chances of a chance hit. The quantified k with a free ?x inside is also clumsier than a direct setting hole and may be awkward for the prover.",
+    "suggestion": "Write it as wheel(שדי, offset=?k) = ?x with the occurs and != conditions. Better, restrict the test to Atbash, the named exchange the tradition actually applies to divine names, so a hit is less likely to be coincidence.",
+    "overall": 2.85,
+    "status": "not tried",
+    "outcome": ""
+   }
+  ],
+  [
+   {
+    "id": "b1",
+    "title": "Abraham hidden in the creation, and only after the heh",
+    "goal": "permutation(אברהם, הבראם) and occurs(בהבראם, torah(\"Genesis 2:4\")) and forall w in words(torah(\"Genesis 2:4\")), not permutation(אברם, w)",
+    "statement": "The letters of the new name אברהם rearrange to הבראם, found in Genesis 2:4 as בהבראם, while no word of Genesis 2:4 is a rearrangement of the old name אברם.",
+    "motivation": "Bereshit Rabbah 12:9 reads be-hibar'am in Genesis 2:4 as be-Avraham: the world was created for Abraham's sake. The renaming in 17:5 adds a heh, and the midrash only works on the renamed form. Stating that no word of the creation verse is an anagram of אברם makes that dependence part of the claim. The added letter would then be what ties the covenant to the creation.",
+    "passage": "Genesis 17:5; Genesis 2:4",
+    "kind": "tzeruf",
+    "problems": [],
+    "scores": {
+     "theological_interest": 4,
+     "formal_soundness": 3,
+     "groundedness": 5,
+     "specificity": 3,
+     "robustness": 4
+    },
+    "critique": "This is the best-grounded proposal: it rests directly on Bereshit Rabbah 12:9's reading of בהבראם as באברהם, and the relation is a true rearrangement. The goal does not tie הבראם to בהבראם; the two facts are stated side by side, not linked. The negative clause is close to vacuous, because a five-letter word can never be an anagram of a four-letter one and Genesis 2:4 has few four-letter candidates.",
+    "suggestion": "State the link directly as permutation(באברהם, בהבראם) and occurs(בהבראם, torah(\"Genesis 2:4\")). Replace the forall clause with one that tests whether any word of 2:4 rearranges באברם, which shows the heh is required.",
+    "overall": 3.8,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "b2",
+    "title": "Exceedingly (me'od) is Adam",
+    "goal": "permutation(מאד, אדם) and mishkal(מאד, אדם) and occurs(מאד, torah(\"Genesis 17:2\")) and occurs(מאד, torah(\"Genesis 17:6\"))",
+    "statement": "The word מאד, repeated in God's promise to multiply Abraham (17:2, 17:6), has the same letters as אדם, with equal value and equal length.",
+    "motivation": "The school of R. Meir read 'very good' (tov me'od, Genesis 1:31) as 'Adam is good' (Bereshit Rabbah 9:12). Here the same word is doubled twice, bi-me'od me'od, in the promise of fruitfulness. Bereshit Rabbah 14:6 sees Abraham as the one who restores what Adam lost. If מאד is a tzeruf of אדם and also its mishkal, the promise to multiply Abraham 'exceedingly' would read as a promise to make of him the renewed Adam, the strongest relation in the Ramak's order.",
+    "passage": "Genesis 17:2, 17:6",
+    "kind": "tzeruf",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 3,
+     "groundedness": 4,
+     "specificity": 1,
+     "robustness": 3
+    },
+    "critique": "The R. Meir reading of tov me'od as tov adam (Bereshit Rabbah 9:12) is real, and applying it to bi-me'od me'od in the promise of increase is suggestive. Formally, though, mishkal adds nothing to permutation, since anagrams always have equal value and length. The occurs clauses only confirm words visible on the sheet, so the whole claim is evident at a glance, and a three-letter anagram is a slight match.",
+    "suggestion": "Drop the redundant mishkal clause. Add something that carries content, such as occurs(מאד, torah(\"Genesis 1:31\")) together with a check of whether מאד in 17:2/17:6 is the only rearrangement of אדם in the passage.",
+    "overall": 2.85,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "b3",
+    "title": "A word of the circumcision law weighing as much as Abraham",
+    "goal": "mishkal(אברהם, ?x) and ?x != אברהם and occurs(?x, torah(\"Genesis 17:9-14\"))",
+    "statement": "Some five-letter word of the circumcision commandment (Genesis 17:9-14) has the ordinary value 248 of the name אברהם.",
+    "motivation": "The renamed Abraham is 248, which Nedarim 32b connects with the 248 limbs over which he was given mastery when he was circumcised and became tamim, as 17:1 commands. The search is now limited to the six verses of the circumcision law itself. A word of equal weight and length there would bind the new name to the commandment that completed it. Any word of the chapter would not do that.",
+    "passage": "Genesis 17:5, 17:9-14",
+    "kind": "gematria",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 4,
+     "groundedness": 4,
+     "specificity": 3,
+     "robustness": 2
+    },
+    "critique": "The Nedarim 32b link between 248 and circumcision is accurate, and limiting the search to 17:9-14 is a reasonable thematic restriction. The goal is well formed and excludes the trivial fill. Still, equal value and length with an open hole is only a moderate-to-weak bond, and a word that matches need not have any connection in meaning.",
+    "suggestion": "Fix the target to a specific word with a thematic link, for example test whether a form of the root מול or ברית in 17:9-14 reaches 248, instead of leaving the hole open.",
+    "overall": 3.2,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "b4",
+    "title": "The yod of Sarai divided between husband and wife",
+    "goal": "hechrachi(שרי) + hechrachi(אברם) = hechrachi(שרה) + hechrachi(אברהם) and hechrachi(שרי) - hechrachi(שרה) = hechrachi(אברהם) - hechrachi(אברם)",
+    "statement": "The yod taken from Sarai (510 to 505) equals the heh given to Abram (243 to 248), so the couple's combined value is unchanged by the two renamings.",
+    "motivation": "The tradition (Yerushalmi Sanhedrin 2:6; Bereshit Rabbah 47:1) teaches that the yod removed from Sarai's name was split into two heh's, one for Sarah and one for Abraham. This proposal states that teaching as an exact balance of value across the renamings of 17:5 and 17:15. If it holds, the new names are a redistribution within the couple rather than an addition from outside. The covenant would then be given to them together.",
+    "passage": "Genesis 17:5, 17:15",
+    "kind": "gematria",
+    "problems": [],
+    "scores": {
+     "theological_interest": 2,
+     "formal_soundness": 3,
+     "groundedness": 3,
+     "specificity": 1,
+     "robustness": 1
+    },
+    "critique": "The midrash of the yod divided into two heh's (Bereshit Rabbah 47:1) fits the renamings well. But the claim follows from the letter values alone (10 = 5 + 5), and the second conjunct is algebraically the same as the first. The Yerushalmi citation actually concerns the yod passing to Joshua, not being split between the couple, and 17:15 lies outside the passage.",
+    "suggestion": "Replace the arithmetic with a letter-level claim that is not automatic, for example testing whether milui or another reckoning of the removed yod equals that of the two added heh's. Alternatively, drop the duplicated conjunct and correct the sources.",
+    "overall": 2.05,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "b5",
+    "title": "El Shaddai ends in 'to Me'",
+    "goal": "finals(\"אל שדי\") = לי and occurs(שדי, torah(\"Genesis 17:1\")) and occurs(לך, torah(\"Genesis 17:7\"))",
+    "statement": "The final letters of the name אל שדי, revealed in 17:1, spell לי ('to Me'), answering the covenant's 'to be to you (לך) a God' in 17:7.",
+    "motivation": "The passage is built on a reciprocity. God reveals Himself as El Shaddai (17:1) and promises 'to be to you a God' (17:7-8). The sofei teivot of the name are a simple, positional notarikon with no choice of table or reckoning. If they spell 'to Me', the name would carry within it the other half of the covenant, Abraham's belonging to God. This fits the demand 'walk before Me and be whole'.",
+    "passage": "Genesis 17:1, 17:7",
+    "kind": "notarikon",
+    "problems": [],
+    "scores": {
+     "theological_interest": 2,
+     "formal_soundness": 3,
+     "groundedness": 3,
+     "specificity": 1,
+     "robustness": 2
+    },
+    "critique": "The reciprocity theme (El Shaddai and 'to be to you a God') belongs to the passage, and sofei teivot needs no choice of table. However, the result is visible just by reading two final letters. The occurs clauses are decorative and do not encode the claimed answer to לך, no traditional source is offered, and a two-letter result is weak evidence.",
+    "suggestion": "Encode the correspondence the motivation claims, for instance by relating finals of the 17:1 phrase to a phrase of 17:7-8 by a named operation. Otherwise, cite a source that reads אל שדי this way.",
+    "overall": 2.2,
+    "status": "not tried",
+    "outcome": ""
+   }
+  ]
+ ],
+ "candidates": [
+  {
+   "id": "b1",
+   "title": "Abraham hidden in the creation, and only after the heh",
+   "goal": "permutation(אברהם, הבראם) and occurs(בהבראם, torah(\"Genesis 2:4\")) and forall w in words(torah(\"Genesis 2:4\")), not permutation(אברם, w)",
+   "statement": "The letters of the new name אברהם rearrange to הבראם, found in Genesis 2:4 as בהבראם, while no word of Genesis 2:4 is a rearrangement of the old name אברם.",
+   "motivation": "Bereshit Rabbah 12:9 reads be-hibar'am in Genesis 2:4 as be-Avraham: the world was created for Abraham's sake. The renaming in 17:5 adds a heh, and the midrash only works on the renamed form. Stating that no word of the creation verse is an anagram of אברם makes that dependence part of the claim. The added letter would then be what ties the covenant to the creation.",
+   "passage": "Genesis 17:5; Genesis 2:4",
+   "kind": "tzeruf",
+   "problems": [],
+   "scores": {
+    "theological_interest": 4,
+    "formal_soundness": 3,
+    "groundedness": 5,
+    "specificity": 3,
+    "robustness": 4
+   },
+   "critique": "This is the best-grounded proposal: it rests directly on Bereshit Rabbah 12:9's reading of בהבראם as באברהם, and the relation is a true rearrangement. The goal does not tie הבראם to בהבראם; the two facts are stated side by side, not linked. The negative clause is close to vacuous, because a five-letter word can never be an anagram of a four-letter one and Genesis 2:4 has few four-letter candidates.",
+   "suggestion": "State the link directly as permutation(באברהם, בהבראם) and occurs(בהבראם, torah(\"Genesis 2:4\")). Replace the forall clause with one that tests whether any word of 2:4 rearranges באברם, which shows the heh is required.",
+   "overall": 3.8,
+   "status": "proved",
+   "outcome": "permutation(אברהם, הבראם) and occurs(בהבראם, torah(\"Genesis 2:4\")) and (forall w in words(torah(\"Genesis 2:4\")), not permutation(אברם, w))"
+  },
+  {
+   "id": "b3",
+   "title": "A word of the circumcision law weighing as much as Abraham",
+   "goal": "mishkal(אברהם, ?x) and ?x != אברהם and occurs(?x, torah(\"Genesis 17:9-14\"))",
+   "statement": "Some five-letter word of the circumcision commandment (Genesis 17:9-14) has the ordinary value 248 of the name אברהם.",
+   "motivation": "The renamed Abraham is 248, which Nedarim 32b connects with the 248 limbs over which he was given mastery when he was circumcised and became tamim, as 17:1 commands. The search is now limited to the six verses of the circumcision law itself. A word of equal weight and length there would bind the new name to the commandment that completed it. Any word of the chapter would not do that.",
+   "passage": "Genesis 17:5, 17:9-14",
+   "kind": "gematria",
+   "problems": [],
+   "scores": {
+    "theological_interest": 3,
+    "formal_soundness": 4,
+    "groundedness": 4,
+    "specificity": 3,
+    "robustness": 2
+   },
+   "critique": "The Nedarim 32b link between 248 and circumcision is accurate, and limiting the search to 17:9-14 is a reasonable thematic restriction. The goal is well formed and excludes the trivial fill. Still, equal value and length with an open hole is only a moderate-to-weak bond, and a word that matches need not have any connection in meaning.",
+   "suggestion": "Fix the target to a specific word with a thematic link, for example test whether a form of the root מול or ברית in 17:9-14 reaches 248, instead of leaving the hole open.",
+   "overall": 3.2,
+   "status": "not tried",
+   "outcome": ""
+  },
+  {
+   "id": "b2",
+   "title": "Exceedingly (me'od) is Adam",
+   "goal": "permutation(מאד, אדם) and mishkal(מאד, אדם) and occurs(מאד, torah(\"Genesis 17:2\")) and occurs(מאד, torah(\"Genesis 17:6\"))",
+   "statement": "The word מאד, repeated in God's promise to multiply Abraham (17:2, 17:6), has the same letters as אדם, with equal value and equal length.",
+   "motivation": "The school of R. Meir read 'very good' (tov me'od, Genesis 1:31) as 'Adam is good' (Bereshit Rabbah 9:12). Here the same word is doubled twice, bi-me'od me'od, in the promise of fruitfulness. Bereshit Rabbah 14:6 sees Abraham as the one who restores what Adam lost. If מאד is a tzeruf of אדם and also its mishkal, the promise to multiply Abraham 'exceedingly' would read as a promise to make of him the renewed Adam, the strongest relation in the Ramak's order.",
+   "passage": "Genesis 17:2, 17:6",
+   "kind": "tzeruf",
+   "problems": [],
+   "scores": {
+    "theological_interest": 3,
+    "formal_soundness": 3,
+    "groundedness": 4,
+    "specificity": 1,
+    "robustness": 3
+   },
+   "critique": "The R. Meir reading of tov me'od as tov adam (Bereshit Rabbah 9:12) is real, and applying it to bi-me'od me'od in the promise of increase is suggestive. Formally, though, mishkal adds nothing to permutation, since anagrams always have equal value and length. The occurs clauses only confirm words visible on the sheet, so the whole claim is evident at a glance, and a three-letter anagram is a slight match.",
+   "suggestion": "Drop the redundant mishkal clause. Add something that carries content, such as occurs(מאד, torah(\"Genesis 1:31\")) together with a check of whether מאד in 17:2/17:6 is the only rearrangement of אדם in the passage.",
+   "overall": 2.85,
+   "status": "not tried",
+   "outcome": ""
+  },
+  {
+   "id": "b5",
+   "title": "El Shaddai ends in 'to Me'",
+   "goal": "finals(\"אל שדי\") = לי and occurs(שדי, torah(\"Genesis 17:1\")) and occurs(לך, torah(\"Genesis 17:7\"))",
+   "statement": "The final letters of the name אל שדי, revealed in 17:1, spell לי ('to Me'), answering the covenant's 'to be to you (לך) a God' in 17:7.",
+   "motivation": "The passage is built on a reciprocity. God reveals Himself as El Shaddai (17:1) and promises 'to be to you a God' (17:7-8). The sofei teivot of the name are a simple, positional notarikon with no choice of table or reckoning. If they spell 'to Me', the name would carry within it the other half of the covenant, Abraham's belonging to God. This fits the demand 'walk before Me and be whole'.",
+   "passage": "Genesis 17:1, 17:7",
+   "kind": "notarikon",
+   "problems": [],
+   "scores": {
+    "theological_interest": 2,
+    "formal_soundness": 3,
+    "groundedness": 3,
+    "specificity": 1,
+    "robustness": 2
+   },
+   "critique": "The reciprocity theme (El Shaddai and 'to be to you a God') belongs to the passage, and sofei teivot needs no choice of table. However, the result is visible just by reading two final letters. The occurs clauses are decorative and do not encode the claimed answer to לך, no traditional source is offered, and a two-letter result is weak evidence.",
+   "suggestion": "Encode the correspondence the motivation claims, for instance by relating finals of the 17:1 phrase to a phrase of 17:7-8 by a named operation. Otherwise, cite a source that reads אל שדי this way.",
+   "overall": 2.2,
+   "status": "not tried",
+   "outcome": ""
+  },
+  {
+   "id": "b4",
+   "title": "The yod of Sarai divided between husband and wife",
+   "goal": "hechrachi(שרי) + hechrachi(אברם) = hechrachi(שרה) + hechrachi(אברהם) and hechrachi(שרי) - hechrachi(שרה) = hechrachi(אברהם) - hechrachi(אברם)",
+   "statement": "The yod taken from Sarai (510 to 505) equals the heh given to Abram (243 to 248), so the couple's combined value is unchanged by the two renamings.",
+   "motivation": "The tradition (Yerushalmi Sanhedrin 2:6; Bereshit Rabbah 47:1) teaches that the yod removed from Sarai's name was split into two heh's, one for Sarah and one for Abraham. This proposal states that teaching as an exact balance of value across the renamings of 17:5 and 17:15. If it holds, the new names are a redistribution within the couple rather than an addition from outside. The covenant would then be given to them together.",
+   "passage": "Genesis 17:5, 17:15",
+   "kind": "gematria",
+   "problems": [],
+   "scores": {
+    "theological_interest": 2,
+    "formal_soundness": 3,
+    "groundedness": 3,
+    "specificity": 1,
+    "robustness": 1
+   },
+   "critique": "The midrash of the yod divided into two heh's (Bereshit Rabbah 47:1) fits the renamings well. But the claim follows from the letter values alone (10 = 5 + 5), and the second conjunct is algebraically the same as the first. The Yerushalmi citation actually concerns the yod passing to Joshua, not being split between the couple, and 17:15 lies outside the passage.",
+   "suggestion": "Replace the arithmetic with a letter-level claim that is not automatic, for example testing whether milui or another reckoning of the removed yod equals that of the two added heh's. Alternatively, drop the duplicated conjunct and correct the sources.",
+   "overall": 2.05,
+   "status": "not tried",
+   "outcome": ""
+  }
+ ],
+ "theorem": {
+  "proved": true,
+  "goal": "permutation(אברהם, הבראם) and occurs(בהבראם, torah(\"Genesis 2:4\")) and forall w in words(torah(\"Genesis 2:4\")), not permutation(אברם, w)",
+  "statement": "permutation(אברהם, הבראם) and occurs(בהבראם, torah(\"Genesis 2:4\")) and (forall w in words(torah(\"Genesis 2:4\")), not permutation(אברם, w))",
+  "proof": "split(witness([4, 2, 3, 1, 5], decide), witness(5, decide), decide)",
+  "filled": {},
+  "solutions": 1,
+  "complete": true,
+  "notes": [],
+  "readable": "PROVED (found_1)\n\nThis claim has 3 parts, and all of them must hold.\n\nPart 1. The claim is that הבראם is written with exactly the letters of אברהם, in another order.\n  The proof gives the order in which to take the letters of אברהם: 4th, 2nd, 3rd, 1st, 5th.\n  That gives ה, ב, ר, א, מ, which spells הבראם. So the claim holds.\n\nPart 2. The claim is that the word בהבראם is one of the words of Genesis 2:4.\n  The proof says where: it is word 5 of Genesis 2:4.\n  The word there is בהבראם, so the claim holds.\n\nPart 3. The claim is that for every “w” among the words of Genesis 2:4, it is not the case that “w” is written with exactly the letters of אברם, in another order.\n  This is a claim about all 11 of the words of Genesis 2:4. No single example can show it, so the checker went through every one of them, and it holds each time.\n\nThis result depends on:\n  - the text of Genesis as it stands in this edition (UXLC 2.6, build 27.7)",
+  "certificate": {
+   "name": "found_1",
+   "statement": "permutation(אברהם, הבראם) and occurs(בהבראם, torah(\"Genesis 2:4\")) and (forall w in words(torah(\"Genesis 2:4\")), not permutation(אברם, w))",
+   "statement_sha256": "5cabe16021a0813f708a70546db20ea05e4ef3bf3c59cd348c949c56f2585344",
+   "proof": "split(witness([4, 2, 3, 1, 5], decide), witness(5, decide), decide)",
+   "proved": true,
+   "problem": "",
+   "reason": "",
+   "rests_on": [
+    {
+     "kind": "text",
+     "name": "Genesis",
+     "value": "UXLC 2.6, build 27.7, sha256 52dce098712290059960dc43e0bc6aed54674b84ea2402e4d006b8e3409c1ef8",
+     "stated": null
+    }
+   ],
+   "explanation": {
+    "claim": "permutation(אברהם, הבראם) and occurs(בהבראם, torah(\"Genesis 2:4\")) and (forall w in words(torah(\"Genesis 2:4\")), not permutation(אברם, w))",
+    "how": "each part in turn",
+    "parts": [
+     {
+      "claim": "permutation(אברהם, הבראם)",
+      "how": "by definition",
+      "parts": [
+       {
+        "claim": "exists order in orders(length(אברהם)), rearrange(join(אברהם), order=order) = join(הבראם)",
+        "how": "witness order = [4, 2, 3, 1, 5]",
+        "parts": [
+         {
+          "claim": "rearrange(join(אברהם), order=order) = join(הבראם)",
+          "how": "evaluated",
+          "detail": "הבראם = הבראם",
+          "values": [
+           {
+            "term": "join(אברהם)",
+            "value": "אברהם"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "claim": "occurs(בהבראם, torah(\"Genesis 2:4\"))",
+      "how": "by definition",
+      "parts": [
+       {
+        "claim": "exists place in 1..word_count(torah(\"Genesis 2:4\")), word(torah(\"Genesis 2:4\"), place) = בהבראם",
+        "how": "witness place = 5",
+        "parts": [
+         {
+          "claim": "word(torah(\"Genesis 2:4\"), place) = בהבראם",
+          "how": "evaluated",
+          "detail": "בהבראם = בהבראם"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "claim": "forall w in words(torah(\"Genesis 2:4\")), not permutation(אברם, w)",
+      "how": "checked for all 11 values of w"
+     }
+    ]
+   },
+   "work": 1097,
+   "kernel": "2"
+  }
+ },
+ "chosen": "b1",
+ "exegesis": {
+  "exegesis": "The midrash hears be-Avraham in be-hibar'am: the world was made for the sake of the one who would walk before God. What the checker confirms is modest but real. The letters of the renamed Abraham, with the heh, can be reordered as הבראם, and that form stands inside word 5 of the creation verse, after the prefix ב. Scribal tradition writes the heh of בהבראם small, and the sages already linked that letter to the heh given in Genesis 17:5. The negative part is weaker than it looks. It tests only whole words, so even בהבראם fails against אברהם itself. It does not show that the old name is absent from the verse in any deeper sense. The spiritual reading, that covenant completes creation through a single added letter, belongs to the midrash. The computation shows only that its letters permit that reading in this edition.",
+  "what_was_shown": "אברהם is a letter-permutation of הבראם, the word בהבראם is word 5 of Genesis 2:4 in UXLC 2.6, and none of the 11 whole words of that verse is a permutation of אברם."
+ },
+ "usage": {
+  "stages": {
+   "propose": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 844,
+    "output": 3461,
+    "cache_read": 0,
+    "cache_write": 5217
+   },
+   "judge": {
+    "calls": 2,
+    "model": "claude-opus-5-5",
+    "input": 4839,
+    "output": 5365,
+    "cache_read": 4969,
+    "cache_write": 4969
+   },
+   "refine": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 3683,
+    "output": 7548,
+    "cache_read": 5217,
+    "cache_write": 0
+   },
+   "exegesis": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 747,
+    "output": 797,
+    "cache_read": 0,
+    "cache_write": 527
+   }
+  },
+  "totals": {
+   "calls": 5,
+   "input": 10113,
+   "output": 17171,
+   "cache_read": 10186,
+   "cache_write": 10713
+  }
+ },
+ "text": {
+  "title": "Torah, Unicode/XML Leningrad Codex",
+  "edition": "UXLC 2.6, build 27.7",
+  "sha256": {
+   "Genesis": "52dce098712290059960dc43e0bc6aed54674b84ea2402e4d006b8e3409c1ef8",
+   "Exodus": "e52706c38b5a2dd3ccc026e50b9284001797be91cbc1710ca930d48480b4a19d",
+   "Leviticus": "9edda79b277980dae908cc06de66f148c441c28381963742e6b81cf5c5f8d1d5",
+   "Numbers": "14f38a04af53cca5f27c481ff8c4bdd38b1554eb11baa53789976a08e98352f8",
+   "Deuteronomy": "1df453f1825502be29cada2136e97023e2ab4884839fbc8dfb5b2dd9eafa6f4c"
+  }
+ },
+ "kernel": "2"
+}

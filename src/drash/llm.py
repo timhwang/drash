@@ -1,0 +1,91 @@
+"""Calling Claude: a system prompt, a user message and a JSON schema go in; a dict comes back.
+
+Every stage of the pipeline talks to the model through :class:`LLM`, which has
+one method.  :class:`Claude` is the real implementation.  Tests use a scripted
+stand-in, so the pipeline can be exercised without the API.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+import anthropic
+
+DEFAULT_MODEL = "claude-opus-5-5"
+
+#: Lets the API re-run a request on another model if a safety classifier declines it.
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
+class ModelRefused(RuntimeError):
+    """The model declined the request, and so did its fallback."""
+
+
+class ModelCutOff(RuntimeError):
+    """The answer ran past the output limit and is incomplete."""
+
+
+@dataclass
+class Usage:
+    """Tokens spent, by stage."""
+
+    stages: dict = field(default_factory=dict)
+
+    def add(self, stage: str, model: str, usage: Any) -> None:
+        entry = self.stages.setdefault(stage, {"calls": 0, "model": model, "input": 0, "output": 0,
+                                               "cache_read": 0, "cache_write": 0})
+        entry["calls"] += 1
+        entry["input"] += usage.input_tokens or 0
+        entry["output"] += usage.output_tokens or 0
+        entry["cache_read"] += getattr(usage, "cache_read_input_tokens", 0) or 0
+        entry["cache_write"] += getattr(usage, "cache_creation_input_tokens", 0) or 0
+
+    def totals(self) -> dict:
+        keys = ("calls", "input", "output", "cache_read", "cache_write")
+        return {key: sum(stage[key] for stage in self.stages.values()) for key in keys}
+
+
+class LLM(Protocol):
+    usage: Usage
+
+    def ask(self, stage: str, system: str, user: str, schema: dict, *, model: str, effort: str) -> dict:
+        """One request.  The reply is JSON that fits ``schema``."""
+
+
+class Claude:
+    """The Claude API, through the official SDK.
+
+    Credentials come from the environment (``ANTHROPIC_API_KEY``, or a profile
+    from ``ant auth login``).  Requests stream, so a long answer cannot time
+    out, and they opt in to server-side fallbacks, so a request a safety
+    classifier declines is re-run on another model instead of failing.
+    """
+
+    def __init__(self, client: anthropic.Anthropic | None = None, max_tokens: int = 64000) -> None:
+        self.client = client or anthropic.Anthropic()
+        self.max_tokens = max_tokens
+        self.usage = Usage()
+
+    def ask(self, stage: str, system: str, user: str, schema: dict, *, model: str = DEFAULT_MODEL,
+            effort: str = "high") -> dict:
+        with self.client.beta.messages.stream(
+            model=model,
+            max_tokens=self.max_tokens,
+            betas=[FALLBACK_BETA],
+            fallbacks="default",
+            thinking={"type": "adaptive"},
+            output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}},
+            # The system prompt is the stable part of every request, so it is cached.
+            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            messages=[{"role": "user", "content": user}],
+        ) as stream:
+            message = stream.get_final_message()
+        self.usage.add(stage, message.model, message.usage)
+        if message.stop_reason == "refusal":
+            category = getattr(message.stop_details, "category", None) if message.stop_details else None
+            raise ModelRefused(f"the model declined the {stage} request" + (f" ({category})" if category else ""))
+        if message.stop_reason == "max_tokens":
+            raise ModelCutOff(f"the {stage} answer was cut off at {self.max_tokens:,} tokens")
+        text = next(block.text for block in message.content if block.type == "text")
+        return json.loads(text)
