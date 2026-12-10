@@ -19,6 +19,7 @@ READ_WHOLE = 6000
 #: When the model picks passages from a long segment, it reads at most this many letters in all.
 READ_AT_MOST = 9000
 FOCUS_PASSAGES = 3
+LOOKUP_WORDS = 8
 
 
 @dataclass
@@ -30,6 +31,7 @@ class Passage:
     reading: list = field(default_factory=list)  # the references actually shown to the model
     sheet: str = ""  # the study sheet for those references
     outline: str = ""  # for a long segment: one line per chapter
+    lookup: str = ""  # words the model asked to have looked up across the segment, and where they occur
     notes: list = field(default_factory=list)
 
     @property
@@ -95,3 +97,41 @@ def focus(passage: Passage, chosen: list[dict]) -> None:
     if not passage.reading:
         raise ValueError("the model chose nothing readable from the outline")
     passage.sheet = "\n\n".join(study_sheet(reference) for reference in passage.reading)
+
+
+def look_up(passage: Passage, terms: list) -> None:
+    """Find the words the model asked about across the whole segment: how often, in which forms, and where.
+
+    A word counts wherever it stands inside a written word, so that a noun is
+    found with its prefixes and suffixes attached.  Final letter shapes are
+    ignored for matching.
+    """
+    verses = remez.torah().span(passage.reference)
+    lines = []
+    for term in terms[:LOOKUP_WORDS]:
+        found = hebrew.words_of(str(term))
+        if len(found) != 1:
+            passage.notes.append(f"could not look up {term!r}: it is not a single Hebrew word")
+            continue
+        word, key = found[0], hebrew.fold(found[0])
+        forms: dict = {}
+        places = []
+        for verse in verses:
+            hits = [w for w in verse.words if key in hebrew.fold(w)]
+            for hit in hits:
+                forms[hit] = forms.get(hit, 0) + 1
+            if hits:
+                places.append(verse.ref)
+        value = sum(hebrew.value(letter) for letter in word)
+        exact = sum(n for form, n in forms.items() if hebrew.fold(form) == key)
+        if not forms:
+            lines.append(f"{word} (value {value}): does not occur in {passage.reference}")
+            continue
+        common = sorted(forms.items(), key=lambda item: -item[1])[:8]
+        lines.append(f"{word} (value {value}): the word itself {exact} times; found inside "
+                     f"{sum(forms.values())} words in {len(places)} verses")
+        lines.append("  forms: " + ", ".join(f"{form} ×{n}" for form, n in common)
+                     + (f", and {len(forms) - 8} more" if len(forms) > 8 else ""))
+        lines.append("  first in: " + ", ".join(places[:12]) + (" …" if len(places) > 12 else ""))
+        passage.notes.append(f"looked up {word}")
+    passage.lookup = "\n".join(lines)

@@ -1,0 +1,6 @@
+-- Whole and dead share their letters
+-- Proposed by an AI model for Genesis 17:1-8; proved by the prover of remez.
+-- The letters of תמים (tamim, 'whole, blameless'), the last word of God's charge to Abram in Genesis 17:1, rearranged give מתים (metim, 'dead'). That word appears in Exodus 12:33, where the Egyptians cry 'we are all dead men' and press Israel to leave.
+
+theorem whole_and_dead_share_their_letters : permutation(תמים, מתים) and occurs(מתים, torah("Exodus 12:33"))
+by split(witness([2, 1, 3, 4], decide), witness(12, decide))

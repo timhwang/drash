@@ -39,6 +39,7 @@ class Settings:
     model: str = DEFAULT_MODEL  # proposes, refines and writes the exegesis
     judge_model: str = DEFAULT_MODEL
     effort: str = "high"
+    prefer: str = "either"  # "new" findings, "known" teachings, or "either"
 
 
 @dataclass
@@ -50,6 +51,8 @@ class Candidate:
     motivation: str
     passage: str
     kind: str
+    standing: str = "new"  # "known": a teaching already in the tradition; "new": not placed in any source
+    source: str = ""  # for a known teaching, where the proposer says it comes from
     problems: list = field(default_factory=list)  # why the goal cannot be attempted, if it cannot
     scores: dict | None = None
     critique: str = ""
@@ -63,8 +66,9 @@ class Candidate:
 class Run:
     reference: str
     started: str
-    settings: Settings
-    passage: passages.Passage
+    question: str | None = None  # the open question the study started from, if there was one
+    settings: Settings | None = None
+    passage: passages.Passage | None = None
     history: list = field(default_factory=list)  # every round's candidates with their scores
     candidates: list = field(default_factory=list)  # the final set, best first
     theorem: dict | None = None  # the proved theorem, or None
@@ -79,23 +83,34 @@ class Run:
 
 
 def generate(reference: str, llm: LLM, settings: Settings | None = None,
-             log: Callable[[str], None] = lambda message: None) -> Run:
-    """Run the whole pipeline on a segment of the Torah."""
+             log: Callable[[str], None] = lambda message: None, question: str | None = None) -> Run:
+    """Run the whole pipeline on a segment of the Torah.
+
+    With a ``question``, the study starts from it: the model chooses what to
+    read and proposes theorems that bear on the question.  The segment may be
+    as wide as the whole Torah or as narrow as a verse.
+    """
     settings = settings or Settings()
+    if settings.prefer not in prompts.PREFERENCES:
+        raise ValueError(f"prefer must be one of {', '.join(prompts.PREFERENCES)}")
+    question = " ".join(question.split()) if question and question.strip() else None
     passage = passages.load(reference)
-    run = Run(passage.reference, datetime.datetime.now().astimezone().isoformat(timespec="seconds"), settings, passage,
-              text=remez.torah().fingerprint())
+    run = Run(passage.reference, datetime.datetime.now().astimezone().isoformat(timespec="seconds"), question,
+              settings, passage, text=remez.torah().fingerprint())
     log(f"{passage.reference}: {passage.verses:,} verses, {passage.words:,} words, {passage.letters:,} letters")
+    if question:
+        log(f"question: {question}")
 
     if not passage.whole:
-        log("too long to read whole; asking the model which passages to read closely")
-        chosen = llm.ask("focus", prompts.FOCUS_SYSTEM, prompts.focus(passage), prompts.FOCUS,
+        log("too long to read whole; asking the model which passages to read closely and which words to look up")
+        chosen = llm.ask("focus", prompts.FOCUS_SYSTEM, prompts.focus(passage, question), prompts.FOCUS,
                          model=settings.model, effort="medium")
         passages.focus(passage, chosen["passages"])
+        passages.look_up(passage, chosen.get("terms") or [])
         log("reading " + ", ".join(passage.reading))
 
     log(f"proposing {settings.candidates} theorems")
-    proposed = llm.ask("propose", prompts.proposer_system(), prompts.propose(passage, settings.candidates),
+    proposed = llm.ask("propose", prompts.proposer_system(), prompts.propose(passage, settings.candidates, question, settings.prefer),
                        prompts.CANDIDATES, model=settings.model, effort=settings.effort)
     candidates = _candidates(proposed, round_number=0)
 
@@ -103,15 +118,16 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
         for candidate in candidates:
             candidate.problems = syntax_problems(candidate.goal)
         log(f"judging round {round_number + 1}" + _malformed_note(candidates))
-        judged = llm.ask("judge", prompts.JUDGE_SYSTEM, prompts.judge(passage, candidates), prompts.JUDGEMENTS,
+        judged = llm.ask("judge", prompts.JUDGE_SYSTEM, prompts.judge(passage, candidates, question), prompts.JUDGEMENTS,
                          model=settings.judge_model, effort=settings.effort)
-        _apply(candidates, judged)
+        _apply(candidates, judged, prompts.WEIGHTS[settings.prefer])
         run.history.append([asdict(c) for c in candidates])
         log("  best so far: " + "; ".join(f"{c.title} ({c.overall:.2f})" for c in rank(candidates)[:2]))
         if round_number < settings.rounds:
             log("refining")
             improved = llm.ask("refine", prompts.proposer_system(),
-                               prompts.refine(passage, candidates, settings.candidates), prompts.CANDIDATES,
+                               prompts.refine(passage, candidates, settings.candidates, question, settings.prefer),
+                               prompts.CANDIDATES,
                                model=settings.model, effort=settings.effort)
             candidates = _candidates(improved, round_number + 1)
 
@@ -134,7 +150,8 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     if run.theorem:
         log("writing the exegesis")
         selected = next(c for c in run.candidates if c.id == run.chosen)
-        run.exegesis = llm.ask("exegesis", prompts.EXEGESIS_SYSTEM, prompts.exegesis(passage, selected, run.theorem),
+        run.exegesis = llm.ask("exegesis", prompts.EXEGESIS_SYSTEM,
+                               prompts.exegesis(passage, selected, run.theorem, question),
                                prompts.EXEGESIS, model=settings.model, effort="medium")
     else:
         log("no theorem was proved")
@@ -159,7 +176,10 @@ def prove(goal: str) -> dict:
     except (language.ParseError, prover.Unsolvable, kernel.KernelError) as error:
         return {"proved": False, "reason": str(error)}
     if not search.found:
-        return {"proved": False, "reason": "; ".join(search.notes) or "the prover found nothing that makes the goal true"}
+        if not Solver(language.parse_goal(goal)).roles:  # a complete claim: the kernel says why it fails
+            return {"proved": False, "reason": "; ".join(search.notes)}
+        looked = f" ({'; '.join(search.notes)})" if search.notes else ""
+        return {"proved": False, "reason": f"the prover found nothing that makes the goal true{looked}"}
     found = search.found[0]
     # Read the result back as text and have the kernel check it once more, from scratch.
     certificate = remez.prove(found.statement, by=found.proof)
@@ -186,20 +206,24 @@ def rank(candidates: list) -> list:
 
 def _candidates(reply: dict, round_number: int) -> list:
     prefix = "abcdefgh"[round_number] if round_number < 8 else f"r{round_number}_"
-    return [Candidate(id=f"{prefix}{number}", **{key: str(item[key]).strip() for key in
-                                                  ("title", "goal", "statement", "motivation", "passage", "kind")})
-            for number, item in enumerate(reply["candidates"], 1)]
+    made = []
+    for number, item in enumerate(reply["candidates"], 1):
+        fields = {key: str(item[key]).strip() for key in ("title", "goal", "statement", "motivation", "passage", "kind")}
+        standing = "known" if str(item.get("standing", "new")).strip() == "known" else "new"
+        source = str(item.get("source", "")).strip() if standing == "known" else ""
+        made.append(Candidate(id=f"{prefix}{number}", standing=standing, source=source, **fields))
+    return made
 
 
-def _apply(candidates: list, reply: dict) -> None:
+def _apply(candidates: list, reply: dict, weights: dict) -> None:
     by_id = {judgement["id"].strip().strip("[]"): judgement for judgement in reply["judgements"]}
     for candidate in candidates:
         judgement = by_id.get(candidate.id)
         if judgement is None:  # the judge skipped it: it cannot be ranked above anything that was judged
             candidate.scores, candidate.overall, candidate.critique = None, 0.0, "(not judged)"
             continue
-        candidate.scores = {name: int(judgement[name]) for name in prompts.WEIGHTS}
-        candidate.overall = round(sum(prompts.WEIGHTS[name] * score for name, score in candidate.scores.items()), 2)
+        candidate.scores = {name: int(judgement[name]) for name in weights}
+        candidate.overall = round(sum(weights[name] * score for name, score in candidate.scores.items()), 2)
         candidate.critique, candidate.suggestion = judgement["critique"].strip(), judgement["suggestion"].strip()
 
 

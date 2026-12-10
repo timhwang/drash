@@ -1,6 +1,0 @@
--- Abraham hidden in the creation, and only after the heh
--- Proposed by an AI model for Genesis 17:1-8; proved by the prover of remez.
--- The letters of the new name אברהם rearrange to הבראם, found in Genesis 2:4 as בהבראם, while no word of Genesis 2:4 is a rearrangement of the old name אברם.
-
-theorem abraham_hidden_in_the_creation_and_only_after_the_heh : permutation(אברהם, הבראם) and occurs(בהבראם, torah("Genesis 2:4")) and (forall w in words(torah("Genesis 2:4")), not permutation(אברם, w))
-by split(witness([4, 2, 3, 1, 5], decide), witness(5, decide), decide)

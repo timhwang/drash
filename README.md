@@ -51,8 +51,8 @@ flowchart TD
    contain holes (`?x`) for the prover to fill, so "which word of this chapter
    shares the value of this name?" is a valid theorem to propose.
 3. **Judge.** A judge scores each proposal from 1 to 5 on theological interest,
-   groundedness in the passage, specificity, formal soundness, and robustness
-   (whether it would be more than a coincidence). The judge is told which goals
+   groundedness in the passage, specificity, formal soundness, robustness
+   (whether it would be more than a coincidence), and novelty. The judge is told which goals
    failed to parse. It is not told, and is told not to guess, which are true.
 4. **Refine.** The scores and comments go back to the proposer, which keeps,
    repairs or replaces each proposal. This repeats for `--rounds` rounds.
@@ -61,35 +61,117 @@ flowchart TD
    next is tried, up to `--attempts`. If none is proved, the report says so and
    claims nothing.
 6. **Explain.** The proved theorem is retold in plain English by
-   remez's narrator, and Claude writes a reflection of at most
-   150 words on what it might mean, with one sentence stating exactly what was
-   shown and no more.
+   remez's narrator, and Claude writes a reflection of at most 200 words on
+   what it means, with one sentence stating what was proved. The reflection
+   presents the reading and does not argue with it: it carries no caveats
+   about the strength of the evidence or the limits of the method. The proof
+   stands beside it, and weighing the argument is left to the reader.
+
+The statement, the motivation and the reflection are written for a general
+reader: someone who is not a Torah scholar and reads no Hebrew. Hebrew words
+are translated where they first appear and unfamiliar ideas are explained in
+passing.
 
 ## An example
 
-From a real run on Genesis 17:1-8, the renaming of Abram
-([full report](examples/genesis-17-1-8/report.md)):
+From a real run that started from a question
+([full report](examples/why-is-jacob-renamed-israel/report.md)):
 
-> **The theorem: Abraham hidden in the creation, and only after the heh.**
-> The letters of the new name אברהם rearrange to הבראם, found in Genesis 2:4 as
-> בהבראם, while no word of Genesis 2:4 is a rearrangement of the old name אברם.
-
-```
-theorem : permutation(אברהם, הבראם) and occurs(בהבראם, torah("Genesis 2:4"))
-          and (forall w in words(torah("Genesis 2:4")), not permutation(אברם, w))
-by split(witness([4, 2, 3, 1, 5], decide), witness(5, decide), decide)
+```bash
+drash --question "Why is Jacob renamed Israel?"
 ```
 
-> **Exegesis** (written by the model). The midrash hears be-Avraham in
-> be-hibar'am: the world was made for the sake of the one who would walk before
-> God. What the checker confirms is modest but real. […] The negative part is
-> weaker than it looks. It tests only whole words […] The spiritual reading,
-> that covenant completes creation through a single added letter, belongs to the
-> midrash. The computation shows only that its letters permit that reading in
-> this edition.
+The model chose to read Genesis 32:23-33 (the wrestling at the Jabbok), 35:9-15
+(the second renaming) and 25:19-34 (Jacob's birth and the birthright), and had
+eight words looked up across the Torah, among them ישראל and יעקב.
 
-The judge had already noticed the same weakness ("the negative clause is close
-to vacuous"), and the report prints its comments on every proposal.
+> **The theorem: Israel rearranged: 'a head to me' and 'song of God'.** The five
+> letters of ישראל (Israel) can be rearranged to spell לי ראש (li rosh, 'to me, a
+> head'). They can also be rearranged to spell שיר אל (shir El, 'a song of God').
+
+```
+theorem : permutation(ישראל, "לי ראש") and permutation(ישראל, "שיר אל")
+by split(witness([5, 1, 3, 4, 2], decide), witness([2, 1, 3, 4, 5], decide))
+```
+
+> **Exegesis.** Jacob spends a night wrestling a mysterious being by a river. At
+> dawn he will not let go until he is blessed, and he receives a new name:
+> Israel, explained as "you have striven with God." His old name, Jacob, comes
+> from the word for "heel". […] Rearranged, the five letters of Israel spell li
+> rosh, "to me, a head." The firstborn's place Jacob once bought quietly is now
+> written into his very name. […] Spiritually this is a picture of change that
+> does not erase the past but reorders it, so that struggle becomes standing,
+> and standing becomes praise.
+
+## Known teachings and new findings
+
+A theorem can state something the tradition already teaches, or something new.
+Both are worth having, and they are different jobs: one confirms a reading, the
+other looks for one. The proposer says which each proposal is, and names the
+source of a known teaching. The judge checks that label for itself and scores
+novelty. The report carries the result:
+
+> *Known or new.* New: the model knows of no earlier source for it.
+
+`--prefer` chooses what a run looks for:
+
+| | What the proposer is asked for | Weight of novelty |
+|---|---|---|
+| `--prefer either` (default) | Both kinds | 15% |
+| `--prefer new` | Mostly new connections, written as open goals for the prover to search | 30% |
+| `--prefer known` | Known readings, stated precisely, each with its source | 0% |
+
+The same passage shows the difference. On Genesis 17:1-8 with no preference,
+the winner was the midrash that reads בהבראם ("when they were created") as "for
+Abraham". With `--prefer new`
+([report](examples/genesis-17-new-findings/report.md)) the top proposal was an
+open search for an anagram of בריתי ("my covenant"); the prover found none, so
+that was set aside, and the next was proved: תמים ("whole", God's charge to
+Abram) rearranges to מתים ("dead", the Egyptians' cry in Exodus 12:33).
+
+"New" means the model knows of no source. It can miss one, so treat the label
+as a lead to check. New findings also fail more often, since a new fact has to
+be found in the text and cannot be recalled; that is why they are best
+proposed as open goals, and why a run may fall through to its second or third
+candidate.
+
+## How proposals are scored
+
+The judge gives each proposal six scores, each a whole number from 1 (poor) to
+5 (excellent). The overall score is their weighted average, so it also runs
+from 1 to 5. The weights depend on `--prefer`:
+
+| Criterion | The question | either | new | known |
+|---|---|---|---|---|
+| Theological interest | Would establishing it tell a serious reader something about the passage? | 30% | 25% | 35% |
+| Formal soundness | Is the goal well formed, does it say what the plain statement says, can a prover settle it? | 20% | 15% | 20% |
+| Novelty | Is it a connection not already found in the tradition? | 15% | 30% | 0% |
+| Robustness | If it holds, is it more than a coincidence? | 15% | 15% | 15% |
+| Groundedness | Does it arise from this passage, and is the motivation accurate and understandable? | 10% | 10% | 15% |
+| Specificity | Is it a definite claim whose truth is not obvious in advance? | 10% | 5% | 15% |
+
+A proposal scoring 4, 3, 2, 4, 5, 3 in the order above, with no preference,
+gets 0.30×4 + 0.20×3 + 0.15×2 + 0.15×4 + 0.10×5 + 0.10×3 = 3.50.
+
+Three things about the score are worth knowing:
+
+- **It is a model's opinion.** The numbers come from one request to the judge
+  model, which sees all the proposals together. Run it again and they will
+  differ somewhat.
+- **It says nothing about truth.** The judge is told not to work out whether a
+  theorem holds. A high score means "worth trying", and the kernel then decides.
+- **Syntax overrides it.** A goal that does not parse is never attempted,
+  whatever it scored.
+
+Novelty is scored apart from robustness on purpose. A connection nobody has
+noticed may be unnoticed because it is a coincidence, and the judge records
+that under robustness, not by marking novelty down.
+
+The score is used for two things: it is sent back to the proposer, with the
+judge's comments, for the refinement round; and it sets the order in which
+theorems are tried. The weights are `WEIGHTS` in
+[prompts.py](src/drash/prompts.py), and the criteria are in the judge's prompt
+in the same file. Every proposal's scores and comments are kept in `run.json`.
 
 ## Setup
 
@@ -110,14 +192,24 @@ ant auth login   # or: export ANTHROPIC_API_KEY=...
 
 ## Using it
 
+Start from a passage, from a question, or from both:
+
 ```bash
-drash "Genesis 1:1-5"                         # a short passage, read whole
-drash "Exodus 3" --candidates 8 --rounds 2    # more proposals, more refinement
-drash Torah                                   # the model first chooses what to read closely
+drash "Genesis 1:1-5"                                          # a passage
+drash --question "Why is Jacob renamed Israel?"                # a question, across the whole Torah
+drash "Genesis 32" --question "Why is Jacob renamed Israel?"   # a question, within one passage
+drash Torah                                                    # everything, with no question
+drash "Genesis 17" --prefer new                                # look for connections not in the tradition
 ```
+
+With a question, every stage works toward it: the model chooses what to read
+with the question in mind, proposes theorems that bear on it, the judge marks
+down proposals that do not, and the reflection speaks to it.
 
 | Option | Default | Meaning |
 |---|---|---|
+| `-q`, `--question TEXT` | none | An open question to start from. With no passage given, the whole Torah is the field |
+| `--prefer KIND` | `either` | Look for `new` findings, `known` teachings, or `either` |
 | `--candidates N` | 6 | Theorems to propose |
 | `--rounds N` | 1 | Rounds of refinement against the judge. 0 means propose, judge once, and go on |
 | `--attempts N` | 3 | How many of the ranked theorems to try to prove before giving up |
@@ -130,15 +222,15 @@ The command exits with status 0 if a theorem was proved, 2 if none was, and 1
 on an error.
 
 **Each run calls the API several times and is billed to your account.** The
-example above took 5 calls and about 17,000 output tokens. More candidates and
+example above took 6 calls and about 24,000 output tokens. More candidates and
 more rounds cost more, roughly in proportion.
 
 ### What a run leaves behind
 
 ```
-runs/20261210125813-genesis-17-1-8/
-    report.md      the report: theorem, formal proof, proof in plain words, exegesis, how it was chosen
-    run.json       everything: every round's proposals and scores, the certificate, token use
+runs/20261210135739-torah-q-why-is-jacob-renamed-israel/
+    report.md      the report: the theorem, its formal proof, the proof in plain words, the exegesis
+    run.json       everything: every round's proposals, scores and comments, the certificate, token use
     theorem.kab    the proved theorem as a file
 ```
 
@@ -146,17 +238,23 @@ runs/20261210125813-genesis-17-1-8/
 and no prover involved:
 
 ```bash
-remez check runs/20261210125813-genesis-17-1-8/theorem.kab --readable
+remez check runs/20261210135739-torah-q-why-is-jacob-renamed-israel/theorem.kab --readable
 ```
 
-### Long segments
+### Long segments, and searching the text
 
 A passage of up to about 6,000 letters (four chapters or so) is read whole. A
-longer one, up to the whole Torah, is not given to the model in full. The model
-is shown an outline, one line per chapter, and chooses up to three passages to
-read closely; those are loaded with their study sheets. Its theorems may still
-refer to any part of the segment, since the prover works on the full text. The
-report says which passages were read and why.
+longer one, up to the whole Torah, is not given to the model in full. Instead:
+
+- The model is shown an outline, one line per chapter, and chooses up to three
+  passages to read closely. Those are loaded with their study sheets.
+- It may also name up to eight Hebrew words to be looked up across the whole
+  segment. For each it is told the word's value, how often it occurs, the forms
+  it appears in with prefixes and suffixes attached, and where.
+
+Its theorems may refer to any part of the segment, since the prover works on
+the full text. The report says which passages were read; the model's reasons
+and the words it looked up are in `run.json`.
 
 ### From Python
 
@@ -164,6 +262,7 @@ report says which passages were read and why.
 from drash import Claude, Settings, generate, report
 
 run = generate("Genesis 17:1-8", Claude(), Settings(candidates=6, rounds=1))
+run = generate("Torah", Claude(), question="Why is Jacob renamed Israel?")
 run.theorem["statement"], run.theorem["proof"]     # what was proved, or run.theorem is None
 print(report.markdown(run))
 ```
@@ -172,9 +271,13 @@ print(report.markdown(run))
 
 - **Only the theorem is checked.** The motivation and the exegesis are written
   by a model and can be wrong about the tradition, including the sources they
-  cite. Reports label them as such. Verify a citation before relying on it.
+  cite. The report does not mark them as machine-written, so say so if you pass
+  one on, and verify a citation before relying on it.
+- **The exegesis does not criticise its own argument.** That is by design: it
+  presents a reading, and the critique is left to the reader. The judge's
+  criticisms of each proposal, including the one chosen, are in `run.json`.
 - **Proved does not mean significant.** A theorem can be true and trivial. The
-  judge scores robustness and the report shows its criticism of every proposal,
+  judge scores robustness, and `run.json` keeps its criticism of every proposal
   including the one chosen, but the judge is a model too.
 - **The judge and the proposer are the same model by default.** A different
   `--judge-model` gives a more independent opinion.

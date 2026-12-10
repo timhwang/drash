@@ -1,0 +1,546 @@
+{
+ "reference": "Genesis 17:1-8",
+ "started": "2026-12-10T14:26:11-05:00",
+ "question": null,
+ "settings": {
+  "candidates": 5,
+  "rounds": 1,
+  "attempts": 3,
+  "model": "claude-opus-5-5",
+  "judge_model": "claude-opus-5-5",
+  "effort": "high",
+  "prefer": "new"
+ },
+ "passage": {
+  "reference": "Genesis 17:1-8",
+  "verses": 8,
+  "words": 99,
+  "letters": 394,
+  "reading": [
+   "Genesis 17:1-8"
+  ],
+  "sheet": "Genesis 17:1\n  words:  ויהי אברם בן תשעים שנה ותשע שנים וירא יהוה אל אברם ויאמר אליו אני אל שדי התהלך לפני והיה תמים\n  values: 31 243 52 820 355 776 400 217 26 31 243 257 47 61 31 314 460 170 26 490   (verse total 5050, 74 letters)\nGenesis 17:2\n  words:  ואתנה בריתי ביני ובינך וארבה אותך במאד מאד\n  values: 462 622 72 88 214 427 47 45   (verse total 1977, 35 letters)\nGenesis 17:3\n  words:  ויפל אברם על פניו וידבר אתו אלהים לאמר\n  values: 126 243 100 146 222 407 86 271   (verse total 1601, 31 letters)\nGenesis 17:4\n  words:  אני הנה בריתי אתך והיית לאב המון גוים\n  values: 61 60 622 421 431 33 101 59   (verse total 1788, 30 letters)\nGenesis 17:5\n  words:  ולא יקרא עוד את שמך אברם והיה שמך אברהם כי אב המון גוים נתתיך\n  values: 37 311 80 401 360 243 26 360 248 30 3 101 59 880   (verse total 3139, 48 letters)\nGenesis 17:6\n  words:  והפרתי אתך במאד מאד ונתתיך לגוים ומלכים ממך יצאו\n  values: 701 421 47 45 886 89 146 100 107   (verse total 2542, 40 letters)\nGenesis 17:7\n  words:  והקמתי את בריתי ביני ובינך ובין זרעך אחריך לדרתם לברית עולם להיות לך לאלהים ולזרעך אחריך\n  values: 561 401 622 72 88 68 297 239 674 642 146 451 50 116 333 239   (verse total 4999, 73 letters)\nGenesis 17:8\n  words:  ונתתי לך ולזרעך אחריך את ארץ מגריך את כל ארץ כנען לאחזת עולם והייתי להם לאלהים\n  values: 866 50 333 239 401 291 273 401 50 291 190 446 146 441 75 116   (verse total 4609, 63 letters)",
+  "outline": "",
+  "lookup": "",
+  "notes": []
+ },
+ "history": [
+  [
+   {
+    "id": "a1",
+    "title": "The opening verse sums to 1+2+…+100",
+    "goal": "hechrachi(torah(\"Genesis 17:1\")) = 50 * 101",
+    "statement": "The letters of Genesis 17:1 ('Abram was ninety-nine years old, and the LORD appeared to him and said: I am El Shaddai, walk before Me and be whole') add up, by gematria (reading each letter as a number and summing), to 50 × 101 = 5050. That is the sum of every whole number from 1 to 100.",
+    "motivation": "This verse opens with Abram at ninety-nine, on the eve of the covenant of circumcision, one year before Isaac is born when he is a hundred. A verse total equal to the 'completed count' of 1 through 100 would suit a verse that ends with the command to be תמים (tamim, whole or complete). Checking the total exactly is the first step before asking whether it means anything, or whether such round totals turn up often by chance.",
+    "passage": "Genesis 17:1",
+    "kind": "gematria",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 5,
+     "novelty": 3,
+     "robustness": 2,
+     "groundedness": 3,
+     "specificity": 2
+    },
+    "critique": "The goal is well formed and ties neatly to the verse's own 'ninety-nine' and its closing word tamim, 'whole'. But it only restates the verse total already printed on the study sheet. A single verse summing to a triangular number is the kind of round coincidence the motivation itself admits may turn up often by chance.",
+    "suggestion": "Strengthen the pattern rather than the arithmetic: add a second, independent condition, such as testing whether the closing word תמים (490) or the verse's letter count (74) also bears on 99/100. Alternatively, state as a separate claim how many verses in Genesis have triangular totals, so a reader can judge how rare this is.",
+    "overall": 3.1,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "a2",
+    "title": "An anagram of 'whole' (tamim)",
+    "goal": "permutation(תמים, ?x) and ?x != תמים and occurs(?x, torah(\"Torah\"))",
+    "statement": "Find a word elsewhere in the Torah whose letters are those of תמים (tamim, 'whole, blameless') in another order.",
+    "motivation": "God's charge to Abram, 'walk before Me and be tamim', is the moral heart of the passage. Rashi, the classic medieval commentator, reads 'whole' here as wholeness gained through circumcision. Tzeruf (rearranging letters) is the strongest link the Ramak recognises. So a Torah word made of the same letters could show what this 'wholeness' is bound up with, whether death, completion, or something else.",
+    "passage": "Genesis 17:1",
+    "kind": "tzeruf",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 4,
+     "formal_soundness": 3,
+     "novelty": 3,
+     "robustness": 3,
+     "groundedness": 4,
+     "specificity": 3
+    },
+    "critique": "Rearranging letters is a strong kind of link, and the search starts from the passage's moral centre. Rashi's midrashic reading, that while the foreskin remains Abram is blemished and circumcision makes him whole, is reported accurately. The weaknesses are these: torah(\"Torah\") is not a documented reference form and may not resolve, and a four-letter word has few anagrams. The motivation already hints at מתים, 'dead', which makes the search look aimed at a hoped-for answer rather than open.",
+    "suggestion": "Replace torah(\"Torah\") with a reference the language documents, or with explicit book references. Also state in the motivation which anagram is expected and why its meaning would matter, so the result is a test rather than a fishing trip.",
+    "overall": 3.35,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "a3",
+    "title": "A word that weighs the same as 'My covenant'",
+    "goal": "mishkal(בריתי, ?x) and ?x != בריתי and occurs(?x, torah(\"Genesis\"))",
+    "statement": "Find a word in Genesis with the same number of letters (five) and the same gematria (622) as בריתי (beriti, 'My covenant'), the word God repeats throughout these verses.",
+    "motivation": "'My covenant' is the refrain of Genesis 17. It is promised, set up, and made everlasting. A word of equal weight and equal length (mishkal, which the Ramak ranks above equal value alone) could point to what the covenant is meant to contain or bring about, such as descendants, land or blessing. The search is limited to Genesis so that any match stays within the stories of the patriarchs.",
+    "passage": "Genesis 17:2, 17:4, 17:7",
+    "kind": "gematria",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 5,
+     "novelty": 3,
+     "robustness": 3,
+     "groundedness": 3,
+     "specificity": 3
+    },
+    "critique": "It starts from the chapter's refrain, beriti ('My covenant'), and uses equal value with equal length, the stronger form of correspondence. But the hole can be filled by any five-letter word of Genesis that totals 622. The motivation lists three hoped-for themes in advance, so almost any match could be read as meaningful. It also asserts without a citation that the Ramak ranks mishkal above equal value.",
+    "suggestion": "Before searching, name the specific word or theme you expect, for example a word for offspring or land, and test that one word. In the motivation, say where Cordovero discusses equal weight (mishkal) and what he says about it.",
+    "overall": 3.3,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "a4",
+    "title": "Shaddai turned on the letter wheel",
+    "goal": "exists k in 1..21, wheel(שדי, offset=k) = ?x and ?x != שדי and occurs(?x, torah(\"Genesis 17\"))",
+    "statement": "Turn the name שדי (Shaddai, 'the Almighty', the name God reveals here) through the letter wheel, a family of letter-exchange tables in which one alphabet is set against another running backwards. Is the result ever another word of this same chapter?",
+    "motivation": "Here God introduces Himself by a new name, 'I am El Shaddai', in the same chapter where Abram and Sarai receive new names. Temurah (exchanging letters by a fixed table) was used by the Kabbalists to find a name hidden inside another word. If one setting of the wheel turns Shaddai into a word of Genesis 17, that would tie the divine name to the content of the covenant in a way a reader can check.",
+    "passage": "Genesis 17:1",
+    "kind": "temurah",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 2,
+     "formal_soundness": 4,
+     "novelty": 3,
+     "robustness": 1,
+     "groundedness": 3,
+     "specificity": 2
+    },
+    "critique": "The motivation rightly notes that the new divine name appears in the same chapter as the new human names. However, searching twenty-one wheel settings on a three-letter name against the whole vocabulary of a chapter is a broad net. A hit would be close to expected, which makes it very weak evidence. The tradition's own Shaddai link, its numerical equality with Metatron (314), is ignored.",
+    "suggestion": "Fix one traditionally motivated table instead of ranging over all offsets. For example, test atbash(שדי) alone, or ask whether a specific chapter word such as one of the new names arises, so the claim is falsifiable and meaningful.",
+    "overall": 2.55,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "a5",
+    "title": "Abram 243, Abraham 248",
+    "goal": "hechrachi(אברם) = 243 and hechrachi(אברהם) = 248",
+    "statement": "The name אברם (Abram) has gematria 243. With the added letter ה (heh, worth 5), the new name אברהם (Abraham) comes to 248.",
+    "motivation": "In verse 5 God renames Abram as Abraham, adding a single letter. The Talmud notes that 248 is the traditional count of the limbs of the human body. It teaches that with the new name Abraham was given mastery over all his limbs, including the last ones, which the covenant of circumcision completes. Verifying the two values grounds that teaching in the text of this passage.",
+    "passage": "Genesis 17:5",
+    "kind": "gematria",
+    "standing": "known",
+    "source": "Babylonian Talmud, Nedarim 32b (the added heh gives Abraham mastery over 248 limbs)",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 5,
+     "novelty": 1,
+     "robustness": 2,
+     "groundedness": 4,
+     "specificity": 1
+    },
+    "critique": "The citation is genuine: Nedarim 32b says Abram first ruled over 243 limbs and, with the added heh, over 248. The five added organs are the two eyes, two ears and the organ of circumcision, which ties the teaching to the covenant. As a theorem it merely checks two values already printed on the sheet, so nothing is at stake and nothing new is learned.",
+    "suggestion": "Make the claim carry the teaching's structure. For example, prove that the difference between the two names equals the value of the added letter ה. Better, test whether Sarai/Sarah (Genesis 17:15) shows a parallel shift, extending the known teaching rather than restating it.",
+    "overall": 2.55,
+    "status": "not tried",
+    "outcome": ""
+   }
+  ],
+  [
+   {
+    "id": "b1",
+    "title": "Whole and dead share their letters",
+    "goal": "permutation(תמים, מתים) and occurs(מתים, torah(\"Exodus 12:33\"))",
+    "statement": "The letters of תמים (tamim, 'whole, blameless'), the last word of God's charge to Abram in Genesis 17:1, rearranged give מתים (metim, 'dead'). That word appears in Exodus 12:33, where the Egyptians cry 'we are all dead men' and press Israel to leave.",
+    "motivation": "In Genesis 17:1 God tells Abram, at ninety-nine, 'walk before Me and be tamim.' Rashi, the classic medieval commentator, takes this to mean the wholeness that circumcision gives. Rearranging letters (tzeruf) is the strongest link the Ramak recognises. If the word for 'whole' is made of the same letters as 'dead', that sets the covenant's wholeness against mortality. The anagram is named in advance and tied to one verse, so the claim either holds or fails. Exodus 12:33 is a fitting place to look, because there the covenant people are spared while Egypt counts itself dead.",
+    "passage": "Genesis 17:1; Exodus 12:33",
+    "kind": "tzeruf",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 5,
+     "novelty": 3,
+     "robustness": 3,
+     "groundedness": 3,
+     "specificity": 2
+    },
+    "critique": "The anagram is exact, and it starts from a pointed word in the passage, so it is a real letter bond. The motivation also reports Rashi's circumcision reading of 'be whole' accurately. Its weakness is that the permutation only swaps the first two letters, so it is obvious in advance. Tying it to Exodus 12:33 is an arbitrary choice: the Egyptian cry has no thematic link to Abram's covenant beyond the shared word, and the 'spared covenant people' gloss is laid on top of it.",
+    "suggestion": "Drop the Exodus anchor and ask where מתים ('dead') first occurs in Genesis, for example around Abraham's own mortality in Genesis 23. Alternatively, state the theme as the covenant overcoming death and cite a source that pairs 'whole' with 'dead'.",
+    "overall": 3.25,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "b2",
+    "title": "Which word of the covenant chapter weighs 'El Shaddai'?",
+    "goal": "hechrachi(?x) = hechrachi(\"אל שדי\") and occurs(?x, torah(\"Genesis 17\"))",
+    "statement": "Find a single word in Genesis 17 whose gematria equals that of the phrase אל שדי (El Shaddai, 'God Almighty'), the name by which God introduces Himself in verse 1. Gematria reads a word as the sum of its letters' numbers.",
+    "motivation": "Genesis 17 is the chapter of new names. God first names Himself, 'I am El Shaddai', and then renames Abram and Sarai. Readers have long observed that the full phrase El Shaddai has the same value as the name משה (Moses), so the number of this phrase already has a story attached to it. This search asks something narrower: does any word inside the covenant chapter itself carry the value of the name that opens it? A match would tie the self-revealing name to a particular term of the covenant, such as a promise, a sign or a name. Finding no match is also a clear answer.",
+    "passage": "Genesis 17:1",
+    "kind": "gematria",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 5,
+     "novelty": 3,
+     "robustness": 2,
+     "groundedness": 4,
+     "specificity": 3
+    },
+    "critique": "The question is natural: does the name God reveals at the start of the chapter weigh the same as any word in the chapter? The motivation honestly cites the known equation of El Shaddai with Moses (משה, value 345). Its weakness is that any match rests on equal value alone between a two-word phrase and a single word, with no length or letter constraint, so a hit could easily be coincidence.",
+    "suggestion": "Require that the matching word also share letters with אל שדי, or restrict the hole to the chapter's name and covenant words. That would make a hit more than numerical chance.",
+    "overall": 3.25,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "b3",
+    "title": "One yod split between Abraham and Sarah",
+    "goal": "hechrachi(שרי) - hechrachi(שרה) = hechrachi(אברהם) - hechrachi(אברם) and hechrachi(י) = 2 * hechrachi(ה)",
+    "statement": "In this chapter Sarai (שרי) loses the letter י (yod, worth 10) and becomes Sarah (שרה), gaining ה (heh, worth 5). The claim is that the value she loses equals the value Abram gains in becoming Abraham. It also checks that the yod is worth exactly two hehs.",
+    "motivation": "In verse 5 Abram becomes Abraham by adding a heh. A few verses later (17:15) Sarai becomes Sarah by trading her yod for a heh. A midrash (an early rabbinic interpretation) teaches that Sarai's yod was split into two hehs, one given to Sarah and one to Abraham. On this reading the two renamings are a single act, and husband and wife share one letter of the divine name. This goal turns that teaching into exact arithmetic over both name changes, instead of only restating Abraham's number.",
+    "passage": "Genesis 17:5, 17:15",
+    "kind": "gematria",
+    "standing": "known",
+    "source": "Midrash Bereshit Rabbah 47:1 and the Jerusalem Talmud, Sanhedrin 2:6, on the yod of Sarai",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 5,
+     "novelty": 1,
+     "robustness": 2,
+     "groundedness": 4,
+     "specificity": 1
+    },
+    "critique": "It faithfully reports the Bereshit Rabbah teaching that Sarai's yod was divided between Abraham and Sarah, and it links the two renamings. But the arithmetic is trivial: both differences come from a heh (5), and a yod (10) is two hehs by definition of the alphabet values. Formalizing it adds nothing to the midrash. The claim also reaches outside the passage to 17:15.",
+    "suggestion": "Replace the arithmetic with a structural test of the midrash, for example that the yod removed from שרי and the two hehs added together spell part of the divine name יהוה. Or drop this proposal as a restatement.",
+    "overall": 2.55,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "b4",
+    "title": "An anagram of 'My covenant'",
+    "goal": "permutation(בריתי, ?x) and ?x != בריתי",
+    "statement": "Find a word anywhere in the Torah whose letters are exactly those of בריתי (beriti, 'My covenant') in a different order.",
+    "motivation": "'My covenant' is the refrain of Genesis 17:1-8. God says it three times: He will give it, it stands between Him and Abraham, and it is everlasting. Equal value alone links almost any two words, so this asks for the stronger bond of identical letters. A Torah word built from the same five letters would suggest what the covenant is made of, by the Ramak's ranking of the letter methods. If no such word exists, that is worth knowing too: the covenant word would then be lexically unique in the Torah.",
+    "passage": "Genesis 17:2, 17:4, 17:7",
+    "kind": "tzeruf",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 5,
+     "novelty": 4,
+     "robustness": 3,
+     "groundedness": 4,
+     "specificity": 4
+    },
+    "critique": "It builds on the passage's real refrain, 'My covenant' said three times in verses 2, 4 and 7, and seeks the strongest bond, a full rearrangement, while ruling out the trivial self-match. Its weakness is the search across the whole Torah: a five-letter anagram found anywhere may be accidental. The motivation also overstates a null result, since having no anagram does not make a word 'lexically unique'.",
+    "suggestion": "Narrow the hole to Genesis 12–22, the Abraham cycle, so that any anagram has a local claim to meaning. Also correct the 'lexically unique' wording.",
+    "overall": 3.75,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "b5",
+    "title": "Abram's age hidden in the chapter of circumcision",
+    "goal": "hechrachi(?x) = 99 and occurs(?x, torah(\"Genesis 17\"))",
+    "statement": "Find a word in Genesis 17 whose gematria (the sum of its letters' numbers) is 99. That is Abram's age, stated in the chapter's first verse, when God makes the covenant and commands circumcision.",
+    "motivation": "The chapter opens with a number: Abram is ninety-nine. The Torah repeats his age at circumcision later in the chapter (17:24). The age marks the last year before Isaac's birth at a hundred, and so the threshold of the promise. If a word of this same chapter carries the value 99, the age would be written into the chapter's vocabulary as well as its narrative. That word might be a term for the covenant, the cutting, or the promised son. The search is limited to this one chapter, so any match is local and can be checked rather than a free-floating coincidence.",
+    "passage": "Genesis 17:1, 17:24",
+    "kind": "gematria",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 2,
+     "formal_soundness": 5,
+     "novelty": 3,
+     "robustness": 1,
+     "groundedness": 3,
+     "specificity": 2
+    },
+    "critique": "The age of 99 is genuinely prominent in the chapter, at 17:1 and 17:24, and limiting the search to one chapter is sensible. But this is a bare search for a target number with equal value alone, so whatever word turns up will be a coincidence of the kind the method warns against. It reads as numerical curiosity rather than a claim about the covenant.",
+    "suggestion": "Tie the target to a meaning-bearing set, for example by requiring the matching word to be one of the covenant or circumcision terms (בריתי 'My covenant', מול 'circumcise', ערלה 'foreskin'). Otherwise compare Abram's age with Abraham's name by some named reckoning.",
+    "overall": 2.7,
+    "status": "not tried",
+    "outcome": ""
+   }
+  ]
+ ],
+ "candidates": [
+  {
+   "id": "b4",
+   "title": "An anagram of 'My covenant'",
+   "goal": "permutation(בריתי, ?x) and ?x != בריתי",
+   "statement": "Find a word anywhere in the Torah whose letters are exactly those of בריתי (beriti, 'My covenant') in a different order.",
+   "motivation": "'My covenant' is the refrain of Genesis 17:1-8. God says it three times: He will give it, it stands between Him and Abraham, and it is everlasting. Equal value alone links almost any two words, so this asks for the stronger bond of identical letters. A Torah word built from the same five letters would suggest what the covenant is made of, by the Ramak's ranking of the letter methods. If no such word exists, that is worth knowing too: the covenant word would then be lexically unique in the Torah.",
+   "passage": "Genesis 17:2, 17:4, 17:7",
+   "kind": "tzeruf",
+   "standing": "new",
+   "source": "",
+   "problems": [],
+   "scores": {
+    "theological_interest": 3,
+    "formal_soundness": 5,
+    "novelty": 4,
+    "robustness": 3,
+    "groundedness": 4,
+    "specificity": 4
+   },
+   "critique": "It builds on the passage's real refrain, 'My covenant' said three times in verses 2, 4 and 7, and seeks the strongest bond, a full rearrangement, while ruling out the trivial self-match. Its weakness is the search across the whole Torah: a five-letter anagram found anywhere may be accidental. The motivation also overstates a null result, since having no anagram does not make a word 'lexically unique'.",
+   "suggestion": "Narrow the hole to Genesis 12–22, the Abraham cycle, so that any anagram has a local claim to meaning. Also correct the 'lexically unique' wording.",
+   "overall": 3.75,
+   "status": "not proved",
+   "outcome": "words were drawn from the 12,829 distinct words of Torah"
+  },
+  {
+   "id": "b1",
+   "title": "Whole and dead share their letters",
+   "goal": "permutation(תמים, מתים) and occurs(מתים, torah(\"Exodus 12:33\"))",
+   "statement": "The letters of תמים (tamim, 'whole, blameless'), the last word of God's charge to Abram in Genesis 17:1, rearranged give מתים (metim, 'dead'). That word appears in Exodus 12:33, where the Egyptians cry 'we are all dead men' and press Israel to leave.",
+   "motivation": "In Genesis 17:1 God tells Abram, at ninety-nine, 'walk before Me and be tamim.' Rashi, the classic medieval commentator, takes this to mean the wholeness that circumcision gives. Rearranging letters (tzeruf) is the strongest link the Ramak recognises. If the word for 'whole' is made of the same letters as 'dead', that sets the covenant's wholeness against mortality. The anagram is named in advance and tied to one verse, so the claim either holds or fails. Exodus 12:33 is a fitting place to look, because there the covenant people are spared while Egypt counts itself dead.",
+   "passage": "Genesis 17:1; Exodus 12:33",
+   "kind": "tzeruf",
+   "standing": "new",
+   "source": "",
+   "problems": [],
+   "scores": {
+    "theological_interest": 3,
+    "formal_soundness": 5,
+    "novelty": 3,
+    "robustness": 3,
+    "groundedness": 3,
+    "specificity": 2
+   },
+   "critique": "The anagram is exact, and it starts from a pointed word in the passage, so it is a real letter bond. The motivation also reports Rashi's circumcision reading of 'be whole' accurately. Its weakness is that the permutation only swaps the first two letters, so it is obvious in advance. Tying it to Exodus 12:33 is an arbitrary choice: the Egyptian cry has no thematic link to Abram's covenant beyond the shared word, and the 'spared covenant people' gloss is laid on top of it.",
+   "suggestion": "Drop the Exodus anchor and ask where מתים ('dead') first occurs in Genesis, for example around Abraham's own mortality in Genesis 23. Alternatively, state the theme as the covenant overcoming death and cite a source that pairs 'whole' with 'dead'.",
+   "overall": 3.25,
+   "status": "proved",
+   "outcome": "permutation(תמים, מתים) and occurs(מתים, torah(\"Exodus 12:33\"))"
+  },
+  {
+   "id": "b2",
+   "title": "Which word of the covenant chapter weighs 'El Shaddai'?",
+   "goal": "hechrachi(?x) = hechrachi(\"אל שדי\") and occurs(?x, torah(\"Genesis 17\"))",
+   "statement": "Find a single word in Genesis 17 whose gematria equals that of the phrase אל שדי (El Shaddai, 'God Almighty'), the name by which God introduces Himself in verse 1. Gematria reads a word as the sum of its letters' numbers.",
+   "motivation": "Genesis 17 is the chapter of new names. God first names Himself, 'I am El Shaddai', and then renames Abram and Sarai. Readers have long observed that the full phrase El Shaddai has the same value as the name משה (Moses), so the number of this phrase already has a story attached to it. This search asks something narrower: does any word inside the covenant chapter itself carry the value of the name that opens it? A match would tie the self-revealing name to a particular term of the covenant, such as a promise, a sign or a name. Finding no match is also a clear answer.",
+   "passage": "Genesis 17:1",
+   "kind": "gematria",
+   "standing": "new",
+   "source": "",
+   "problems": [],
+   "scores": {
+    "theological_interest": 3,
+    "formal_soundness": 5,
+    "novelty": 3,
+    "robustness": 2,
+    "groundedness": 4,
+    "specificity": 3
+   },
+   "critique": "The question is natural: does the name God reveals at the start of the chapter weigh the same as any word in the chapter? The motivation honestly cites the known equation of El Shaddai with Moses (משה, value 345). Its weakness is that any match rests on equal value alone between a two-word phrase and a single word, with no length or letter constraint, so a hit could easily be coincidence.",
+   "suggestion": "Require that the matching word also share letters with אל שדי, or restrict the hole to the chapter's name and covenant words. That would make a hit more than numerical chance.",
+   "overall": 3.25,
+   "status": "not tried",
+   "outcome": ""
+  },
+  {
+   "id": "b5",
+   "title": "Abram's age hidden in the chapter of circumcision",
+   "goal": "hechrachi(?x) = 99 and occurs(?x, torah(\"Genesis 17\"))",
+   "statement": "Find a word in Genesis 17 whose gematria (the sum of its letters' numbers) is 99. That is Abram's age, stated in the chapter's first verse, when God makes the covenant and commands circumcision.",
+   "motivation": "The chapter opens with a number: Abram is ninety-nine. The Torah repeats his age at circumcision later in the chapter (17:24). The age marks the last year before Isaac's birth at a hundred, and so the threshold of the promise. If a word of this same chapter carries the value 99, the age would be written into the chapter's vocabulary as well as its narrative. That word might be a term for the covenant, the cutting, or the promised son. The search is limited to this one chapter, so any match is local and can be checked rather than a free-floating coincidence.",
+   "passage": "Genesis 17:1, 17:24",
+   "kind": "gematria",
+   "standing": "new",
+   "source": "",
+   "problems": [],
+   "scores": {
+    "theological_interest": 2,
+    "formal_soundness": 5,
+    "novelty": 3,
+    "robustness": 1,
+    "groundedness": 3,
+    "specificity": 2
+   },
+   "critique": "The age of 99 is genuinely prominent in the chapter, at 17:1 and 17:24, and limiting the search to one chapter is sensible. But this is a bare search for a target number with equal value alone, so whatever word turns up will be a coincidence of the kind the method warns against. It reads as numerical curiosity rather than a claim about the covenant.",
+   "suggestion": "Tie the target to a meaning-bearing set, for example by requiring the matching word to be one of the covenant or circumcision terms (בריתי 'My covenant', מול 'circumcise', ערלה 'foreskin'). Otherwise compare Abram's age with Abraham's name by some named reckoning.",
+   "overall": 2.7,
+   "status": "not tried",
+   "outcome": ""
+  },
+  {
+   "id": "b3",
+   "title": "One yod split between Abraham and Sarah",
+   "goal": "hechrachi(שרי) - hechrachi(שרה) = hechrachi(אברהם) - hechrachi(אברם) and hechrachi(י) = 2 * hechrachi(ה)",
+   "statement": "In this chapter Sarai (שרי) loses the letter י (yod, worth 10) and becomes Sarah (שרה), gaining ה (heh, worth 5). The claim is that the value she loses equals the value Abram gains in becoming Abraham. It also checks that the yod is worth exactly two hehs.",
+   "motivation": "In verse 5 Abram becomes Abraham by adding a heh. A few verses later (17:15) Sarai becomes Sarah by trading her yod for a heh. A midrash (an early rabbinic interpretation) teaches that Sarai's yod was split into two hehs, one given to Sarah and one to Abraham. On this reading the two renamings are a single act, and husband and wife share one letter of the divine name. This goal turns that teaching into exact arithmetic over both name changes, instead of only restating Abraham's number.",
+   "passage": "Genesis 17:5, 17:15",
+   "kind": "gematria",
+   "standing": "known",
+   "source": "Midrash Bereshit Rabbah 47:1 and the Jerusalem Talmud, Sanhedrin 2:6, on the yod of Sarai",
+   "problems": [],
+   "scores": {
+    "theological_interest": 3,
+    "formal_soundness": 5,
+    "novelty": 1,
+    "robustness": 2,
+    "groundedness": 4,
+    "specificity": 1
+   },
+   "critique": "It faithfully reports the Bereshit Rabbah teaching that Sarai's yod was divided between Abraham and Sarah, and it links the two renamings. But the arithmetic is trivial: both differences come from a heh (5), and a yod (10) is two hehs by definition of the alphabet values. Formalizing it adds nothing to the midrash. The claim also reaches outside the passage to 17:15.",
+   "suggestion": "Replace the arithmetic with a structural test of the midrash, for example that the yod removed from שרי and the two hehs added together spell part of the divine name יהוה. Or drop this proposal as a restatement.",
+   "overall": 2.55,
+   "status": "not tried",
+   "outcome": ""
+  }
+ ],
+ "theorem": {
+  "proved": true,
+  "goal": "permutation(תמים, מתים) and occurs(מתים, torah(\"Exodus 12:33\"))",
+  "statement": "permutation(תמים, מתים) and occurs(מתים, torah(\"Exodus 12:33\"))",
+  "proof": "split(witness([2, 1, 3, 4], decide), witness(12, decide))",
+  "filled": {},
+  "solutions": 1,
+  "complete": true,
+  "notes": [],
+  "readable": "PROVED\n\nThis claim has 2 parts, and all of them must hold.\n\nPart 1. The claim is that מתים is written with exactly the letters of תמים, in another order.\n  The proof gives the order in which to take the letters of תמים: 2nd, 1st, 3rd, 4th.\n  That gives מ, ת, י, מ, which spells מתים. So the claim holds.\n\nPart 2. The claim is that the word מתים is one of the words of Exodus 12:33.\n  The proof says where: it is word 12 of Exodus 12:33.\n  The word there is מתים, so the claim holds.\n\nThis result depends on:\n  - the text of Exodus as it stands in this edition (UXLC 2.6, build 27.7)",
+  "certificate": {
+   "name": "claim",
+   "statement": "permutation(תמים, מתים) and occurs(מתים, torah(\"Exodus 12:33\"))",
+   "statement_sha256": "fc4602123a1663f97f1e3b981dada228edcb189b421965e4c88b9e814eeac5d5",
+   "proof": "split(witness([2, 1, 3, 4], decide), witness(12, decide))",
+   "proved": true,
+   "problem": "",
+   "reason": "",
+   "rests_on": [
+    {
+     "kind": "text",
+     "name": "Exodus",
+     "value": "UXLC 2.6, build 27.7, sha256 e52706c38b5a2dd3ccc026e50b9284001797be91cbc1710ca930d48480b4a19d",
+     "stated": null
+    }
+   ],
+   "explanation": {
+    "claim": "permutation(תמים, מתים) and occurs(מתים, torah(\"Exodus 12:33\"))",
+    "how": "each part in turn",
+    "parts": [
+     {
+      "claim": "permutation(תמים, מתים)",
+      "how": "by definition",
+      "parts": [
+       {
+        "claim": "exists order in orders(length(תמים)), rearrange(join(תמים), order=order) = join(מתים)",
+        "how": "witness order = [2, 1, 3, 4]",
+        "parts": [
+         {
+          "claim": "rearrange(join(תמים), order=order) = join(מתים)",
+          "how": "evaluated",
+          "detail": "מתים = מתים",
+          "values": [
+           {
+            "term": "join(תמים)",
+            "value": "תמים"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "claim": "occurs(מתים, torah(\"Exodus 12:33\"))",
+      "how": "by definition",
+      "parts": [
+       {
+        "claim": "exists place in 1..word_count(torah(\"Exodus 12:33\")), word(torah(\"Exodus 12:33\"), place) = מתים",
+        "how": "witness place = 12",
+        "parts": [
+         {
+          "claim": "word(torah(\"Exodus 12:33\"), place) = מתים",
+          "how": "evaluated",
+          "detail": "מתים = מתים"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "work": 7,
+   "kernel": "2"
+  }
+ },
+ "chosen": "b1",
+ "exegesis": {
+  "exegesis": "In Genesis 17:1 God appears to Abram, ninety-nine years old, and charges him: \"Walk before Me and be tamim,\" meaning whole or blameless. Rashi, the great medieval commentator, reads this wholeness as what circumcision, the sign of God's covenant (a binding pledge between God and Abraham's line), would give him. Rearrange the four letters of tamim and they spell metim, \"dead.\" That word appears in Exodus 12:33, on the night of the last plague. The Egyptians press Israel to leave, crying, \"We are all dead men.\" This pairing is a new reading, not one handed down by the tradition. Still, it opens something real. The same letters can make up wholeness or death. The difference lies in how they are ordered, and so in how a life is ordered. Abram is told to walk before God, to set his life in a particular order, and that order is wholeness. Egypt, on the night Israel is spared, finds the same letters arranged as death. The covenant here does not abolish human frailty. It arranges the very stuff of mortality into a whole life lived in God's presence.",
+  "what_was_shown": "The letters of tamim (\"whole\") in Genesis 17:1, reordered, spell metim (\"dead\"), and metim is the twelfth word of Exodus 12:33."
+ },
+ "usage": {
+  "stages": {
+   "propose": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 924,
+    "output": 4468,
+    "cache_read": 0,
+    "cache_write": 5860
+   },
+   "judge": {
+    "calls": 2,
+    "model": "claude-opus-5-5",
+    "input": 5177,
+    "output": 5193,
+    "cache_read": 5380,
+    "cache_write": 5380
+   },
+   "refine": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 3949,
+    "output": 6612,
+    "cache_read": 5860,
+    "cache_write": 0
+   },
+   "exegesis": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 717,
+    "output": 440,
+    "cache_read": 0,
+    "cache_write": 781
+   }
+  },
+  "totals": {
+   "calls": 5,
+   "input": 10767,
+   "output": 16713,
+   "cache_read": 11240,
+   "cache_write": 12021
+  }
+ },
+ "text": {
+  "title": "Torah, Unicode/XML Leningrad Codex",
+  "edition": "UXLC 2.6, build 27.7",
+  "sha256": {
+   "Genesis": "52dce098712290059960dc43e0bc6aed54674b84ea2402e4d006b8e3409c1ef8",
+   "Exodus": "e52706c38b5a2dd3ccc026e50b9284001797be91cbc1710ca930d48480b4a19d",
+   "Leviticus": "9edda79b277980dae908cc06de66f148c441c28381963742e6b81cf5c5f8d1d5",
+   "Numbers": "14f38a04af53cca5f27c481ff8c4bdd38b1554eb11baa53789976a08e98352f8",
+   "Deuteronomy": "1df453f1825502be29cada2136e97023e2ab4884839fbc8dfb5b2dd9eafa6f4c"
+  }
+ },
+ "kernel": "2"
+}

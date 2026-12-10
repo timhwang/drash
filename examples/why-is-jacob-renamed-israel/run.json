@@ -1,0 +1,521 @@
+{
+ "reference": "Torah",
+ "started": "2026-12-10T13:57:39-05:00",
+ "question": "Why is Jacob renamed Israel?",
+ "settings": {
+  "candidates": 5,
+  "rounds": 1,
+  "attempts": 3,
+  "model": "claude-opus-5-5",
+  "judge_model": "claude-opus-5-5",
+  "effort": "high"
+ },
+ "passage": {
+  "reference": "Torah",
+  "verses": 5853,
+  "words": 79982,
+  "letters": 304850,
+  "reading": [
+   "Genesis 32:23-33",
+   "Genesis 35:9-15",
+   "Genesis 25:19-34"
+  ],
+  "sheet": "Genesis 32:23\n  words:  ויקם בלילה הוא ויקח את שתי נשיו ואת שתי שפחתיו ואת אחד עשר ילדיו ויעבר את מעבר יבק\n  values: 156 77 12 124 401 710 366 407 710 804 407 13 570 60 288 401 312 112   (verse total 5930, 65 letters)\nGenesis 32:24\n  words:  ויקחם ויעברם את הנחל ויעבר את אשר לו\n  values: 164 328 401 93 288 401 501 36   (verse total 2212, 29 letters)\nGenesis 32:25\n  words:  ויותר יעקב לבדו ויאבק איש עמו עד עלות השחר\n  values: 622 182 42 119 311 116 74 506 513   (verse total 2485, 34 letters)\nGenesis 32:26\n  words:  וירא כי לא יכל לו ויגע בכף ירכו ותקע כף ירך יעקב בהאבקו עמו\n  values: 217 30 31 60 36 89 102 236 576 100 230 182 116 116   (verse total 2121, 46 letters)\nGenesis 32:27\n  words:  ויאמר שלחני כי עלה השחר ויאמר לא אשלחך כי אם ברכתני\n  values: 257 398 30 105 513 257 31 359 30 41 682   (verse total 2703, 41 letters)\nGenesis 32:28\n  words:  ויאמר אליו מה שמך ויאמר יעקב\n  values: 257 47 45 360 257 182   (verse total 1148, 23 letters)\nGenesis 32:29\n  words:  ויאמר לא יעקב יאמר עוד שמך כי אם ישראל כי שרית עם אלהים ועם אנשים ותוכל\n  values: 257 31 182 251 80 360 30 41 541 30 910 110 86 116 401 462   (verse total 3888, 56 letters)\nGenesis 32:30\n  words:  וישאל יעקב ויאמר הגידה נא שמך ויאמר למה זה תשאל לשמי ויברך אתו שם\n  values: 347 182 257 27 51 360 257 75 12 731 380 238 407 340   (verse total 3664, 52 letters)\nGenesis 32:31\n  words:  ויקרא יעקב שם המקום פניאל כי ראיתי אלהים פנים אל פנים ותנצל נפשי\n  values: 317 182 340 191 171 30 621 86 180 31 180 576 440   (verse total 3345, 52 letters)\nGenesis 32:32\n  words:  ויזרח לו השמש כאשר עבר את פנואל והוא צלע על ירכו\n  values: 231 36 645 521 272 401 167 18 190 100 236   (verse total 2817, 38 letters)\nGenesis 32:33\n  words:  על כן לא יאכלו בני ישראל את גיד הנשה אשר על כף הירך עד היום הזה כי נגע בכף ירך יעקב בגיד הנשה\n  values: 100 70 31 67 62 541 401 17 360 501 100 100 235 74 61 17 30 123 102 230 182 19 360   (verse total 3783, 71 letters)\n\nGenesis 35:9\n  words:  וירא אלהים אל יעקב עוד בבאו מפדן ארם ויברך אתו\n  values: 217 86 31 182 80 11 174 241 238 407   (verse total 1667, 37 letters)\nGenesis 35:10\n  words:  ויאמר לו אלהים שמך יעקב לא יקרא שמך עוד יעקב כי אם ישראל יהיה שמך ויקרא את שמו ישראל\n  values: 257 36 86 360 182 31 311 360 80 182 30 41 541 30 360 317 401 346 541   (verse total 4492, 66 letters)\nGenesis 35:11\n  words:  ויאמר לו אלהים אני אל שדי פרה ורבה גוי וקהל גוים יהיה ממך ומלכים מחלציך יצאו\n  values: 257 36 86 61 31 314 285 213 19 141 59 30 100 146 198 107   (verse total 2083, 61 letters)\nGenesis 35:12\n  words:  ואת הארץ אשר נתתי לאברהם וליצחק לך אתננה ולזרעך אחריך אתן את הארץ\n  values: 407 296 501 860 278 244 50 506 333 239 451 401 296   (verse total 4862, 53 letters)\nGenesis 35:13\n  words:  ויעל מעליו אלהים במקום אשר דבר אתו\n  values: 116 156 86 188 501 206 407   (verse total 1660, 28 letters)\nGenesis 35:14\n  words:  ויצב יעקב מצבה במקום אשר דבר אתו מצבת אבן ויסך עליה נסך ויצק עליה שמן\n  values: 108 182 137 188 501 206 407 532 53 96 115 130 206 115 390   (verse total 3366, 55 letters)\nGenesis 35:15\n  words:  ויקרא יעקב את שם המקום אשר דבר אתו שם אלהים בית אל\n  values: 317 182 401 340 191 501 206 407 340 86 412 31   (verse total 3414, 39 letters)\n\nGenesis 25:19\n  words:  ואלה תולדת יצחק בן אברהם אברהם הוליד את יצחק\n  values: 42 840 208 52 248 248 55 401 208   (verse total 2302, 36 letters)\nGenesis 25:20\n  words:  ויהי יצחק בן ארבעים שנה בקחתו את רבקה בת בתואל הארמי מפדן ארם אחות לבן הארמי לו לאשה\n  values: 31 208 52 323 355 516 401 307 402 439 256 174 241 415 82 256 36 336   (verse total 4830, 67 letters)\nGenesis 25:21\n  words:  ויעתר יצחק ליהוה לנכח אשתו כי עקרה הוא ויעתר לו יהוה ותהר רבקה אשתו\n  values: 686 208 56 108 707 30 375 12 686 36 26 611 307 707   (verse total 4555, 54 letters)\nGenesis 25:22\n  words:  ויתרצצו הבנים בקרבה ותאמר אם כן למה זה אנכי ותלך לדרש את יהוה\n  values: 802 107 309 647 41 70 75 12 81 456 534 401 26   (verse total 3561, 49 letters)\nGenesis 25:23\n  words:  ויאמר יהוה לה שני גיים בבטנך ושני לאמים ממעיך יפרדו ולאם מלאם יאמץ ורב יעבד צעיר\n  values: 257 26 35 360 63 83 366 121 180 300 77 111 141 208 86 370   (verse total 2784, 65 letters)\nGenesis 25:24\n  words:  וימלאו ימיה ללדת והנה תומם בבטנה\n  values: 93 65 464 66 486 68   (verse total 1242, 27 letters)\nGenesis 25:25\n  words:  ויצא הראשון אדמוני כלו כאדרת שער ויקראו שמו עשו\n  values: 107 562 111 56 625 570 323 346 376   (verse total 3076, 39 letters)\nGenesis 25:26\n  words:  ואחרי כן יצא אחיו וידו אחזת בעקב עשו ויקרא שמו יעקב ויצחק בן ששים שנה בלדת אתם\n  values: 225 70 101 25 26 416 174 376 317 346 182 214 52 650 355 436 441   (verse total 4406, 62 letters)\nGenesis 25:27\n  words:  ויגדלו הנערים ויהי עשו איש ידע ציד איש שדה ויעקב איש תם ישב אהלים\n  values: 59 375 31 376 311 84 104 311 309 188 311 440 312 86   (verse total 3297, 52 letters)\nGenesis 25:28\n  words:  ויאהב יצחק את עשו כי ציד בפיו ורבקה אהבת את יעקב\n  values: 24 208 401 376 30 104 98 313 408 401 182   (verse total 2545, 38 letters)\nGenesis 25:29\n  words:  ויזד יעקב נזיד ויבא עשו מן השדה והוא עיף\n  values: 27 182 71 19 376 90 314 18 160   (verse total 1257, 32 letters)\nGenesis 25:30\n  words:  ויאמר עשו אל יעקב הלעיטני נא מן האדם האדם הזה כי עיף אנכי על כן קרא שמו אדום\n  values: 257 376 31 182 184 51 90 50 50 17 30 160 81 100 70 301 346 51   (verse total 2427, 59 letters)\nGenesis 25:31\n  words:  ויאמר יעקב מכרה כיום את בכרתך לי\n  values: 257 182 265 76 401 642 40   (verse total 1863, 26 letters)\nGenesis 25:32\n  words:  ויאמר עשו הנה אנכי הולך למות ולמה זה לי בכרה\n  values: 257 376 60 81 61 476 81 12 40 227   (verse total 1671, 35 letters)\nGenesis 25:33\n  words:  ויאמר יעקב השבעה לי כיום וישבע לו וימכר את בכרתו ליעקב\n  values: 257 182 382 40 76 388 36 276 401 628 212   (verse total 2878, 44 letters)\nGenesis 25:34\n  words:  ויעקב נתן לעשו לחם ונזיד עדשים ויאכל וישת ויקם וילך ויבז עשו את הבכרה\n  values: 188 500 406 78 77 424 67 716 156 66 25 376 401 232   (verse total 3712, 56 letters)",
+  "outline": "Genesis 1  (31 verses)  בראשית ברא אלהים את השמים ואת הארץ …\nGenesis 2  (25 verses)  ויכלו השמים והארץ וכל צבאם …\nGenesis 3  (24 verses)  והנחש היה ערום מכל חית השדה אשר עשה …\nGenesis 4  (26 verses)  והאדם ידע את חוה אשתו ותהר ותלד את …\nGenesis 5  (32 verses)  זה ספר תולדת אדם ביום ברא אלהים אדם …\nGenesis 6  (22 verses)  ויהי כי החל האדם לרב על פני האדמה …\nGenesis 7  (24 verses)  ויאמר יהוה לנח בא אתה וכל ביתך אל …\nGenesis 8  (22 verses)  ויזכר אלהים את נח ואת כל החיה ואת …\nGenesis 9  (29 verses)  ויברך אלהים את נח ואת בניו ויאמר להם …\nGenesis 10  (32 verses)  ואלה תולדת בני נח שם חם ויפת ויולדו …\nGenesis 11  (32 verses)  ויהי כל הארץ שפה אחת ודברים אחדים …\nGenesis 12  (20 verses)  ויאמר יהוה אל אברם לך לך מארצך וממולדתך …\nGenesis 13  (18 verses)  ויעל אברם ממצרים הוא ואשתו וכל אשר לו …\nGenesis 14  (24 verses)  ויהי בימי אמרפל מלך שנער אריוך מלך אלסר …\nGenesis 15  (21 verses)  אחר הדברים האלה היה דבר יהוה אל אברם …\nGenesis 16  (16 verses)  ושרי אשת אברם לא ילדה לו ולה שפחה …\nGenesis 17  (27 verses)  ויהי אברם בן תשעים שנה ותשע שנים וירא …\nGenesis 18  (33 verses)  וירא אליו יהוה באלני ממרא והוא ישב פתח …\nGenesis 19  (38 verses)  ויבאו שני המלאכים סדמה בערב ולוט ישב בשער …\nGenesis 20  (18 verses)  ויסע משם אברהם ארצה הנגב וישב בין קדש …\nGenesis 21  (34 verses)  ויהוה פקד את שרה כאשר אמר ויעש יהוה …\nGenesis 22  (24 verses)  ויהי אחר הדברים האלה והאלהים נסה את אברהם …\nGenesis 23  (20 verses)  ויהיו חיי שרה מאה שנה ועשרים שנה ושבע …\nGenesis 24  (67 verses)  ואברהם זקן בא בימים ויהוה ברך את אברהם …\nGenesis 25  (34 verses)  ויסף אברהם ויקח אשה ושמה קטורה …\nGenesis 26  (35 verses)  ויהי רעב בארץ מלבד הרעב הראשון אשר היה …\nGenesis 27  (46 verses)  ויהי כי זקן יצחק ותכהין עיניו מראת ויקרא …\nGenesis 28  (22 verses)  ויקרא יצחק אל יעקב ויברך אתו ויצוהו ויאמר …\nGenesis 29  (35 verses)  וישא יעקב רגליו וילך ארצה בני קדם …\nGenesis 30  (43 verses)  ותרא רחל כי לא ילדה ליעקב ותקנא רחל …\nGenesis 31  (54 verses)  וישמע את דברי בני לבן לאמר לקח יעקב …\nGenesis 32  (33 verses)  וישכם לבן בבקר וינשק לבניו ולבנותיו ויברך אתהם …\nGenesis 33  (20 verses)  וישא יעקב עיניו וירא והנה עשו בא ועמו …\nGenesis 34  (31 verses)  ותצא דינה בת לאה אשר ילדה ליעקב לראות …\nGenesis 35  (29 verses)  ויאמר אלהים אל יעקב קום עלה בית אל …\nGenesis 36  (43 verses)  ואלה תלדות עשו הוא אדום …\nGenesis 37  (36 verses)  וישב יעקב בארץ מגורי אביו בארץ כנען …\nGenesis 38  (30 verses)  ויהי בעת ההוא וירד יהודה מאת אחיו ויט …\nGenesis 39  (23 verses)  ויוסף הורד מצרימה ויקנהו פוטיפר סריס פרעה שר …\nGenesis 40  (23 verses)  ויהי אחר הדברים האלה חטאו משקה מלך מצרים …\nGenesis 41  (57 verses)  ויהי מקץ שנתים ימים ופרעה חלם והנה עמד …\nGenesis 42  (38 verses)  וירא יעקב כי יש שבר במצרים ויאמר יעקב …\nGenesis 43  (34 verses)  והרעב כבד בארץ …\nGenesis 44  (34 verses)  ויצו את אשר על ביתו לאמר מלא את …\nGenesis 45  (28 verses)  ולא יכל יוסף להתאפק לכל הנצבים עליו ויקרא …\nGenesis 46  (34 verses)  ויסע ישראל וכל אשר לו ויבא בארה שבע …\nGenesis 47  (31 verses)  ויבא יוסף ויגד לפרעה ויאמר אבי ואחי וצאנם …\nGenesis 48  (22 verses)  ויהי אחרי הדברים האלה ויאמר ליוסף הנה אביך …\nGenesis 49  (33 verses)  ויקרא יעקב אל בניו ויאמר האספו ואגידה לכם …\nGenesis 50  (26 verses)  ויפל יוסף על פני אביו ויבך עליו וישק …\nExodus 1  (22 verses)  ואלה שמות בני ישראל הבאים מצרימה את יעקב …\nExodus 2  (25 verses)  וילך איש מבית לוי ויקח את בת לוי …\nExodus 3  (22 verses)  ומשה היה רעה את צאן יתרו חתנו כהן …\nExodus 4  (31 verses)  ויען משה ויאמר והן לא יאמינו לי ולא …\nExodus 5  (23 verses)  ואחר באו משה ואהרן ויאמרו אל פרעה כה …\nExodus 6  (30 verses)  ויאמר יהוה אל משה עתה תראה אשר אעשה …\nExodus 7  (29 verses)  ויאמר יהוה אל משה ראה נתתיך אלהים לפרעה …\nExodus 8  (28 verses)  ויאמר יהוה אל משה אמר אל אהרן נטה …\nExodus 9  (35 verses)  ויאמר יהוה אל משה בא אל פרעה ודברת …\nExodus 10  (29 verses)  ויאמר יהוה אל משה בא אל פרעה כי …\nExodus 11  (10 verses)  ויאמר יהוה אל משה עוד נגע אחד אביא …\nExodus 12  (51 verses)  ויאמר יהוה אל משה ואל אהרן בארץ מצרים …\nExodus 13  (22 verses)  וידבר יהוה אל משה לאמר …\nExodus 14  (31 verses)  וידבר יהוה אל משה לאמר …\nExodus 15  (27 verses)  אז ישיר משה ובני ישראל את השירה הזאת …\nExodus 16  (36 verses)  ויסעו מאילם ויבאו כל עדת בני ישראל אל …\nExodus 17  (16 verses)  ויסעו כל עדת בני ישראל ממדבר סין למסעיהם …\nExodus 18  (27 verses)  וישמע יתרו כהן מדין חתן משה את כל …\nExodus 19  (25 verses)  בחדש השלישי לצאת בני ישראל מארץ מצרים ביום …\nExodus 20  (26 verses)  וידבר אלהים את כל הדברים האלה לאמר …\nExodus 21  (37 verses)  ואלה המשפטים אשר תשים לפניהם …\nExodus 22  (30 verses)  אם במחתרת ימצא הגנב והכה ומת אין לו …\nExodus 23  (33 verses)  לא תשא שמע שוא אל תשת ידך עם …\nExodus 24  (18 verses)  ואל משה אמר עלה אל יהוה אתה ואהרן …\nExodus 25  (40 verses)  וידבר יהוה אל משה לאמר …\nExodus 26  (37 verses)  ואת המשכן תעשה עשר יריעת שש משזר ותכלת …\nExodus 27  (21 verses)  ועשית את המזבח עצי שטים חמש אמות ארך …\nExodus 28  (43 verses)  ואתה הקרב אליך את אהרן אחיך ואת בניו …\nExodus 29  (46 verses)  וזה הדבר אשר תעשה להם לקדש אתם לכהן …\nExodus 30  (38 verses)  ועשית מזבח מקטר קטרת עצי שטים תעשה אתו …\nExodus 31  (18 verses)  וידבר יהוה אל משה לאמר …\nExodus 32  (35 verses)  וירא העם כי בשש משה לרדת מן ההר …\nExodus 33  (23 verses)  וידבר יהוה אל משה לך עלה מזה אתה …\nExodus 34  (35 verses)  ויאמר יהוה אל משה פסל לך שני לחת …\nExodus 35  (35 verses)  ויקהל משה את כל עדת בני ישראל ויאמר …\nExodus 36  (38 verses)  ועשה בצלאל ואהליאב וכל איש חכם לב אשר …\nExodus 37  (29 verses)  ויעש בצלאל את הארן עצי שטים אמתים וחצי …\nExodus 38  (31 verses)  ויעש את מזבח העלה עצי שטים חמש אמות …\nExodus 39  (43 verses)  ומן התכלת והארגמן ותולעת השני עשו בגדי שרד …\nExodus 40  (38 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 1  (17 verses)  ויקרא אל משה וידבר יהוה אליו מאהל מועד …\nLeviticus 2  (16 verses)  ונפש כי תקריב קרבן מנחה ליהוה סלת יהיה …\nLeviticus 3  (17 verses)  ואם זבח שלמים קרבנו אם מן הבקר הוא …\nLeviticus 4  (35 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 5  (26 verses)  ונפש כי תחטא ושמעה קול אלה והוא עד …\nLeviticus 6  (23 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 7  (38 verses)  וזאת תורת האשם קדש קדשים הוא …\nLeviticus 8  (36 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 9  (24 verses)  ויהי ביום השמיני קרא משה לאהרן ולבניו ולזקני …\nLeviticus 10  (20 verses)  ויקחו בני אהרן נדב ואביהוא איש מחתתו ויתנו …\nLeviticus 11  (47 verses)  וידבר יהוה אל משה ואל אהרן לאמר אלהם …\nLeviticus 12  (8 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 13  (59 verses)  וידבר יהוה אל משה ואל אהרן לאמר …\nLeviticus 14  (57 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 15  (33 verses)  וידבר יהוה אל משה ואל אהרן לאמר …\nLeviticus 16  (34 verses)  וידבר יהוה אל משה אחרי מות שני בני …\nLeviticus 17  (16 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 18  (30 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 19  (37 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 20  (27 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 21  (24 verses)  ויאמר יהוה אל משה אמר אל הכהנים בני …\nLeviticus 22  (33 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 23  (44 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 24  (23 verses)  וידבר יהוה אל משה לאמר …\nLeviticus 25  (55 verses)  וידבר יהוה אל משה בהר סיני לאמר …\nLeviticus 26  (46 verses)  לא תעשו לכם אלילם ופסל ומצבה לא תקימו …\nLeviticus 27  (34 verses)  וידבר יהוה אל משה לאמר …\nNumbers 1  (54 verses)  וידבר יהוה אל משה במדבר סיני באהל מועד …\nNumbers 2  (34 verses)  וידבר יהוה אל משה ואל אהרן לאמר …\nNumbers 3  (51 verses)  ואלה תולדת אהרן ומשה ביום דבר יהוה את …\nNumbers 4  (49 verses)  וידבר יהוה אל משה ואל אהרן לאמר …\nNumbers 5  (31 verses)  וידבר יהוה אל משה לאמר …\nNumbers 6  (27 verses)  וידבר יהוה אל משה לאמר …\nNumbers 7  (89 verses)  ויהי ביום כלות משה להקים את המשכן וימשח …\nNumbers 8  (26 verses)  וידבר יהוה אל משה לאמר …\nNumbers 9  (23 verses)  וידבר יהוה אל משה במדבר סיני בשנה השנית …\nNumbers 10  (36 verses)  וידבר יהוה אל משה לאמר …\nNumbers 11  (35 verses)  ויהי העם כמתאננים רע באזני יהוה וישמע יהוה …\nNumbers 12  (16 verses)  ותדבר מרים ואהרן במשה על אדות האשה הכשית …\nNumbers 13  (33 verses)  וידבר יהוה אל משה לאמר …\nNumbers 14  (45 verses)  ותשא כל העדה ויתנו את קולם ויבכו העם …\nNumbers 15  (41 verses)  וידבר יהוה אל משה לאמר …\nNumbers 16  (35 verses)  ויקח קרח בן יצהר בן קהת בן לוי …\nNumbers 17  (28 verses)  וידבר יהוה אל משה לאמר …\nNumbers 18  (32 verses)  ויאמר יהוה אל אהרן אתה ובניך ובית אביך …\nNumbers 19  (22 verses)  וידבר יהוה אל משה ואל אהרן לאמר …\nNumbers 20  (29 verses)  ויבאו בני ישראל כל העדה מדבר צן בחדש …\nNumbers 21  (35 verses)  וישמע הכנעני מלך ערד ישב הנגב כי בא …\nNumbers 22  (41 verses)  ויסעו בני ישראל ויחנו בערבות מואב מעבר לירדן …\nNumbers 23  (30 verses)  ויאמר בלעם אל בלק בנה לי בזה שבעה …\nNumbers 24  (25 verses)  וירא בלעם כי טוב בעיני יהוה לברך את …\nNumbers 25  (19 verses)  וישב ישראל בשטים ויחל העם לזנות אל בנות …\nNumbers 26  (65 verses)  ויאמר יהוה אל משה ואל אלעזר בן אהרן …\nNumbers 27  (23 verses)  ותקרבנה בנות צלפחד בן חפר בן גלעד בן …\nNumbers 28  (31 verses)  וידבר יהוה אל משה לאמר …\nNumbers 29  (39 verses)  ובחדש השביעי באחד לחדש מקרא קדש יהיה לכם …\nNumbers 30  (17 verses)  ויאמר משה אל בני ישראל ככל אשר צוה …\nNumbers 31  (54 verses)  וידבר יהוה אל משה לאמר …\nNumbers 32  (42 verses)  ומקנה רב היה לבני ראובן ולבני גד עצום …\nNumbers 33  (56 verses)  אלה מסעי בני ישראל אשר יצאו מארץ מצרים …\nNumbers 34  (29 verses)  וידבר יהוה אל משה לאמר …\nNumbers 35  (34 verses)  וידבר יהוה אל משה בערבת מואב על ירדן …\nNumbers 36  (13 verses)  ויקרבו ראשי האבות למשפחת בני גלעד בן מכיר …\nDeuteronomy 1  (46 verses)  אלה הדברים אשר דבר משה אל כל ישראל …\nDeuteronomy 2  (37 verses)  ונפן ונסע המדברה דרך ים סוף כאשר דבר …\nDeuteronomy 3  (29 verses)  ונפן ונעל דרך הבשן ויצא עוג מלך הבשן …\nDeuteronomy 4  (49 verses)  ועתה ישראל שמע אל החקים ואל המשפטים אשר …\nDeuteronomy 5  (33 verses)  ויקרא משה אל כל ישראל ויאמר אלהם שמע …\nDeuteronomy 6  (25 verses)  וזאת המצוה החקים והמשפטים אשר צוה יהוה אלהיכם …\nDeuteronomy 7  (26 verses)  כי יביאך יהוה אלהיך אל הארץ אשר אתה …\nDeuteronomy 8  (20 verses)  כל המצוה אשר אנכי מצוך היום תשמרון לעשות …\nDeuteronomy 9  (29 verses)  שמע ישראל אתה עבר היום את הירדן לבא …\nDeuteronomy 10  (22 verses)  בעת ההוא אמר יהוה אלי פסל לך שני …\nDeuteronomy 11  (32 verses)  ואהבת את יהוה אלהיך ושמרת משמרתו וחקתיו ומשפטיו …\nDeuteronomy 12  (31 verses)  אלה החקים והמשפטים אשר תשמרון לעשות בארץ אשר …\nDeuteronomy 13  (19 verses)  את כל הדבר אשר אנכי מצוה אתכם אתו …\nDeuteronomy 14  (29 verses)  בנים אתם ליהוה אלהיכם לא תתגדדו ולא תשימו …\nDeuteronomy 15  (23 verses)  מקץ שבע שנים תעשה שמטה …\nDeuteronomy 16  (22 verses)  שמור את חדש האביב ועשית פסח ליהוה אלהיך …\nDeuteronomy 17  (20 verses)  לא תזבח ליהוה אלהיך שור ושה אשר יהיה …\nDeuteronomy 18  (22 verses)  לא יהיה לכהנים הלוים כל שבט לוי חלק …\nDeuteronomy 19  (21 verses)  כי יכרית יהוה אלהיך את הגוים אשר יהוה …\nDeuteronomy 20  (20 verses)  כי תצא למלחמה על איביך וראית סוס ורכב …\nDeuteronomy 21  (23 verses)  כי ימצא חלל באדמה אשר יהוה אלהיך נתן …\nDeuteronomy 22  (29 verses)  לא תראה את שור אחיך או את שיו …\nDeuteronomy 23  (26 verses)  לא יקח איש את אשת אביו ולא יגלה …\nDeuteronomy 24  (22 verses)  כי יקח איש אשה ובעלה והיה אם לא …\nDeuteronomy 25  (19 verses)  כי יהיה ריב בין אנשים ונגשו אל המשפט …\nDeuteronomy 26  (19 verses)  והיה כי תבוא אל הארץ אשר יהוה אלהיך …\nDeuteronomy 27  (26 verses)  ויצו משה וזקני ישראל את העם לאמר שמר …\nDeuteronomy 28  (69 verses)  והיה אם שמוע תשמע בקול יהוה אלהיך לשמר …\nDeuteronomy 29  (28 verses)  ויקרא משה אל כל ישראל ויאמר אלהם אתם …\nDeuteronomy 30  (20 verses)  והיה כי יבאו עליך כל הדברים האלה הברכה …\nDeuteronomy 31  (30 verses)  וילך משה וידבר את הדברים האלה אל כל …\nDeuteronomy 32  (52 verses)  האזינו השמים ואדברה ותשמע הארץ אמרי פי …\nDeuteronomy 33  (29 verses)  וזאת הברכה אשר ברך משה איש האלהים את …\nDeuteronomy 34  (12 verses)  ויעל משה מערבת מואב אל הר נבו ראש …",
+  "lookup": "ישראל (value 541): the word itself 547 times; found inside 591 words in 534 verses\n  forms: ישראל ×547, בישראל ×22, מישראל ×9, לישראל ×3, ולישראל ×3, וישראל ×2, הישראלית ×2, ישראלית ×1, and 2 more\n  first in: Genesis 32:29, Genesis 32:33, Genesis 33:20, Genesis 34:7, Genesis 35:10, Genesis 35:21, Genesis 35:22, Genesis 36:31, Genesis 37:3, Genesis 37:13, Genesis 42:5, Genesis 43:6 …\nיעקב (value 182): the word itself 160 times; found inside 212 words in 189 verses\n  forms: יעקב ×160, ליעקב ×25, וליעקב ×11, ויעקב ×10, ביעקב ×3, מיעקב ×2, ויעקבני ×1\n  first in: Genesis 25:26, Genesis 25:27, Genesis 25:28, Genesis 25:29, Genesis 25:30, Genesis 25:31, Genesis 25:33, Genesis 25:34, Genesis 27:6, Genesis 27:11, Genesis 27:15, Genesis 27:17 …\nשרית (value 910): the word itself 1 times; found inside 2 words in 2 verses\n  forms: שרית ×1, עשרית ×1\n  first in: Genesis 32:29, Exodus 16:36\nעקב (value 172): the word itself 7 times; found inside 221 words in 197 verses\n  forms: יעקב ×160, ליעקב ×25, וליעקב ×11, ויעקב ×10, עקב ×7, ביעקב ×3, מיעקב ×2, בעקב ×1, and 2 more\n  first in: Genesis 3:15, Genesis 22:18, Genesis 25:26, Genesis 25:27, Genesis 25:28, Genesis 25:29, Genesis 25:30, Genesis 25:31, Genesis 25:33, Genesis 25:34, Genesis 26:5, Genesis 27:6 …\nישרון (value 566): the word itself 2 times; found inside 3 words in 3 verses\n  forms: ישרון ×2, בישרון ×1\n  first in: Deuteronomy 32:15, Deuteronomy 33:5, Deuteronomy 33:26\nפניאל (value 171): the word itself 1 times; found inside 1 words in 1 verses\n  forms: פניאל ×1\n  first in: Genesis 32:31\nשמך (value 360): the word itself 11 times; found inside 13 words in 10 verses\n  forms: שמך ×11, ישמך ×1, בשמך ×1\n  first in: Genesis 12:2, Genesis 17:5, Genesis 32:28, Genesis 32:29, Genesis 32:30, Genesis 35:10, Genesis 48:20, Exodus 2:14, Exodus 5:23, Deuteronomy 10:22\nאל (value 31): the word itself 1282 times; found inside 4090 words in 2651 verses\n  forms: אל ×1282, ישראל ×547, אלהיך ×252, אלהים ×228, אלה ×133, אליו ×123, ואל ×117, אלי ×87, and 241 more\n  first in: Genesis 1:1, Genesis 1:2, Genesis 1:3, Genesis 1:4, Genesis 1:5, Genesis 1:6, Genesis 1:7, Genesis 1:8, Genesis 1:9, Genesis 1:10, Genesis 1:11, Genesis 1:12 …",
+  "notes": [
+   "read Genesis 32:23-33: The wrestling at Jabbok where the name Israel is first given, with the explicit etymology 'for you have striven with God and men' (שרית).",
+   "read Genesis 35:9-15: The second, divine renaming at Bethel, paired with the El Shaddai blessing and the naming of Beth-El, inviting comparison with the first account.",
+   "read Genesis 25:19-34: Jacob's original naming from the heel (עקב) and the birthright struggle with Esau, the background against which the new name is read.",
+   "looked up ישראל",
+   "looked up יעקב",
+   "looked up שרית",
+   "looked up עקב",
+   "looked up ישרון",
+   "looked up פניאל",
+   "looked up שמך",
+   "looked up אל"
+  ]
+ },
+ "history": [
+  [
+   {
+    "id": "a1",
+    "title": "Israel rearranged: 'a head to me' and 'song of God'",
+    "goal": "permutation(ישראל, \"לי ראש\") and permutation(ישראל, \"שיר אל\")",
+    "statement": "The five letters of ישראל (Israel) can be rearranged to spell לי ראש (li rosh, 'to me, a head'). They can also be rearranged to spell שיר אל (shir El, 'a song of God').",
+    "motivation": "Jacob gets the name Israel after wrestling all night with a mysterious being at the river Jabbok (Genesis 32). The verse explains the name as 'you have striven with God.' Later Jewish mystical writers read the same letters as 'a head to me,' meaning that Israel was made chief and first, and as 'song of God.' Rearranging letters (tzeruf) is the strongest of the Ramak's methods, because it keeps every letter. If both readings hold exactly, the new name carries a meaning of rank and of praise. The old name יעקב (Jacob), from 'heel,' carries neither.",
+    "passage": "Genesis 32:29; Genesis 35:10",
+    "kind": "tzeruf",
+    "problems": [],
+    "scores": {
+     "theological_interest": 4,
+     "formal_soundness": 5,
+     "groundedness": 4,
+     "specificity": 3,
+     "robustness": 4
+    },
+    "critique": "This bears directly on the question. It tests two known readings of the new name as exact rearrangements, the strongest kind of match, and it contrasts them with the 'heel' meaning of Jacob. The weakness is that both rearrangements can be seen at a glance, so the claim is not much in doubt. The appeal to 'later Jewish mystical writers' names no source and does not say what the source teaches.",
+    "suggestion": "Name a specific source for 'li rosh' and 'shir El', for instance a named kabbalistic or Hasidic work, and say in a sentence what it draws from that reading. Alternatively, add a conjunct linking 'li rosh' to the firstborn-right sale in Genesis 25:31-34, so the claim ties into the passages under study.",
+    "overall": 4.05,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "a2",
+    "title": "Israel as the initials of the patriarchs and matriarchs",
+    "goal": "initials(\"יצחק שרה רבקה אברהם לאה\") = ישראל",
+    "statement": "Take the first letters of יצחק (Isaac), שרה (Sarah), רבקה (Rebekah), אברהם (Abraham) and לאה (Leah), the founding fathers and mothers. Together they spell ישראל (Israel).",
+    "motivation": "Jacob's first name came from grasping his twin brother's heel at birth (Genesis 25:26). It describes him alone. A later tradition reads the new name ישראל as an acronym, a reading the tradition calls notarikon, built from the founders of the family. On this reading the renaming turns Jacob from a single person into the meeting point of the whole line before him. That fits Genesis 35:11-12, where God passes to him the promise of land and nations first given to Abraham and Isaac.",
+    "passage": "Genesis 35:9-12",
+    "kind": "notarikon",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 4,
+     "groundedness": 3,
+     "specificity": 2,
+     "robustness": 2
+    },
+    "critique": "The acronym is a recognized tradition, and the motivation's link to the promise passed on in Genesis 35:11-12 is apt. The weakness is that the proposer chose the input words and put them in an order made to spell the answer. Rachel, Bilhah and Zilpah are left out without comment. So the result holds by construction and shows little about the text itself.",
+    "suggestion": "Cite the source of the acronym and explain why Leah and not Rachel is included and why the names come in this order. Better, add a conjunct showing that the same five names in their order of birth or appearance in Genesis do not spell the name, so the reader can see what the chosen order contributes.",
+    "overall": 2.9,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "a3",
+    "title": "Jacob as seven times the divine name",
+    "goal": "hechrachi(יעקב) = 7 * hechrachi(יהוה) and hechrachi(ישראל) = 541",
+    "statement": "The ordinary letter-value of יעקב (Jacob), 182, equals seven times the value of the four-letter name of God יהוה, which is 26. Gematria reads a word as the sum of its letters' numbers. The claim also records the value of ישראל (Israel) as 541.",
+    "motivation": "If the old name already holds God's name seven times over, then the renaming was not a matter of a godless name giving way to a godly one. That would sharpen the question of what the change adds. The new name ישראל ends in אל (El, 'God') openly, while in Jacob the divine element would be hidden in the number. Placing the two values side by side lets a reader weigh hidden against open holiness.",
+    "passage": "Genesis 32:28-29; Genesis 25:26",
+    "kind": "gematria",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 5,
+     "groundedness": 3,
+     "specificity": 2,
+     "robustness": 2
+    },
+    "critique": "The observation that Jacob equals seven times God's four-letter name is the main strength, and the motivation's contrast between hidden and open holiness speaks to the question. The weaknesses are that a numerical multiple is a weak kind of link, and the second conjunct only restates a value from the study sheet. Nothing in the claim compares Jacob with Israel.",
+    "suggestion": "Drop the trivial second conjunct and replace it with a real comparison between the two names, such as a relation between the values of Jacob and Israel. Cite where the tradition notes 182 = 7 × 26 and what it makes of it.",
+    "overall": 3.1,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "a4",
+    "title": "The wrestler and the calling of the new name",
+    "goal": "hechrachi(?x) = hechrachi(word(torah(\"Genesis 32:25\"), 5)) and ?x != איש and occurs(?x, torah(\"Genesis 35:9-15\"))",
+    "statement": "In Genesis 32:25 Jacob wrestles with an איש ('a man'). This asks which word in the later renaming scene at Bethel (Genesis 35:9-15) has the same letter-value as that word.",
+    "motivation": "Genesis gives Jacob his new name twice. The first time it comes from an unnamed 'man' who wrestles him until dawn. The second time God speaks it at Bethel. Early rabbinic interpretation (midrash) identifies the wrestler as an angel, often Esau's angel. This search asks whether the number of 'the man' comes back in the words of the second scene. One possible answer is יקרא ('shall be called'), as in 'your name shall no longer be called Jacob.' A match would tie the stranger of the night to the very act of naming.",
+    "passage": "Genesis 32:25; Genesis 35:10",
+    "kind": "gematria",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 5,
+     "groundedness": 3,
+     "specificity": 3,
+     "robustness": 2
+    },
+    "critique": "This connects the two naming scenes and draws on the midrash about the wrestler. The goal is well formed, and the target set is small enough that a match would mean something. The weakness is that it rests on equal value alone, and איש ('a man') and יקרא ('shall be called') differ in length. The midrash is cited only loosely; it would help to say it is Genesis Rabbah 77 and what that says about Esau's angel.",
+    "suggestion": "Strengthen the claim by requiring equal length as well (mishkal), or by pairing the value match with a second, independent link. Name the midrashic source and say what it holds.",
+    "overall": 3.25,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "a5",
+    "title": "A word weighing the same as Israel in Genesis",
+    "goal": "mishkal(ישראל, ?x) and ?x != ישראל and occurs(?x, torah(\"Genesis\"))",
+    "statement": "This asks for another word in Genesis with the same number of letters as ישראל (Israel), five, and the same total letter-value, 541. The Ramak calls this pairing of equal value and equal length 'equal weight' (mishkal).",
+    "motivation": "The Ramak ranks a match in both value and length above a match in value alone, so any such word would be a strong partner to the new name. The question is open: we do not know in advance whether Genesis holds such a word, or what it would mean. If it is a word of struggle, blessing or rule, it could suggest what the name was meant to carry. If no word of equal weight exists, that too says something: the new name would stand alone in the book.",
+    "passage": "Genesis 32:29; Genesis 35:10",
+    "kind": "gematria",
+    "problems": [],
+    "scores": {
+     "theological_interest": 2,
+     "formal_soundness": 5,
+     "groundedness": 3,
+     "specificity": 3,
+     "robustness": 3
+    },
+    "critique": "Using equal weight, meaning equal value and equal length, is a sound choice, and the motivation is honest that this is an open search. The weakness is that the search ranges over all of Genesis, and any meaning would be read in after the result is known. Nothing ties it to the reason for the renaming.",
+    "suggestion": "Restrict the search to the three passages under study, for example Genesis 32:23-33 and 25:19-34, so that any match speaks to the wrestling scene or the twins' rivalry rather than to Genesis at large.",
+    "overall": 3.05,
+    "status": "not tried",
+    "outcome": ""
+   }
+  ],
+  [
+   {
+    "id": "b1",
+    "title": "Israel rearranged: 'a head to me' and 'song of God'",
+    "goal": "permutation(ישראל, \"לי ראש\") and permutation(ישראל, \"שיר אל\")",
+    "statement": "The five letters of ישראל (Israel) can be rearranged to spell לי ראש (li rosh, 'to me, a head'). They can also be rearranged to spell שיר אל (shir El, 'a song of God').",
+    "motivation": "Jacob gets the name Israel after wrestling all night with a mysterious being at the river Jabbok (Genesis 32). The verse explains the name as 'you have striven with God.' Rashi, the classic 11th-century commentator, explains the change this way: people would no longer say Jacob won his blessings by trickery (עקבה, a word from the same root as Jacob's name, 'heel'), but by lordship (שררה) and openly. The rearrangement 'a head to me', a reading repeated by later kabbalistic and Hasidic writers, puts Rashi's idea of rank into the letters themselves. It also recalls the firstborn's right that Jacob bought from Esau in Genesis 25:31-34. 'Song of God' adds praise. Rearranging letters (tzeruf) is the strongest of the Ramak's methods, because it keeps every letter. If both readings hold exactly, the new name carries rank and praise, where the old name carries only 'heel'.",
+    "passage": "Genesis 32:29; Genesis 35:10; Genesis 25:31-34",
+    "kind": "tzeruf",
+    "problems": [],
+    "scores": {
+     "theological_interest": 4,
+     "formal_soundness": 5,
+     "groundedness": 4,
+     "specificity": 2,
+     "robustness": 4
+    },
+    "critique": "This is a true rearrangement of the letters of the name itself. It ties honestly to Rashi's reading of Israel as 'lordship' (שררה) and to the familiar kabbalistic reading 'a head to me', so it speaks directly to the question. Its weakness is that it is visible at a glance and well known, so proving it adds little. The link to the birthright episode is asserted rather than shown.",
+    "suggestion": "Drop the birthright link, or support it by pairing this rearrangement with a claim that actually involves the word for birthright (בכרה). Either way, cite where the 'a head to me' reading appears and say in a sentence what that source says.",
+    "overall": 3.9,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "b2",
+    "title": "Jacob plus 'I will not let you go' makes Israel",
+    "goal": "hechrachi(יעקב) + hechrachi(word(torah(\"Genesis 32:27\"), 8)) = hechrachi(ישראל) and hechrachi(word(torah(\"Genesis 32:27\"), 8)) = hechrachi(שטן)",
+    "statement": "Gematria reads a word as the sum of its letters' numbers. The claim is that the value of יעקב (Jacob) plus the value of אשלחך ('I will let you go', in Jacob's words 'I will not let you go unless you bless me') equals the value of ישראל (Israel). It also claims that אשלחך has the same value as שטן (satan, 'the adversary').",
+    "motivation": "At dawn the wrestler begs to be released, and Jacob answers 'I will not let you go unless you bless me.' Only after this refusal does he receive the new name. Genesis Rabbah, an early collection of rabbinic interpretation (midrash), identifies the wrestler as the guardian angel of Esau. The Zohar, the central book of Jewish mysticism, calls this angel Samael, chief of the accusing powers, that is, the satan. If the sums hold, the arithmetic would tell the story in brief: Jacob, together with his refusal to let go of his adversary, becomes Israel. That would answer the reader's question in a pointed way. The name is earned by holding on to the opponent until he blesses.",
+    "passage": "Genesis 32:27-29",
+    "kind": "gematria",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 5,
+     "groundedness": 4,
+     "specificity": 2,
+     "robustness": 2
+    },
+    "critique": "The narrative idea is the proposal's strength: refusing to let go yields the new name, and Genesis Rabbah and the Zohar are cited accurately for the wrestler as Esau's angel. But it rests on equal value alone, combined with a sum. The added word was picked from many candidates, and the satan equivalence is a stock, low-weight gematria.",
+    "suggestion": "Strengthen it with a test of length or letters, for example whether the total letter count of Jacob plus 'I will let you go' (יעקב plus אשלחך) matches Israel (ישראל) under another reckoning. Otherwise state plainly that this is a weak, equal-value-only reading.",
+    "overall": 3.25,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "b3",
+    "title": "The wounded sinew and 'your name'",
+    "goal": "hechrachi(?x) = hechrachi(word(torah(\"Genesis 32:33\"), 9)) and ?x != הנשה and occurs(?x, torah(\"Genesis 32:23-33\"))",
+    "statement": "The wrestling scene ends with a law: Israelites do not eat the גיד הנשה (gid ha-nasheh, the sinew of the thigh that was struck). This asks which other word of the wrestling scene has the same letter-value as הנשה (ha-nasheh).",
+    "motivation": "The scene turns on names. The stranger asks 'What is your name?' (מה שמך) and then renames Jacob. Jacob asks the stranger's name and is refused. It also turns on a wound: Jacob leaves limping, and the sinew becomes a lasting law. Rashi explains הנשה as the sinew that 'slipped' from its place, and others link the word to forgetting. One candidate answer is שמך (shimkha, 'your name'), the word spoken three times in this passage. A match would bind the new name and the wound into one number, as though the name were paid for with the injury. The search is confined to this one scene, so any answer belongs to the story.",
+    "passage": "Genesis 32:28-33",
+    "kind": "gematria",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "formal_soundness": 4,
+     "groundedness": 3,
+     "specificity": 3,
+     "robustness": 2
+    },
+    "critique": "Confining the search to the wrestling scene is sensible. The motif of name and wound is genuinely part of the story, and 'your name' (שמך) does recur three times there. But the claim is equal value alone. The 'forgetting' link is attributed to unnamed 'others', and the bridge to why Jacob is renamed is loose.",
+    "suggestion": "Name the source that reads the sinew's name (הנשה) as 'forgetting' and say what it claims. Then require equal length as well, using mishkal, so that a match carries more weight.",
+    "overall": 3.05,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "b4",
+    "title": "Birthright and blessing: the same letters",
+    "goal": "permutation(word(torah(\"Genesis 25:31\"), 6), ברכתך) and occurs(ברכתך, torah(\"Genesis 27:35\")) and permutation(word(torah(\"Genesis 25:32\"), 10), ברכה)",
+    "statement": "The claim is that בכרתך (bekhoratkha, 'your birthright'), which Jacob asks Esau to sell, has the same letters as ברכתך (birkhatkha, 'your blessing'). It also checks that ברכתך is the very word used when Isaac tells Esau that his brother took his blessing (Genesis 27:35). Finally it claims that בכרה ('birthright') is a rearrangement of ברכה ('blessing').",
+    "motivation": "Jacob's story is a chain of things he took: the birthright bought from a hungry Esau for a bowl of stew (Genesis 25), then the blessing taken by disguise (Genesis 27). Both are spelled with the same letters in a different order. At the Jabbok he demands 'bless me' (ברכתני) once more, and the answer is a new name. Rashi says the name Israel means the blessings will no longer be said to have come by trickery. If the rearrangements hold, the two disputed gifts are one word shuffled. The renaming would then be the moment when what was grasped by the heel is confirmed openly.",
+    "passage": "Genesis 25:31-34; Genesis 27:35; Genesis 32:27",
+    "kind": "tzeruf",
+    "problems": [],
+    "scores": {
+     "theological_interest": 4,
+     "formal_soundness": 5,
+     "groundedness": 4,
+     "specificity": 2,
+     "robustness": 4
+    },
+    "critique": "These are exact rearrangements of words in the text, and the cross-reference to Genesis 27:35 is accurate. The pairing of birthright and blessing is central to the trickery that Rashi says the new name answers. Its weakness is that the anagram is obvious and the Torah itself puns on it (Genesis 27:36). The tie to the renaming at the Jabbok is only argued in the motivation, not stated in the goal.",
+    "suggestion": "Cite Esau's own wordplay in Genesis 27:36 ('he took my birthright, and now he has taken my blessing'). Add a conjunct linking it to Jacob's demand 'bless me' (ברכתני) in Genesis 32:27, for example by asking which letters of that word are shared.",
+    "overall": 3.9,
+    "status": "not tried",
+    "outcome": ""
+   },
+   {
+    "id": "b5",
+    "title": "'And Jacob' weighs the same as 'in the place'",
+    "goal": "mishkal(word(torah(\"Genesis 25:27\"), 10), ?x) and ?x != ויעקב and occurs(?x, torah(\"Genesis 35:9-15\"))",
+    "statement": "In Genesis 25:27 the young twins are described: 'and Jacob (ויעקב) was a whole man, dwelling in tents.' This asks for a word in the Bethel scene where God renames him (Genesis 35:9-15) with the same number of letters and the same letter-value as ויעקב. The Ramak calls this pairing 'equal weight' (mishkal).",
+    "motivation": "Equal value together with equal length is the stronger form of gematria in the Ramak's ranking. The search is confined to the short scene where God confirms the name Israel, so a match would join the boy of the birth story to the grown man's renaming. One possible answer is במקום ('in the place'), repeated in that scene: God spoke with Jacob 'in the place.' The rabbis call God himself המקום, 'the Place.' If this is the match, the old name would weigh exactly as much as the place where it was exchanged for the new one.",
+    "passage": "Genesis 25:27; Genesis 35:13-15",
+    "kind": "gematria",
+    "problems": [],
+    "scores": {
+     "theological_interest": 2,
+     "formal_soundness": 4,
+     "groundedness": 3,
+     "specificity": 3,
+     "robustness": 3
+    },
+    "critique": "Equal value with equal length, searched within a short scene, is a moderately strong form of gematria, and 'the Place' as a divine name is a real rabbinic usage. But the link to why Jacob becomes Israel is thin: it matches the old name to a place rather than to the renaming. The claim about the Ramak's ranking is not supported.",
+    "suggestion": "Search instead for words matching Israel (ישראל), or the old name in the form Genesis 35:10 itself uses, so that the result bears on the renaming. Explain the source for treating 'equal weight' as stronger.",
+    "overall": 2.85,
+    "status": "not tried",
+    "outcome": ""
+   }
+  ]
+ ],
+ "candidates": [
+  {
+   "id": "b1",
+   "title": "Israel rearranged: 'a head to me' and 'song of God'",
+   "goal": "permutation(ישראל, \"לי ראש\") and permutation(ישראל, \"שיר אל\")",
+   "statement": "The five letters of ישראל (Israel) can be rearranged to spell לי ראש (li rosh, 'to me, a head'). They can also be rearranged to spell שיר אל (shir El, 'a song of God').",
+   "motivation": "Jacob gets the name Israel after wrestling all night with a mysterious being at the river Jabbok (Genesis 32). The verse explains the name as 'you have striven with God.' Rashi, the classic 11th-century commentator, explains the change this way: people would no longer say Jacob won his blessings by trickery (עקבה, a word from the same root as Jacob's name, 'heel'), but by lordship (שררה) and openly. The rearrangement 'a head to me', a reading repeated by later kabbalistic and Hasidic writers, puts Rashi's idea of rank into the letters themselves. It also recalls the firstborn's right that Jacob bought from Esau in Genesis 25:31-34. 'Song of God' adds praise. Rearranging letters (tzeruf) is the strongest of the Ramak's methods, because it keeps every letter. If both readings hold exactly, the new name carries rank and praise, where the old name carries only 'heel'.",
+   "passage": "Genesis 32:29; Genesis 35:10; Genesis 25:31-34",
+   "kind": "tzeruf",
+   "problems": [],
+   "scores": {
+    "theological_interest": 4,
+    "formal_soundness": 5,
+    "groundedness": 4,
+    "specificity": 2,
+    "robustness": 4
+   },
+   "critique": "This is a true rearrangement of the letters of the name itself. It ties honestly to Rashi's reading of Israel as 'lordship' (שררה) and to the familiar kabbalistic reading 'a head to me', so it speaks directly to the question. Its weakness is that it is visible at a glance and well known, so proving it adds little. The link to the birthright episode is asserted rather than shown.",
+   "suggestion": "Drop the birthright link, or support it by pairing this rearrangement with a claim that actually involves the word for birthright (בכרה). Either way, cite where the 'a head to me' reading appears and say in a sentence what that source says.",
+   "overall": 3.9,
+   "status": "proved",
+   "outcome": "permutation(ישראל, \"לי ראש\") and permutation(ישראל, \"שיר אל\")"
+  },
+  {
+   "id": "b4",
+   "title": "Birthright and blessing: the same letters",
+   "goal": "permutation(word(torah(\"Genesis 25:31\"), 6), ברכתך) and occurs(ברכתך, torah(\"Genesis 27:35\")) and permutation(word(torah(\"Genesis 25:32\"), 10), ברכה)",
+   "statement": "The claim is that בכרתך (bekhoratkha, 'your birthright'), which Jacob asks Esau to sell, has the same letters as ברכתך (birkhatkha, 'your blessing'). It also checks that ברכתך is the very word used when Isaac tells Esau that his brother took his blessing (Genesis 27:35). Finally it claims that בכרה ('birthright') is a rearrangement of ברכה ('blessing').",
+   "motivation": "Jacob's story is a chain of things he took: the birthright bought from a hungry Esau for a bowl of stew (Genesis 25), then the blessing taken by disguise (Genesis 27). Both are spelled with the same letters in a different order. At the Jabbok he demands 'bless me' (ברכתני) once more, and the answer is a new name. Rashi says the name Israel means the blessings will no longer be said to have come by trickery. If the rearrangements hold, the two disputed gifts are one word shuffled. The renaming would then be the moment when what was grasped by the heel is confirmed openly.",
+   "passage": "Genesis 25:31-34; Genesis 27:35; Genesis 32:27",
+   "kind": "tzeruf",
+   "problems": [],
+   "scores": {
+    "theological_interest": 4,
+    "formal_soundness": 5,
+    "groundedness": 4,
+    "specificity": 2,
+    "robustness": 4
+   },
+   "critique": "These are exact rearrangements of words in the text, and the cross-reference to Genesis 27:35 is accurate. The pairing of birthright and blessing is central to the trickery that Rashi says the new name answers. Its weakness is that the anagram is obvious and the Torah itself puns on it (Genesis 27:36). The tie to the renaming at the Jabbok is only argued in the motivation, not stated in the goal.",
+   "suggestion": "Cite Esau's own wordplay in Genesis 27:36 ('he took my birthright, and now he has taken my blessing'). Add a conjunct linking it to Jacob's demand 'bless me' (ברכתני) in Genesis 32:27, for example by asking which letters of that word are shared.",
+   "overall": 3.9,
+   "status": "not tried",
+   "outcome": ""
+  },
+  {
+   "id": "b2",
+   "title": "Jacob plus 'I will not let you go' makes Israel",
+   "goal": "hechrachi(יעקב) + hechrachi(word(torah(\"Genesis 32:27\"), 8)) = hechrachi(ישראל) and hechrachi(word(torah(\"Genesis 32:27\"), 8)) = hechrachi(שטן)",
+   "statement": "Gematria reads a word as the sum of its letters' numbers. The claim is that the value of יעקב (Jacob) plus the value of אשלחך ('I will let you go', in Jacob's words 'I will not let you go unless you bless me') equals the value of ישראל (Israel). It also claims that אשלחך has the same value as שטן (satan, 'the adversary').",
+   "motivation": "At dawn the wrestler begs to be released, and Jacob answers 'I will not let you go unless you bless me.' Only after this refusal does he receive the new name. Genesis Rabbah, an early collection of rabbinic interpretation (midrash), identifies the wrestler as the guardian angel of Esau. The Zohar, the central book of Jewish mysticism, calls this angel Samael, chief of the accusing powers, that is, the satan. If the sums hold, the arithmetic would tell the story in brief: Jacob, together with his refusal to let go of his adversary, becomes Israel. That would answer the reader's question in a pointed way. The name is earned by holding on to the opponent until he blesses.",
+   "passage": "Genesis 32:27-29",
+   "kind": "gematria",
+   "problems": [],
+   "scores": {
+    "theological_interest": 3,
+    "formal_soundness": 5,
+    "groundedness": 4,
+    "specificity": 2,
+    "robustness": 2
+   },
+   "critique": "The narrative idea is the proposal's strength: refusing to let go yields the new name, and Genesis Rabbah and the Zohar are cited accurately for the wrestler as Esau's angel. But it rests on equal value alone, combined with a sum. The added word was picked from many candidates, and the satan equivalence is a stock, low-weight gematria.",
+   "suggestion": "Strengthen it with a test of length or letters, for example whether the total letter count of Jacob plus 'I will let you go' (יעקב plus אשלחך) matches Israel (ישראל) under another reckoning. Otherwise state plainly that this is a weak, equal-value-only reading.",
+   "overall": 3.25,
+   "status": "not tried",
+   "outcome": ""
+  },
+  {
+   "id": "b3",
+   "title": "The wounded sinew and 'your name'",
+   "goal": "hechrachi(?x) = hechrachi(word(torah(\"Genesis 32:33\"), 9)) and ?x != הנשה and occurs(?x, torah(\"Genesis 32:23-33\"))",
+   "statement": "The wrestling scene ends with a law: Israelites do not eat the גיד הנשה (gid ha-nasheh, the sinew of the thigh that was struck). This asks which other word of the wrestling scene has the same letter-value as הנשה (ha-nasheh).",
+   "motivation": "The scene turns on names. The stranger asks 'What is your name?' (מה שמך) and then renames Jacob. Jacob asks the stranger's name and is refused. It also turns on a wound: Jacob leaves limping, and the sinew becomes a lasting law. Rashi explains הנשה as the sinew that 'slipped' from its place, and others link the word to forgetting. One candidate answer is שמך (shimkha, 'your name'), the word spoken three times in this passage. A match would bind the new name and the wound into one number, as though the name were paid for with the injury. The search is confined to this one scene, so any answer belongs to the story.",
+   "passage": "Genesis 32:28-33",
+   "kind": "gematria",
+   "problems": [],
+   "scores": {
+    "theological_interest": 3,
+    "formal_soundness": 4,
+    "groundedness": 3,
+    "specificity": 3,
+    "robustness": 2
+   },
+   "critique": "Confining the search to the wrestling scene is sensible. The motif of name and wound is genuinely part of the story, and 'your name' (שמך) does recur three times there. But the claim is equal value alone. The 'forgetting' link is attributed to unnamed 'others', and the bridge to why Jacob is renamed is loose.",
+   "suggestion": "Name the source that reads the sinew's name (הנשה) as 'forgetting' and say what it claims. Then require equal length as well, using mishkal, so that a match carries more weight.",
+   "overall": 3.05,
+   "status": "not tried",
+   "outcome": ""
+  },
+  {
+   "id": "b5",
+   "title": "'And Jacob' weighs the same as 'in the place'",
+   "goal": "mishkal(word(torah(\"Genesis 25:27\"), 10), ?x) and ?x != ויעקב and occurs(?x, torah(\"Genesis 35:9-15\"))",
+   "statement": "In Genesis 25:27 the young twins are described: 'and Jacob (ויעקב) was a whole man, dwelling in tents.' This asks for a word in the Bethel scene where God renames him (Genesis 35:9-15) with the same number of letters and the same letter-value as ויעקב. The Ramak calls this pairing 'equal weight' (mishkal).",
+   "motivation": "Equal value together with equal length is the stronger form of gematria in the Ramak's ranking. The search is confined to the short scene where God confirms the name Israel, so a match would join the boy of the birth story to the grown man's renaming. One possible answer is במקום ('in the place'), repeated in that scene: God spoke with Jacob 'in the place.' The rabbis call God himself המקום, 'the Place.' If this is the match, the old name would weigh exactly as much as the place where it was exchanged for the new one.",
+   "passage": "Genesis 25:27; Genesis 35:13-15",
+   "kind": "gematria",
+   "problems": [],
+   "scores": {
+    "theological_interest": 2,
+    "formal_soundness": 4,
+    "groundedness": 3,
+    "specificity": 3,
+    "robustness": 3
+   },
+   "critique": "Equal value with equal length, searched within a short scene, is a moderately strong form of gematria, and 'the Place' as a divine name is a real rabbinic usage. But the link to why Jacob becomes Israel is thin: it matches the old name to a place rather than to the renaming. The claim about the Ramak's ranking is not supported.",
+   "suggestion": "Search instead for words matching Israel (ישראל), or the old name in the form Genesis 35:10 itself uses, so that the result bears on the renaming. Explain the source for treating 'equal weight' as stronger.",
+   "overall": 2.85,
+   "status": "not tried",
+   "outcome": ""
+  }
+ ],
+ "theorem": {
+  "proved": true,
+  "goal": "permutation(ישראל, \"לי ראש\") and permutation(ישראל, \"שיר אל\")",
+  "statement": "permutation(ישראל, \"לי ראש\") and permutation(ישראל, \"שיר אל\")",
+  "proof": "split(witness([5, 1, 3, 4, 2], decide), witness([2, 1, 3, 4, 5], decide))",
+  "filled": {},
+  "solutions": 1,
+  "complete": true,
+  "notes": [],
+  "readable": "PROVED\n\nThis claim has 2 parts, and all of them must hold.\n\nPart 1. The claim is that “לי ראש” is written with exactly the letters of ישראל, in another order.\n  The proof gives the order in which to take the letters of ישראל: 5th, 1st, 3rd, 4th, 2nd.\n  That gives ל, י, ר, א, ש, which spells ליראש. So the claim holds.\n\nPart 2. The claim is that “שיר אל” is written with exactly the letters of ישראל, in another order.\n  The proof gives the order in which to take the letters of ישראל: 2nd, 1st, 3rd, 4th, 5th.\n  That gives ש, י, ר, א, ל, which spells שיראל. So the claim holds.\n\nThis result depends on nothing beyond the letters themselves and their standard values.",
+  "certificate": {
+   "name": "claim",
+   "statement": "permutation(ישראל, \"לי ראש\") and permutation(ישראל, \"שיר אל\")",
+   "statement_sha256": "4fa0b6afab9bdfd2bef6d90f09ef89edd0998b13139c763a478a66464f905c66",
+   "proof": "split(witness([5, 1, 3, 4, 2], decide), witness([2, 1, 3, 4, 5], decide))",
+   "proved": true,
+   "problem": "",
+   "reason": "",
+   "rests_on": [],
+   "explanation": {
+    "claim": "permutation(ישראל, \"לי ראש\") and permutation(ישראל, \"שיר אל\")",
+    "how": "each part in turn",
+    "parts": [
+     {
+      "claim": "permutation(ישראל, \"לי ראש\")",
+      "how": "by definition",
+      "parts": [
+       {
+        "claim": "exists order in orders(length(ישראל)), rearrange(join(ישראל), order=order) = join(\"לי ראש\")",
+        "how": "witness order = [5, 1, 3, 4, 2]",
+        "parts": [
+         {
+          "claim": "rearrange(join(ישראל), order=order) = join(\"לי ראש\")",
+          "how": "evaluated",
+          "detail": "ליראש = ליראש",
+          "values": [
+           {
+            "term": "join(ישראל)",
+            "value": "ישראל"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "claim": "permutation(ישראל, \"שיר אל\")",
+      "how": "by definition",
+      "parts": [
+       {
+        "claim": "exists order in orders(length(ישראל)), rearrange(join(ישראל), order=order) = join(\"שיר אל\")",
+        "how": "witness order = [2, 1, 3, 4, 5]",
+        "parts": [
+         {
+          "claim": "rearrange(join(ישראל), order=order) = join(\"שיר אל\")",
+          "how": "evaluated",
+          "detail": "שיראל = שיראל",
+          "values": [
+           {
+            "term": "join(ישראל)",
+            "value": "ישראל"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "work": 10,
+   "kernel": "2"
+  }
+ },
+ "chosen": "b1",
+ "exegesis": {
+  "exegesis": "Jacob spends a night wrestling a mysterious being by a river. At dawn he will not let go until he is blessed, and he receives a new name: Israel, explained as \"you have striven with God.\" His old name, Jacob, comes from the word for \"heel\". He was born grasping his twin Esau's heel, and he later won Esau's birthright by a clever bargain over a bowl of stew. Rashi, the great medieval commentator, says the new name means Jacob's blessings would no longer seem won by stealth, but by rightful rank, openly. The letters bear this out. Rearranged, the five letters of Israel spell li rosh, \"to me, a head.\" The firstborn's place Jacob once bought quietly is now written into his very name. The same letters also spell shir El, \"a song of God.\" Nothing is added and nothing is taken away. The man who grabbed from behind is the same man, made of the same letters, now set in a new order. Spiritually this is a picture of change that does not erase the past but reorders it, so that struggle becomes standing, and standing becomes praise.",
+  "what_was_shown": "The five letters of the Hebrew name Israel (ישראל) can be rearranged exactly, with none added or left over, to spell both \"to me, a head\" (לי ראש) and \"a song of God\" (שיר אל)."
+ },
+ "usage": {
+  "stages": {
+   "focus": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 7752,
+    "output": 253,
+    "cache_read": 0,
+    "cache_write": 693
+   },
+   "propose": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 4870,
+    "output": 3844,
+    "cache_read": 0,
+    "cache_write": 5542
+   },
+   "judge": {
+    "calls": 2,
+    "model": "claude-opus-5-5",
+    "input": 11286,
+    "output": 4738,
+    "cache_read": 5143,
+    "cache_write": 5143
+   },
+   "refine": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 7942,
+    "output": 14244,
+    "cache_read": 5542,
+    "cache_write": 0
+   },
+   "exegesis": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 837,
+    "output": 446,
+    "cache_read": 0,
+    "cache_write": 781
+   }
+  },
+  "totals": {
+   "calls": 6,
+   "input": 32687,
+   "output": 23525,
+   "cache_read": 10685,
+   "cache_write": 12159
+  }
+ },
+ "text": {
+  "title": "Torah, Unicode/XML Leningrad Codex",
+  "edition": "UXLC 2.6, build 27.7",
+  "sha256": {
+   "Genesis": "52dce098712290059960dc43e0bc6aed54674b84ea2402e4d006b8e3409c1ef8",
+   "Exodus": "e52706c38b5a2dd3ccc026e50b9284001797be91cbc1710ca930d48480b4a19d",
+   "Leviticus": "9edda79b277980dae908cc06de66f148c441c28381963742e6b81cf5c5f8d1d5",
+   "Numbers": "14f38a04af53cca5f27c481ff8c4bdd38b1554eb11baa53789976a08e98352f8",
+   "Deuteronomy": "1df453f1825502be29cada2136e97023e2ab4884839fbc8dfb5b2dd9eafa6f4c"
+  }
+ },
+ "kernel": "2"
+}

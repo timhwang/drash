@@ -1,0 +1,6 @@
+-- Israel rearranged: 'a head to me' and 'song of God'
+-- Proposed by an AI model for Torah; proved by the prover of remez.
+-- The five letters of ישראל (Israel) can be rearranged to spell לי ראש (li rosh, 'to me, a head'). They can also be rearranged to spell שיר אל (shir El, 'a song of God').
+
+theorem israel_rearranged_a_head_to_me_and_song_of_god : permutation(ישראל, "לי ראש") and permutation(ישראל, "שיר אל")
+by split(witness([5, 1, 3, 4, 2], decide), witness([2, 1, 3, 4, 5], decide))

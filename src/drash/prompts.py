@@ -25,34 +25,63 @@ _SCORE = {"type": "integer", "enum": [1, 2, 3, 4, 5]}
 CANDIDATE = _object({
     "title": {**_STRING, "description": "A short name for the theorem."},
     "goal": {**_STRING, "description": "The claim in the formal language. It may contain ?holes."},
-    "statement": {**_STRING, "description": "The same claim in one plain English sentence."},
-    "motivation": {**_STRING, "description": "Two to four sentences: why this is worth investigating theologically."},
+    "statement": {**_STRING, "description": "The same claim in one or two plain English sentences, for a reader who "
+                                             "knows no Hebrew: give the meaning of each Hebrew word in passing."},
+    "motivation": {**_STRING, "description": "Three to five sentences, in plain language for a general reader: why "
+                                              "this is worth investigating theologically."},
     "passage": {**_STRING, "description": "The verse or verses it is about, as a reference."},
     "kind": {"type": "string", "enum": KINDS},
+    "standing": {"type": "string", "enum": ["known", "new"],
+                 "description": "known: it states or tests a teaching already in the tradition. "
+                                "new: you cannot place it in any source."},
+    "source": {**_STRING, "description": "For a known teaching, where it comes from, in a few plain words. "
+                                         "For a new one, leave this empty."},
 })
 CANDIDATES = _object({"candidates": {"type": "array", "items": CANDIDATE}})
 
-FOCUS = _object({"passages": {"type": "array", "items": _object({
-    "ref": {**_STRING, "description": "A reference inside the segment, at most about 40 verses."},
-    "reason": {**_STRING, "description": "One sentence: why this passage."}})}})
+FOCUS = _object({
+    "passages": {"type": "array", "items": _object({
+        "ref": {**_STRING, "description": "A reference inside the segment, at most about 40 verses."},
+        "reason": {**_STRING, "description": "One sentence: why this passage."}})},
+    "terms": {"type": "array", "items": {**_STRING, "description": "One Hebrew word, consonants only."},
+              "description": "Up to eight Hebrew words to look up across the whole segment. May be empty."},
+})
 
 JUDGEMENT = _object({
     "id": _STRING,
     "theological_interest": _SCORE, "groundedness": _SCORE, "specificity": _SCORE,
-    "formal_soundness": _SCORE, "robustness": _SCORE,
+    "formal_soundness": _SCORE, "robustness": _SCORE, "novelty": _SCORE,
     "critique": {**_STRING, "description": "Two or three sentences: the main strength and the main weakness."},
     "suggestion": {**_STRING, "description": "One concrete change that would make it better, or 'keep as is'."},
 })
 JUDGEMENTS = _object({"judgements": {"type": "array", "items": JUDGEMENT}})
 
 EXEGESIS = _object({
-    "exegesis": {**_STRING, "description": "The reflection itself, at most 150 words."},
-    "what_was_shown": {**_STRING, "description": "One sentence: exactly what the proof establishes, and no more."},
+    "exegesis": {**_STRING, "description": "The reflection itself, in plain language, at most 200 words."},
+    "what_was_shown": {**_STRING, "description": "One plain sentence: what the proof establishes."},
 })
 
-#: How much each of the judge's scores counts toward a candidate's overall score.
-WEIGHTS = {"theological_interest": 0.35, "formal_soundness": 0.20, "groundedness": 0.15,
-           "specificity": 0.15, "robustness": 0.15}
+PREFERENCES = ("either", "new", "known")
+
+#: How much each of the judge's scores counts toward a candidate's overall score, for each
+#: preference between new findings and known teachings.  Each row adds up to 1.
+WEIGHTS = {
+    "either": {"theological_interest": 0.30, "formal_soundness": 0.20, "novelty": 0.15, "robustness": 0.15,
+               "groundedness": 0.10, "specificity": 0.10},
+    "new": {"theological_interest": 0.25, "formal_soundness": 0.15, "novelty": 0.30, "robustness": 0.15,
+            "groundedness": 0.10, "specificity": 0.05},
+    "known": {"theological_interest": 0.35, "formal_soundness": 0.20, "novelty": 0.0, "robustness": 0.15,
+              "groundedness": 0.15, "specificity": 0.15},
+}
+
+_WANTED = {
+    "either": "Both kinds are welcome here: known teachings worth confirming, and new connections.",
+    "new": "New findings are wanted here. Most of the theorems should be new: connections you cannot place in any "
+           "source, not restatements of familiar teachings. Favour goals with holes, where the prover searches "
+           "the text, because a new fact has to be found there and cannot be recalled.",
+    "known": "The aim here is to test teachings already in the tradition. Propose theorems that state known "
+             "readings precisely, each with its source.",
+}
 
 # -- the claim language, as the model needs to know it -------------------------
 
@@ -126,6 +155,9 @@ tzeruf (rearranging letters), temurah (exchanging letters by a table), gematria 
 notarikon (reading letters by position). Your part is to propose theorems: precise claims about a passage that \
 would be theologically interesting to investigate.
 
+Sometimes the study starts from a question a reader has asked. Then every theorem you propose should bear on \
+that question: a precise claim about the text whose truth would help answer it or deepen it.
+
 Each theorem you propose will later be handed to a prover and a proof kernel. So a proposal has two halves that \
 must fit together: a formal goal the machine can check, and a reason a reader of the Torah would care whether it \
 holds. A proposal with a striking reason and an ill-formed goal is useless; so is a valid goal about nothing.
@@ -140,8 +172,24 @@ that ends in a small reduced number can be found between almost any two words, a
 it. An open question ("which word of this chapter shares the value of this name?") is a fine theorem to propose.
 - The set as a whole is varied: different verses, different families of operation, different kinds of question.
 
-Write the motivation as a thoughtful reader would, drawing on the plain sense of the passage and on the \
-tradition where it is relevant. Do not claim in the motivation that the theorem is true; that is for the kernel.
+Known and new. Some theorems state or test a teaching already in the tradition: a midrash, a commentator's \
+remark, a familiar gematria. Others are new: connections you cannot place in any source. Say which each is. For \
+a known teaching set standing to "known" and name its source. For a new one set standing to "new" and leave the \
+source empty. Be straight about it: do not present a familiar teaching as new, and do not invent a source for \
+a new idea. A new theorem is usually best written with a hole, because a new fact has to be found in the text \
+by the prover; you cannot recall it.
+
+Who reads the result: the statement and the motivation are printed in a report for a curious general \
+reader, someone who is not a Torah scholar and reads no Hebrew. Write both for that reader.
+- Say what each Hebrew word means the first time it appears ("אברהם, Abraham").
+- Explain any idea the reader may not have met, in a clause: what a midrash is (an early rabbinic \
+interpretation), what gematria is (reading a word as the sum of its letters' numbers), who a named sage or \
+what a named book is.
+- Say briefly what is happening in the passage, so the theorem has a setting.
+- Prefer ordinary words to technical ones. If you cite a traditional source, say in a few words what it says, \
+and do not lean on the citation alone.
+Draw on the plain sense of the passage and on the tradition where it is relevant. Do not claim in the \
+motivation that the theorem is true; that is for the kernel.
 
 {language_guide()}
 
@@ -151,6 +199,10 @@ tradition where it is relevant. Do not claim in the motivation that the theorem 
 JUDGE_SYSTEM = f"""You are the judge in a study of the Torah by the letter methods of R. Moshe Cordovero. Another \
 writer has proposed theorems about a passage. Each has a formal goal, which a proof kernel will later check, and \
 a motivation. Score each proposal so that the best one to investigate can be chosen and the others improved.
+
+Sometimes the proposals were made in answer to a reader's question, which you will be shown. Then judge \
+theological interest and groundedness in relation to it: a proposal that does not bear on the question scores \
+low on both, however interesting it is otherwise.
 
 Score each from 1 (poor) to 5 (excellent) on:
 - theological_interest: would establishing it tell a serious reader something about the passage, its themes, or \
@@ -165,6 +217,17 @@ and can a prover plausibly settle it? If the notes say the goal does not parse, 
 equal value with equal length is moderate; equal value alone is weak; reduced values and long chains of \
 operations are very weak. A hole that many words could fill is weak unless the set itself is the point.
 
+- novelty: is this a connection not already found in the tradition? 1 restates a well-known teaching; 3 tests \
+a known idea in a new way, or extends it; 5 is a connection you cannot place in any source you know. The \
+proposer labels each proposal known or new. Judge that for yourself: if a proposal labelled new is in fact a \
+familiar teaching, score it low and say so, and if a named source looks invented, say so. Novelty is not merit \
+on its own. An unnoticed connection may be unnoticed because it is a coincidence, and robustness is where you \
+record that.
+
+The statement and the motivation will be printed for a general reader who is not a Torah scholar and reads \
+no Hebrew. If either leaves a Hebrew word untranslated, uses a term without explaining it, or leans on a \
+citation without saying what the source says, count that against groundedness and say so in the suggestion.
+
 Be exacting. Most proposals should not score 5 on anything. In the critique say what is best and what is \
 weakest; in the suggestion give one concrete change. You are not asked whether the theorem is true: do not \
 compute values to settle it, and do not reward or punish a proposal for your guess about the outcome.
@@ -173,24 +236,42 @@ compute values to settle it, and do not reward or punish a proposal for your gue
 
 
 EXEGESIS_SYSTEM = """You write brief reflections on results in the study of the Torah by the letter methods of \
-R. Moshe Cordovero. You are given a passage, a theorem about it that a proof kernel has checked, the proof in \
-plain words, and what the result depends on.
+R. Moshe Cordovero, a sixteenth-century kabbalist. You are given a passage, a theorem about it that a proof \
+kernel has checked, and the proof in plain words. Sometimes you are also given the question the study set out \
+from; then the reflection should speak to that question.
 
-Write a short reflection, at most 150 words, on what this result might mean religiously and spiritually. Write \
-as a careful teacher would: grounded in the passage and the tradition, modest about what a letter operation can \
-show, and clear about the difference between what was computed and what is interpretation. Do not overstate. If \
-the result depends on a choice (a spelling, a convention, an edition of the text), or if many words share the \
-relation, let that temper what you say. Do not restate the proof; the reader has it.
+Write a short reflection, at most 200 words, on what this result means religiously and spiritually.
 
-Then, separately, say in one sentence exactly what the proof establishes and no more."""
+Your reader is curious and intelligent but is not a Torah scholar and reads no Hebrew. Write so that this \
+reader can follow every sentence:
+- Begin by saying, in a sentence or two, what is happening in the passage.
+- Give the meaning of each Hebrew word the first time you use it.
+- Explain in a clause any idea the reader may not know: a midrash, gematria, a covenant, who a sage was.
+- Use ordinary words and short sentences. Leave out anything that needs a footnote.
+
+Write as a good teacher would to a newcomer: warm and concrete. Present the reading and what it opens up. Do \
+not add caveats. Do not assess how strong the evidence is, do not discuss the limits of the method or what the \
+check left unexamined, and do not hedge the reflection with qualifications or warnings. The reader has the proof \
+beside the reflection and can weigh the argument for themselves. The one thing to hold to is accuracy: say what \
+the letters show as what the letters show, and what the tradition teaches as what the tradition teaches. Do \
+not restate the proof.
+
+Then, separately, say in one plain sentence what the proof establishes."""
 
 
 FOCUS_SYSTEM = """You are helping with a study of the Torah by the letter methods of R. Moshe Cordovero. The \
 segment to be studied is too long to read closely in one sitting. You are shown an outline, one line per \
-chapter. Choose up to three passages, each at most about 40 verses, that you judge most promising for finding \
+chapter, and sometimes a question a reader has asked.
+
+Choose up to three passages, each at most about 40 verses, to read closely. If there is a question, choose the \
+passages that bear on it most directly. If there is none, choose those most promising for finding \
 theologically interesting theorems about letters, names and numbers: places where a name is given or changed, a \
 key term is repeated, or the text itself draws attention to its wording. Prefer passages from different parts \
-of the segment."""
+of the segment.
+
+You may also list up to eight Hebrew words to be looked up across the whole segment: key terms and names whose \
+occurrences would help. For each, you will be told how often and where it occurs, and its value. Give single \
+words, consonants only."""
 
 # -- user messages --------------------------------------------------------------
 
@@ -203,43 +284,58 @@ def reading(passage) -> str:
             f"reference.\n\nStudy sheet (words with their ordinary values):\n\n{passage.sheet}")
 
 
-def propose(passage, count: int) -> str:
-    return f"{reading(passage)}\n\nPropose {count} theorems about it."
+def _asked(question: str | None) -> str:
+    return f"The question this study starts from: {question}\n\n" if question else ""
 
 
-def focus(passage) -> str:
-    return (f"The segment is {passage.reference}: {passage.verses:,} verses, {passage.letters:,} letters.\n\n"
-            f"Outline:\n\n{passage.outline}\n\nChoose the passages to read closely.")
+def _lookup(passage) -> str:
+    return f"\n\nWords looked up across {passage.reference}:\n\n{passage.lookup}" if passage.lookup else ""
+
+
+def propose(passage, count: int, question: str | None = None, prefer: str = "either") -> str:
+    aim = f"Propose {count} theorems that bear on the question." if question else f"Propose {count} theorems about it."
+    return f"{_asked(question)}{reading(passage)}{_lookup(passage)}\n\n{aim} {_WANTED[prefer]}"
+
+
+def focus(passage, question: str | None = None) -> str:
+    return (f"{_asked(question)}The segment is {passage.reference}: {passage.verses:,} verses, "
+            f"{passage.letters:,} letters.\n\nOutline:\n\n{passage.outline}\n\n"
+            "Choose the passages to read closely, and any words to look up.")
 
 
 def _proposal(candidate) -> str:
     lines = [f"[{candidate.id}] {candidate.title}", f"  goal: {candidate.goal}", f"  in plain words: {candidate.statement}",
-             f"  about: {candidate.passage}   kind: {candidate.kind}", f"  motivation: {candidate.motivation}"]
+             f"  about: {candidate.passage}   kind: {candidate.kind}",
+             "  said to be: " + (f"a known teaching ({candidate.source or 'no source given'})"
+                                 if candidate.standing == "known" else "new"),
+             f"  motivation: {candidate.motivation}"]
     if candidate.problems:
         lines.append("  NOTE FROM THE PARSER: " + "; ".join(candidate.problems))
     return "\n".join(lines)
 
 
-def judge(passage, candidates: list) -> str:
-    return (f"{reading(passage)}\n\nThe proposals:\n\n" + "\n\n".join(_proposal(c) for c in candidates)
+def judge(passage, candidates: list, question: str | None = None) -> str:
+    return (f"{_asked(question)}{reading(passage)}\n\nThe proposals:\n\n" + "\n\n".join(_proposal(c) for c in candidates)
             + "\n\nJudge every proposal, using its id.")
 
 
-def refine(passage, candidates: list, count: int) -> str:
+def refine(passage, candidates: list, count: int, question: str | None = None, prefer: str = "either") -> str:
     reviewed = []
     for c in candidates:
         scores = ", ".join(f"{name.replace('_', ' ')} {value}" for name, value in (c.scores or {}).items())
         reviewed.append(f"{_proposal(c)}\n  scores: {scores}   overall {c.overall:.2f}\n  critique: {c.critique}"
                         f"\n  suggestion: {c.suggestion}")
-    return (f"{reading(passage)}\n\nYour earlier proposals, with a judge's scores (1 to 5) and comments:\n\n"
+    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}\n\n"
+            f"Your earlier proposals, with a judge's scores (1 to 5) and comments:\n\n"
             + "\n\n".join(reviewed)
+            + f"\n\n{_WANTED[prefer]}"
             + f"\n\nNow give an improved set of {count} theorems. Keep a proposal that is already strong, word for "
               f"word. Repair one that has a fixable flaw, especially a goal the parser rejected. Replace one "
               f"that is weak at the root with something better. The aim is a set whose best member is as good "
               f"as it can be.")
 
 
-def exegesis(passage, candidate, theorem: dict) -> str:
+def exegesis(passage, candidate, theorem: dict, question: str | None = None) -> str:
     extra = []
     if theorem.get("filled"):
         extra.append("The prover filled in: " + ", ".join(f"{hole} = {value}" for hole, value in theorem["filled"].items()))
@@ -247,8 +343,13 @@ def exegesis(passage, candidate, theorem: dict) -> str:
         extra.append(f"In all, {theorem['solutions']}{'' if theorem.get('complete', True) else ' or more'} different "
                      "fillings make the claim true; this is one of them.")
     extra += theorem.get("notes", [])
-    return (f"The passage: {candidate.passage} (within {passage.reference}).\n\n"
+    return (f"{_asked(question)}The passage: {candidate.passage} (within {passage.reference}).\n\n"
             f"The theorem, as proposed: {candidate.title}. {candidate.statement}\n"
+            + ("It states a teaching already in the tradition" + (f": {candidate.source}" if candidate.source else "")
+               if candidate.standing == "known" else
+               "It is a new connection, not one taken from an earlier source, so do not attribute it to the "
+               "tradition; the report already says it is new, so there is no need to remark on that")
+            + ".\n"
             f"Why it was proposed: {candidate.motivation}\n\n"
             f"The theorem as proved (formal): {theorem['statement']}\n\n"
             f"The proof in plain words:\n{theorem['readable']}\n\n"
