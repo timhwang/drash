@@ -1,7 +1,7 @@
 # Drash
 
-An AI-driven exegesis generator for the Torah. Give it a passage. Claude
-proposes theorems about it that would be theologically interesting to
+An AI-driven exegesis generator for the Torah. Give it a passage, a question,
+or both. Claude proposes theorems that would be theologically interesting to
 investigate, a judge model scores them and the set is refined, and then the
 best one is handed to [remez](../remez) to be proved, checked, and explained in
 plain English. A very short exegesis of the result closes the report.
@@ -14,6 +14,7 @@ what they might mean.
 
 ```bash
 drash "Genesis 17:1-8"
+drash --question "Why is Jacob renamed Israel?"
 ```
 
 The idea behind the design is a division of labour:
@@ -31,7 +32,7 @@ kernel accepted a proof of it.
 
 ```mermaid
 flowchart TD
-    P["a passage of the Torah"] --> A["Claude proposes theorems"]
+    P["a passage, a question, or both"] --> A["Claude proposes theorems"]
     A --> S["each goal is checked for syntax"]
     S --> J["a judge scores every proposal"]
     J -- "scores and comments" --> R["Claude refines the set"]
@@ -45,15 +46,19 @@ flowchart TD
 ```
 
 1. **Read.** The passage is loaded with a study sheet: every word beside its
-   ordinary value, so the model does not do arithmetic in its head.
+   ordinary value, so the model does not do arithmetic in its head. A long
+   segment, or the whole Torah, is not read in full: the model chooses which
+   passages to read closely and which words to look up across the text.
 2. **Propose.** Claude proposes theorems. Each has a formal goal in the claim
-   language of remez and a motivation in prose. A goal may
-   contain holes (`?x`) for the prover to fill, so "which word of this chapter
-   shares the value of this name?" is a valid theorem to propose.
+   language of remez, a motivation in prose, and a label saying whether it is
+   a known teaching or a new finding. A goal may contain holes (`?x`) for the
+   prover to fill, so "which word of this chapter shares the value of this
+   name?" is a valid theorem to propose.
 3. **Judge.** A judge scores each proposal from 1 to 5 on theological interest,
    groundedness in the passage, specificity, formal soundness, robustness
-   (whether it would be more than a coincidence), and novelty. The judge is told which goals
-   failed to parse. It is not told, and is told not to guess, which are true.
+   (whether it would be more than a coincidence), and novelty. The judge is
+   told which goals failed to parse. It is not told, and is told not to guess,
+   which are true.
 4. **Refine.** The scores and comments go back to the proposer, which keeps,
    repairs or replaces each proposal. This repeats for `--rounds` rounds.
 5. **Prove.** The proposals are tried in rank order. The prover fills any holes
@@ -122,7 +127,7 @@ novelty. The report carries the result:
 | `--prefer known` | Known readings, stated precisely, each with its source | 0% |
 
 The same passage shows the difference. On Genesis 17:1-8 with no preference,
-the winner was the midrash that reads בהבראם ("when they were created") as "for
+an earlier run's winner was the midrash that reads בהבראם ("when they were created") as "for
 Abraham". With `--prefer new`
 ([report](examples/genesis-17-new-findings/report.md)) the top proposal was an
 open search for an anagram of בריתי ("my covenant"); the prover found none, so
@@ -241,6 +246,9 @@ and no prover involved:
 remez check runs/20261210135739-torah-q-why-is-jacob-renamed-israel/theorem.kab --readable
 ```
 
+It is also an ordinary remez theorem file, so it can go into a library of
+theorems, where later theorems can import it and cite it by name.
+
 ### Long segments, and searching the text
 
 A passage of up to about 6,000 letters (four chapters or so) is read whole. A
@@ -262,6 +270,7 @@ and the words it looked up are in `run.json`.
 from drash import Claude, Settings, generate, report
 
 run = generate("Genesis 17:1-8", Claude(), Settings(candidates=6, rounds=1))
+run = generate("Genesis 17:1-8", Claude(), Settings(prefer="new"))
 run = generate("Torah", Claude(), question="Why is Jacob renamed Israel?")
 run.theorem["statement"], run.theorem["proof"]     # what was proved, or run.theorem is None
 print(report.markdown(run))
@@ -277,8 +286,7 @@ print(report.markdown(run))
   presents a reading, and the critique is left to the reader. The judge's
   criticisms of each proposal, including the one chosen, are in `run.json`.
 - **Proved does not mean significant.** A theorem can be true and trivial. The
-  judge scores robustness, and `run.json` keeps its criticism of every proposal
-  including the one chosen, but the judge is a model too.
+  judge scores robustness, but the judge is a model too.
 - **The judge and the proposer are the same model by default.** A different
   `--judge-model` gives a more independent opinion.
 - **Refinement does not always raise the score.** Only the last round's
@@ -296,7 +304,7 @@ print(report.markdown(run))
 |---|---|
 | [pipeline.py](src/drash/pipeline.py) | The stages in order, and the two mechanical steps: the syntax check and the call to the prover |
 | [prompts.py](src/drash/prompts.py) | What the model is told at each stage, the judge's criteria and weights, and the reply formats |
-| [passage.py](src/drash/passage.py) | Loading the text, the study sheet, and the outline for long segments |
+| [passage.py](src/drash/passage.py) | Loading the text, the study sheet, the outline for long segments, and looking words up across the text |
 | [llm.py](src/drash/llm.py) | The one way the model is called, and token accounting |
 | [report.py](src/drash/report.py) | The report, the full record, and the theorem file |
 | [cli.py](src/drash/cli.py) | The command line |
