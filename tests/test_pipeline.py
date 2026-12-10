@@ -77,7 +77,7 @@ def test_the_best_theorem_is_proved_explained_and_reported():
                      "- Tokens:"]:
         assert expected in text, expected
     # the report is for a reader: how the theorem was chosen stays in run.json
-    for absent in ["an exegesis by proof", "The segment is", "How the theorem was chosen", "Written by an AI model", "A broken goal", "critique of", "| Score |",
+    for absent in ["an exegesis by proof", "The segment is", "played no part", "How the theorem was chosen", "Written by an AI model", "A broken goal", "critique of", "| Score |",
                    "and no more", "The more ways there are"]:
         assert absent not in text, absent
 

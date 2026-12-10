@@ -13,7 +13,7 @@ theorem : permutation(תמים, מתים) and occurs(מתים, torah("Exodus 12:
 by split(witness([2, 1, 3, 4], decide), witness(12, decide))
 ```
 
-Checked by the proof kernel of remez (kernel 2). The model's opinion played no part in this verdict.
+Checked by the proof kernel of remez (kernel 2).
 
 ## The proof in plain words
 

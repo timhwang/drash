@@ -11,7 +11,7 @@ theorem : permutation(ישראל, "לי ראש") and permutation(ישראל, "ש
 by split(witness([5, 1, 3, 4, 2], decide), witness([2, 1, 3, 4, 5], decide))
 ```
 
-Checked by the proof kernel of remez (kernel 2). The model's opinion played no part in this verdict.
+Checked by the proof kernel of remez (kernel 2).
 
 ## The proof in plain words
 

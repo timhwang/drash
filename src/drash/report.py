@@ -40,8 +40,7 @@ def markdown(run: Run) -> str:
                                         "New: the model knows of no earlier source for it."), "",
                   "## Formal statement and proof", "",
                   "```", f"theorem : {theorem['statement']}", f"by {theorem['proof']}", "```", "",
-                  f"Checked by the proof kernel of remez (kernel {run.kernel}). "
-                  "The model's opinion played no part in this verdict.", ""]
+                  f"Checked by the proof kernel of remez (kernel {run.kernel}).", ""]
         if theorem["filled"]:
             lines += ["The goal was proposed with blanks, which the prover filled: "
                       + ", ".join(f"`{hole}` = {value}" for hole, value in theorem["filled"].items()) + ".", ""]
