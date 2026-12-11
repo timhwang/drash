@@ -1,0 +1,7 @@
+-- Title: The test and the bush
+-- Passage: Genesis 22:1-14
+-- Proposed by an AI model; proved by the prover of remez.
+-- The letters of נסה ('tested', in 'God tested Abraham') rearrange into סנה ('bush'). That word appears in Moses' blessing, which speaks of God as 'the One who dwelt in the bush'.
+
+theorem the_test_and_the_bush : permutation(נסה, סנה) and occurs(סנה, torah("Deuteronomy 33:16"))
+by split(witness([2, 1, 3], decide), witness(6, decide))

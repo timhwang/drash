@@ -1,0 +1,7 @@
+-- Title: The God who commands and the angel who stops share one number
+-- Passage: Genesis 22:1-14
+-- Proposed by an AI model; proved by the prover of remez.
+-- The claim joins four facts. מלאך ('angel', verse 11) has the same gematria, 91, as האלהים ('God', verses 3 and 9). That number equals יהוה (26) plus אדני ('Lord', 65). These are the only words in the passage worth 91. God's name יהוה does not appear at all until the angel's call in verse 11.
+
+theorem the_god_who_commands_and_the_angel_who_stops_share_one_number : hechrachi(word(torah("Genesis 22:11"), 3)) = hechrachi(word(torah("Genesis 22:9"), 7)) and hechrachi(word(torah("Genesis 22:11"), 3)) = hechrachi(יהוה) + hechrachi(אדני) and (forall w in words(torah("Genesis 22:1-14")), hechrachi(w) != 91 or w = האלהים or w = מלאך) and (forall v in 1..10, not occurs(יהוה, verse(torah("Genesis 22:1-14"), v))) and occurs(יהוה, verse(torah("Genesis 22:1-14"), 11))
+by split(decide, decide, decide, decide, witness(4, decide))

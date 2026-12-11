@@ -60,10 +60,9 @@ flowchart TD
    a known teaching or a new finding. A goal may contain holes (`?x`) for the
    prover to fill, so "which word of this chapter shares the value of this
    name?" is a valid theorem to propose.
-4. **Judge.** A judge scores each proposal from 1 to 5 on interest, substance
-   (whether it is more than a coincidence and more than one word set against
-   another), and novelty, and says whether the formal goal matches the plain
-   statement. The judge is
+4. **Judge.** A judge gives each proposal one score from 1 to 10, under the
+   emphasis the run's style sets, and says whether the formal goal matches the
+   plain statement. The judge is
    told which goals failed to parse. It is not told, and is told not to guess,
    which are true.
 5. **Refine.** The scores and comments go back to the proposer, which keeps,
@@ -115,31 +114,70 @@ by split(witness([5, 1, 3, 4, 2], decide), witness([2, 1, 3, 4, 5], decide))
 > does not erase the past but reorders it, so that struggle becomes standing,
 > and standing becomes praise.
 
-## Known teachings and new findings
+## Styles: what a study puts first
 
-A theorem can state something the tradition already teaches, or something new.
-Both are worth having, and they are different jobs: one confirms a reading, the
-other looks for one. The proposer says which each proposal is, and names the
-source of a known teaching. The judge checks that label for itself and scores
-novelty. The report carries the result:
+Every run looks for the same two things in a theorem: that a reader of the
+passage would care about it, and that it is more than a coincidence. `--style`
+says where the emphasis falls. It is two independent choices:
+
+| Choice | Word | The proposer is asked for | The judge puts first |
+|---|---|---|---|
+| Depth | `simple` | One clear relation between two words: a rearrangement, a substitution, an equal value | One clean relation, judged by its strength |
+| | `deep` | Theorems that join several facts, say how rare a link is, or speak of a whole passage | The theorems that reach furthest |
+| Tradition | `new` | Mostly new connections, written as open goals for the prover to search | Connections it cannot place in any source |
+| | `known` | Known readings, stated precisely, each with its source | A known teaching stated precisely, with a real source |
+
+Give one word, or one from each choice joined by a comma:
+
+```bash
+drash "Genesis 22:1-14" --style simple        # depth chosen, tradition left open
+drash "Genesis 22:1-14" --style new           # tradition chosen, depth left open
+drash "Genesis 22:1-14" --style simple,new    # both: a single clean relation nobody has pointed out
+drash "Genesis 22:1-14" --style deep,known    # both: a known teaching, tested from several sides
+```
+
+- **The two words of a choice are opposites.** `simple,deep` and `new,known`
+  are refused.
+- **A choice left open has no emphasis.** With no `--style` at all (or
+  `--style default`), neither has: known and new are both welcome, and
+  strength and reach are weighed together.
+- **The order does not matter.** `new,simple` is the same as `simple,new`, and
+  so is `--style new --style simple`.
+- **These are emphases, not filters.** Under any of them a proposal of another
+  kind can still win if it is clearly the best.
+
+The binding of Isaac (Genesis 22:1-14), run once with no style, once with
+each single word and once with each combination
+([the nine reports](examples/genesis-22-by-style/)):
+
+| Style | What was proved | Proposals |
+|---|---|---|
+| `default` | **The ram, hidden until it is seen.** The first letters of Abraham's answer אלהים יראה לו ("God will see to it") spell איל, "ram"; the word itself appears nowhere until verse 13, where the ram is seen | 4 to 7 clauses each |
+| `new` | **"Abraham, Abraham" weighs the same as the knife.** The angel's double call has the value of המאכלת ("the knife"), and no other word or pair of neighbouring words there does | 5 of 6 labelled new |
+| `known` | **The Place is the Name squared.** The squares of the letters of the four-letter Name add up to the value of מקום ("place"), the word for what Abraham sees from afar | 6 of 6 labelled known, each with a source |
+| `deep` | **The ram hidden in Abraham's answer, unnamed until it appears.** The same finding as the default, stated with the position of each word | 5 to 8 clauses each |
+| `simple` | **Moriah is made of "the mountains".** The letters of המריה ("Moriah") rearrange into ההרים ("the mountains"), and both words are in verse 2 | 2 or 3 clauses each |
+| `simple,new` | **The test and the bush.** The letters of נסה ("tested", as in "God tested Abraham") rearrange into סנה ("bush"), the burning bush of Moses' last blessing | 2 or 3 clauses each; 5 of 6 labelled new |
+| `simple,known` | **The knife holds the word "eat".** The middle letters of המאכלת ("the knife") spell אכל ("eat"), the reading Rashi brings from the midrash | 1 clause each; 6 of 6 labelled known, each with a source |
+| `deep,new` | **The God who commands and the angel who stops share one number.** מלאך ("angel") and האלהים ("God") both come to 91, the sum of two names of God; no other word in the passage does; and the four-letter Name is absent until the angel calls | 4 to 6 clauses each; 5 of 6 labelled new |
+| `deep,known` | **"The two of them went together", only twice.** The same three words close verses 6 and 8, on either side of Isaac's question, and "together" appears nowhere else in the scene, as Rashi observes | 6 to 11 clauses each; 6 of 6 labelled known, each with a source |
+
+In the combined runs each choice did its own work: the depth word set how
+much a theorem says, and the tradition word set where it comes from.
+
+The depth choice also changes where the exploration looks. With `simple` it is
+pointed at one-step links between the passage's key words and other words of
+the Torah, which is how a substitution that lands on a real word gets found.
+With `deep` it is pointed at several facts about the same words and at the
+shape of the passage. The tradition choice does not change the exploration.
+`--style simple --no-explore` is the cheapest way to run drash.
+
+**Known and new.** Whatever the style, the proposer says of each theorem
+whether it states something the tradition already teaches or something new,
+and names the source of a known teaching. The judge checks that label for
+itself. The report carries the result:
 
 > *Known or new.* New: the model knows of no earlier source for it.
-
-`--novelty` chooses which a run looks for:
-
-| | What the proposer is asked for | Weight of novelty |
-|---|---|---|
-| `--novelty either` (default) | Both kinds | 20% |
-| `--novelty new` | Mostly new connections, written as open goals for the prover to search | 35% |
-| `--novelty known` | Known readings, stated precisely, each with its source | 0% |
-
-The same passage shows the difference. On Genesis 17:1-8 with the default,
-an earlier run's winner was the midrash that reads בהבראם ("when they were created") as "for
-Abraham". With `--novelty new`
-([report](examples/genesis-17-new-findings/report.md)) the top proposal was an
-open search for an anagram of בריתי ("my covenant"); the prover found none, so
-that was set aside, and the next was proved: תמים ("whole", God's charge to
-Abram) rearranges to מתים ("dead", the Egyptians' cry in Exodus 12:33).
 
 "New" means the model knows of no source. It can miss one, so treat the label
 as a lead to check. New findings also fail more often, since a new fact has to
@@ -147,80 +185,36 @@ be found in the text and cannot be recalled; that is why they are best
 proposed as open goals, and why a run may fall through to its second or third
 candidate.
 
-## Deep theorems and simple ones
-
-A theorem can take on a lot or a little. `--style` chooses, and it is separate
-from `--novelty`, so a run can ask for any combination.
-
-| | What the proposer is asked for |
-|---|---|
-| `--style deep` (default) | Theorems that reach beyond one word against another: several facts that point the same way, a claim about a whole passage, a link that says how rare it is. At most two of a set may be plain rearrangements |
-| `--style simple` | One clear relation between two words, stated in a line: a rearrangement, a substitution, an equal value |
-
-The two styles on real passages:
-
-> **Deep** (Genesis 17:1-8). Of the 99 words of the passage, the 50th, the
-> exact middle word, is אברם (Abram), in the phrase 'your name shall no longer
-> be called Abram'. Three words later comes the new name אברהם (Abraham).
-
-> **Simple** (Genesis 28:10-22). The letters of שער ('gate', from 'this is the
-> gate of heaven') rearrange into עשר ('a tenth', from Jacob's vow).
-
-`--style simple` changes what is asked for at three points:
-
-- **The proposer** is asked for single relations, and the limit on plain
-  rearrangements is lifted.
-- **The judge** is told to score substance on the strength of the relation
-  alone (rearrangement strongest, then equal value with equal length, then
-  equal value alone), without marking a theorem down for being a single
-  relation. The weights of the scores do not change.
-- **The exploration** is pointed at one-step links between the passage's key
-  words and other words of the Torah, which is how a substitution that lands
-  on a real word gets found.
-
-`--style simple --no-explore` is the cheapest form, and is closest to how drash
-worked before exploration existed.
-
 ## How proposals are scored
 
-The judge gives each proposal three scores, each a whole number from 1 (poor)
-to 5 (excellent), and answers one yes-or-no question. The overall score is the
-weighted average of the three, so it also runs from 1 to 5. The weights depend
-on `--novelty`:
+The judge gives each proposal **one score from 1 to 10**: how much it deserves
+to be the theorem this study proves and writes up. It also answers one
+yes-or-no question. The score sets the order in which theorems are tried.
 
-| Score | In one line | either | new | known |
-|---|---|---|---|---|
-| Interest | Would a serious reader of this passage care? | 40% | 30% | 50% |
-| Substance | Is it more than a coincidence, and more than one word against another? | 40% | 35% | 50% |
-| Novelty | Is it already in the tradition? | 20% | 35% | 0% |
+### What the judge looks for
 
-A proposal scoring 4, 3, 2 with the default settings gets 0.40×4 + 0.40×3 +
-0.20×2 = 3.20. `--style` does not change the weights.
+The same two things, whatever the style.
 
-### Interest
-
-Would establishing this tell a serious reader something about the passage, its
-themes, or its place in the tradition? And does the theorem grow out of the
+**Interest.** Would establishing this tell a serious reader something about
+the passage, its themes, or its place in the tradition? Does it grow out of the
 passage's own words and concerns?
 
-- **Scores high:** a claim tied to what matters in the passage, such as a name
+- **Strong:** a claim tied to what matters in the passage, such as a name
   being changed, a word that is repeated, or a phrase the commentators have
   puzzled over, with a motivation that explains why it matters.
-- **Scores low:** a numerical curiosity with no bearing on what the passage is
+- **Weak:** a numerical curiosity with no bearing on what the passage is
   about, or a claim that could be attached to any passage.
 - **Also counts against it:** a motivation that is inaccurate about the text or
   the tradition; a Hebrew word left untranslated, a term left unexplained, or a
   source cited without saying what it says, since the report is written for a
   general reader.
-- **With a question,** interest is judged in relation to it. A proposal that
-  does not bear on the question scores low however interesting it is otherwise.
+- **With a question,** a proposal that does not bear on it scores low however
+  interesting it is otherwise.
 
-### Substance
+**Substance.** Is it more than a coincidence, and more than one word set
+against another by a single move? This has two sides.
 
-Is it more than a coincidence, and more than one word set against another by a
-single move? The judge weighs two things together.
-
-**How strong the relation is**, following the Ramak's ranking:
+How strong the relation is, following the Ramak's ranking:
 
 | Strength | Relation |
 |---|---|
@@ -229,43 +223,80 @@ single move? The judge weighs two things together.
 | Weak | Equal value alone |
 | Very weak | Reduced values; long chains of operations; a blank that many words could fill |
 
-**How far the claim reaches:**
+How far the claim reaches:
 
-- **1:** a plain rearrangement of one word into another, or one equal value
-  between two words, with nothing more. Also a claim that would hold of any
-  text.
-- **3:** two independent observations joined, or a substitution or fuller
+- **Least:** a plain rearrangement of one word into another, or one equal value
+  between two words, with nothing more.
+- **Further:** two independent observations joined, or a substitution or fuller
   reckoning used with a reason for choosing it.
-- **5:** several independent facts that point the same way; a link that says
-  how rare it is (nothing else in the passage does this); or a claim about a
-  whole passage: every, none, the only, exactly this many.
+- **Furthest:** several independent facts that point the same way; a link that
+  says how rare it is (nothing else in the passage does this); or a claim about
+  a whole passage: every, none, the only, exactly this many.
 
 Reach is not length. A long chain of operations with no reason behind each
 step is weak, however many steps it has.
 
-This is the score that keeps a run from settling on the easiest kind of
-theorem. With `--style simple` the judge is told to score it on strength alone
-and not to mark a theorem down for being a single relation.
+### The emphasis
 
-### Novelty
+The judge's instructions on interest and substance never change. What changes
+with `--style` is the emphasis: two lines in its brief, one for each choice.
+Each line is one of three.
 
-Is this a connection not already found in the tradition?
+| On depth | What the judge is told |
+|---|---|
+| left open | No particular emphasis. Weigh the strength of the relation and the reach of the claim together |
+| `simple` | Put first one clean relation, judged by its strength. Do not mark it down for being single; mark down piled-up facts and chains of operations |
+| `deep` | Put first the theorems that reach furthest. A single relation between two words scores low, however clean |
 
-- **1:** it restates a well-known teaching. A proposal that is already in the
-  shared library also scores 1.
-- **3:** it tests a known idea in a new way, or extends it.
-- **5:** the judge cannot place it in any source it knows.
+| On the tradition | What the judge is told |
+|---|---|
+| left open | No particular emphasis. Known and new are both welcome; being new is a modest point in favour |
+| `new` | Put first what it cannot place in any source. A familiar teaching scores low however well made. An unnoticed coincidence is still a coincidence |
+| `known` | Put first a known teaching stated precisely, with a real source. Being new earns nothing, and an invented source is marked down |
 
-The proposer labels each proposal known or new, and names a source for a known
-one. The judge checks that label for itself: a proposal labelled new that is in
-fact a familiar teaching is scored low, and a source that looks invented is
-called out.
+When both are chosen the judge is also told that they apply together: the
+proposals to put first are those that meet both, and one that meets only one
+sits in the middle. Interest is never part of the emphasis. It counts the same
+in every run.
 
-Novelty is not merit on its own. A connection nobody has noticed may be
-unnoticed because it is a coincidence, and the judge records that under
-substance, not by marking novelty down. The score is also only as good as the
-model's knowledge: it means "the model cannot place this", not "nobody has
-said it".
+**Does it work?** To check that the emphasis changes the judge's behaviour and
+not just its wording, the same seven proposals for Genesis 17:1-8 were judged
+twice with no style and twice under each single word. Each cell shows the two
+scores:
+
+| Proposal | Kind | default | new | known | deep | simple |
+|---|---|---|---|---|---|---|
+| The old name stands at the exact centre of the speech | several facts, new | **8 / 8** | **8 / 8** | 2 / 3 | 7 / 7 | 6 / 5 |
+| Ninety-nine words, and a verse worth 1+2+…+100 | several facts, new | 5 / 7 | 7 / 7 | 3 / 4 | **8 / 8** | 2 / 3 |
+| Every verse begins with "and", except God's "I" | whole passage, new | 4 / 6 | 5 / 6 | 1 / 3 | 5 / 5 | 4 / 3 |
+| The heh of "multitude", and Sarai's yod | value, known | 7 / 5 | 3 / 3 | **9 / 9** | 6 / 6 | 3 / 4 |
+| Abraham hidden in "when they were created" | rearrangement, known | 6 / 4 | 4 / 2 | 8 / 8 | 4 / 5 | **8 / 8** |
+| What matches "whole" in weight and length? | open search, new | 4 / 3 | 4 / 5 | 4 / 3 | 2 / 3 | 5 / 5 |
+| "Whole" and "dead" share their letters | rearrangement, new | 3 / 3 | 3 / 4 | 2 / 2 | 3 / 2 | 7 / 6 |
+
+Each style's first choice was the same on both runs, and three of the four
+words chose differently from the default. Two runs of the same style differed
+by 0.8 of a point on average; different styles differed by 2.3.
+
+The same seven proposals, judged twice under each combination:
+
+| Proposal | Kind | simple,new | simple,known | deep,new | deep,known |
+|---|---|---|---|---|---|
+| The old name stands at the exact centre of the speech | several facts, new | **7 / 8** | 4 / 3 | **8 / 8** | 5 / 5 |
+| Ninety-nine words, and a verse worth 1+2+…+100 | several facts, new | 4 / 4 | 3 / 3 | 7 / 7 | 6 / 6 |
+| Every verse begins with "and", except God's "I" | whole passage, new | 5 / 6 | 4 / 3 | 6 / 6 | 4 / 4 |
+| The heh of "multitude", and Sarai's yod | value, known | 3 / 2 | 7 / 6 | 5 / 5 | **9 / 8** |
+| Abraham hidden in "when they were created" | rearrangement, known | 4 / 3 | **9 / 9** | 2 / 2 | 7 / 7 |
+| What matches "whole" in weight and length? | open search, new | 4 / 5 | 4 / 4 | 4 / 4 | 3 / 4 |
+| "Whole" and "dead" share their letters | rearrangement, new | 6 / 7 | 5 / 5 | 3 / 3 | 2 / 2 |
+
+Each combination's first choice was the same on both runs. Two runs of the
+same combination differed by 0.4 of a point on average; different combinations
+differed by 2.4. A proposal that meets both parts scores highest (the known
+rearrangement under `simple,known`), one that meets neither scores lowest (the
+same proposal under `deep,new`), and one that meets one part sits between. The
+emphasis does not override interest: under `simple,new` the judge still put
+the centre-of-the-speech finding first, a point above the new rearrangement.
 
 ### Does the goal match the statement?
 
@@ -275,9 +306,9 @@ a form the prover can settle?
 
 - **No, if** the goal claims something different from the statement, leaves out
   part of what the statement asserts, or does not parse.
-- **It is not averaged into the score.** A proposal that fails is ranked below
-  every proposal that passes, and in a refinement round the proposer is told
-  to repair it.
+- **It is not part of the score.** A proposal that fails is ranked below every
+  proposal that passes, and in a refinement round the proposer is told to
+  repair it.
 - **It is not a judgement of truth.** It asks only whether the two halves of
   the proposal say the same thing.
 
@@ -286,24 +317,28 @@ the two differ, a reader would be told one thing was proved when another was.
 
 ### What to know about the score
 
-- **It is a model's opinion.** The numbers come from one request to the judge
-  model, which sees all the proposals together. Run it again and they will
-  differ somewhat.
+- **It is a model's opinion.** The number comes from one request to the judge
+  model, which sees all the proposals together. Run it again and it will differ
+  by a point or so.
 - **It says nothing about truth.** The judge is told not to work out whether a
   theorem holds. A high score means "worth trying", and the kernel then decides.
+- **An incomplete reply is asked for again.** Now and then the judge returns
+  scores for only some of the proposals. The whole set is then judged once
+  more, since the scores are relative to each other.
 - **Some things outrank it.** A goal that does not parse is never attempted. One
   already in the library is never attempted either. One that does not match
   its statement is tried only after those that do.
-- **It is kept short on purpose.** An earlier version had seven scores. Across
-  eleven runs they moved together, and three scores chose the same winner
-  every time. The judge's written critique and suggestion, which the
-  refinement round runs on, say what the numbers leave out.
+- **It is one number on purpose.** Earlier versions gave seven scores, then
+  three, combined by weights. The scores moved together, the weights were
+  guesses, and what changed the outcome was the judge's brief. A single score
+  under a stated emphasis says the same thing without the false precision.
 
 The score is used for two things: it is sent back to the proposer, with the
 judge's comments, for the refinement round; and it sets the order in which
-theorems are tried. The weights are `WEIGHTS` in
-[prompts.py](src/drash/prompts.py), and the criteria are in the judge's prompt
-in the same file. Every proposal's scores and comments are kept in `run.json`.
+theorems are tried. The emphases are `_JUDGE_DEPTH` and `_JUDGE_TRADITION` in
+[prompts.py](src/drash/prompts.py), and the rest of the judge's brief is
+`JUDGE_SYSTEM` in the same file. Every proposal's score and comments are kept
+in `run.json`.
 
 ## Setup
 
@@ -331,9 +366,10 @@ drash "Genesis 1:1-5"                                          # a passage
 drash --question "Why is Jacob renamed Israel?"                # a question, across the whole Torah
 drash "Genesis 32" --question "Why is Jacob renamed Israel?"   # a question, within one passage
 drash Torah                                                    # everything, with no question
-drash "Genesis 17" --novelty new                               # look for connections not in the tradition
+drash "Genesis 17" --style new                                 # look for connections not in the tradition
 drash "Genesis 17" --style simple                              # one relation between two words, stated in a line
-drash "Genesis 17" --style simple --novelty new                # both at once
+drash "Genesis 17" --style deep                                # several facts together, or the whole passage
+drash "Genesis 17" --style simple,new                          # one of each choice, combined
 ```
 
 With a question, every stage works toward it: the model chooses what to read
@@ -343,8 +379,7 @@ down proposals that do not, and the reflection speaks to it.
 | Option | Default | Meaning |
 |---|---|---|
 | `-q`, `--question TEXT` | none | An open question to start from. With no passage given, the whole Torah is the field |
-| `--novelty KIND` | `either` | Look for `new` findings, `known` teachings, or `either` |
-| `--style KIND` | `deep` | `deep` theorems that reach beyond one word against another, or `simple` ones that state one relation |
+| `--style KIND` | `default` | What the study puts first: `simple` or `deep`, `new` or `known`, or one of each joined by a comma (`simple,new`). See above |
 | `--explore N` | 12 | Tool calls the model may make to explore the passage before proposing. See below |
 | `--no-explore` | | Propose from the text alone, with no tools |
 | `--library NAME` | `masorah` | The shared library to consult so that the run does not repeat it. See below |
@@ -500,7 +535,7 @@ without vowels, and the four-letter Name is written ה׳. The set is `SEGULOT` i
 ```
 runs/20261210135739-torah-q-why-is-jacob-renamed-israel/
     report.md      the report, opening straight on the theorem: then its formal proof, the proof in plain words, the exegesis
-    run.json       everything: every round's proposals, scores and comments, the certificate, token use
+    run.json       everything: every round's proposals with the judge's score and comments, the certificate, token use
     theorem.kab    the proved theorem as a file
 ```
 
@@ -544,8 +579,9 @@ looked up are in `run.json`.
 from drash import Claude, Settings, generate, report, shelf
 
 run = generate("Genesis 17:1-8", Claude(), Settings(candidates=6, rounds=1))
-run = generate("Genesis 17:1-8", Claude(), Settings(novelty="new", explore=12))  # explore with the tools first
+run = generate("Genesis 17:1-8", Claude(), Settings(style="new", explore=12))    # explore with the tools first
 run = generate("Genesis 28:10-22", Claude(), Settings(style="simple"))             # one relation between two words
+run = generate("Genesis 28:10-22", Claude(), Settings(style="simple,new"))         # one of each choice, combined
 run = generate("Torah", Claude(), question="Why is Jacob renamed Israel?")
 run = generate("Genesis 32", Claude(), library=shelf.load("masorah"))   # do not repeat the shared library
 run.theorem["statement"], run.theorem["proof"]     # what was proved, or run.theorem is None
@@ -562,7 +598,7 @@ print(report.markdown(run))
   presents a reading, and the critique is left to the reader. The judge's
   criticisms of each proposal, including the one chosen, are in `run.json`.
 - **Proved does not mean significant.** A theorem can be true and trivial. The
-  judge scores substance, but the judge is a model too.
+  judge weighs substance, but the judge is a model too.
 - **The judge and the proposer are the same model by default.** A different
   `--judge-model` gives a more independent opinion.
 - **Refinement does not always raise the score.** Only the last round's
@@ -579,7 +615,7 @@ print(report.markdown(run))
 | File | What it holds |
 |---|---|
 | [pipeline.py](src/drash/pipeline.py) | The stages in order, and the two mechanical steps: the syntax check and the call to the prover |
-| [prompts.py](src/drash/prompts.py) | What the model is told at each stage, the judge's criteria and weights, and the reply formats |
+| [prompts.py](src/drash/prompts.py) | What the model is told at each stage, the judge's brief and the two-part emphasis a style sets, and the reply formats |
 | [passage.py](src/drash/passage.py) | Loading the text, the study sheet, the outline for long segments, and looking words up across the text |
 | [llm.py](src/drash/llm.py) | The two ways the model is called (one request with a fixed reply shape; a conversation with tools), and token accounting |
 | [report.py](src/drash/report.py) | The report, the full record, and the theorem file |
@@ -604,6 +640,7 @@ they need no network and cost nothing:
 .venv/bin/python -m pytest
 ```
 
-To change what counts as a good proposal, edit the judge's criteria and the
-`WEIGHTS` in `prompts.py`. To change what the model knows how to write, nothing
-needs editing here: the language guide follows remez.
+To change what counts as a good proposal, edit the judge's brief
+(`JUDGE_SYSTEM`) or the emphasis lines (`_JUDGE_DEPTH`, `_JUDGE_TRADITION`) in `prompts.py`. To
+change what the model knows how to write, nothing needs editing here: the
+language guide follows remez.

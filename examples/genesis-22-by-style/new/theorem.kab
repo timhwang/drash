@@ -1,0 +1,7 @@
+-- Title: 'Abraham, Abraham' weighs the same as the knife, and no other pair of words does
+-- Passage: Genesis 22:1-14
+-- Proposed by an AI model; proved by the prover of remez.
+-- The angel's double call אברהם אברהם ('Abraham, Abraham') has the same value as המאכלת (ha-ma'akhelet, 'the knife'). No other single word of the passage shares the knife's value. Of all twenty pairs of neighbouring words in verses 10 and 11, only the doubled name adds up to it.
+
+theorem abraham_abraham_weighs_the_same_as_the_knife_and_no_other_pair_of_words_does : hechrachi("אברהם אברהם") = hechrachi(המאכלת) and occurs(המאכלת, torah("Genesis 22:10")) and (forall w in words(torah("Genesis 22:1-14")), hechrachi(w) != hechrachi(המאכלת) or w = המאכלת) and (forall i in 1..20, hechrachi(word(torah("Genesis 22:10-11"), i)) + hechrachi(word(torah("Genesis 22:10-11"), i + 1)) != hechrachi(המאכלת) or i = 18)
+by split(decide, witness(7, decide), decide, decide)

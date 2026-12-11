@@ -1,0 +1,7 @@
+-- Title: Moriah is made of 'the mountains'
+-- Passage: Genesis 22:1-14
+-- Proposed by an AI model; proved by the prover of remez.
+-- The letters of המריה (ha-Moriah, 'the land of Moriah') can be rearranged to spell ההרים (he-harim, 'the mountains'). Both words appear in the same verse, Genesis 22:2. The final form of mem (ם) at the end of ההרים counts as an ordinary mem.
+
+theorem moriah_is_made_of_the_mountains : permutation(המריה, ההרים) and occurs(המריה, torah("Genesis 22:2")) and occurs(ההרים, torah("Genesis 22:2"))
+by split(witness([1, 5, 3, 4, 2], decide), witness(16, decide), witness(22, decide))

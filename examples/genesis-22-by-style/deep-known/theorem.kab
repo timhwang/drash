@@ -1,0 +1,7 @@
+-- Title: 'The two of them went together', only twice
+-- Passage: Genesis 22:1-14
+-- Proposed by an AI model; proved by the prover of remez.
+-- The phrase וילכו שניהם יחדו ('and the two of them went together') forms the last three words of verse 6 and of verse 8. The word יחדו (yaḥdav, 'together') appears nowhere else in the scene. The refrain therefore closes the two verses that surround Isaac's question in verse 7, and nothing more.
+
+theorem the_two_of_them_went_together_only_twice : word(torah("Genesis 22:6"), 16) = וילכו and word(torah("Genesis 22:6"), 17) = שניהם and word(torah("Genesis 22:6"), 18) = יחדו and word_count(torah("Genesis 22:6")) = 18 and word(torah("Genesis 22:8"), 9) = וילכו and word(torah("Genesis 22:8"), 10) = שניהם and word(torah("Genesis 22:8"), 11) = יחדו and word_count(torah("Genesis 22:8")) = 11 and not occurs(יחדו, torah("Genesis 22:1-5")) and not occurs(יחדו, torah("Genesis 22:7")) and not occurs(יחדו, torah("Genesis 22:9-14"))
+by decide

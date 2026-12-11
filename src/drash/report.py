@@ -2,7 +2,7 @@
 
 The report is for a reader, and opens straight on the theorem: then its proof,
 the exegesis, and a short record that names the passage and any question.  How
-the theorem was chosen (every proposal, the judge's scores and comments, what
+the theorem was chosen (every proposal, the judge's score and comments, what
 the model chose to read) is kept in ``run.json``, not in the report.
 """
 from __future__ import annotations
@@ -11,10 +11,18 @@ import json
 import pathlib
 import re
 
+from . import prompts
 from .pipeline import Run
 
-_NOVELTY = {"either": "known teachings and new findings alike", "new": "new findings", "known": "known teachings"}
-_STYLE = {"deep": "deep, reaching beyond one word against another", "simple": "simple, one relation between two words"}
+_STYLE = {"new": "new, findings not in the tradition", "known": "known, teachings already in the tradition",
+          "deep": "deep, theorems that reach beyond one word against another",
+          "simple": "simple, one relation between two words"}
+
+
+def _style(style: str) -> str:
+    return "; ".join(_STYLE[part] for part in prompts.parts(style) if part) or "default, no particular emphasis"
+
+
 _STATUS = {"proved": "proved", "not proved": "not proved", "not tried": "not tried", "malformed": "goal did not parse",
            "in library": "not new"}
 
@@ -67,8 +75,7 @@ def markdown(run: Run) -> str:
     lines += [f"- Run: {run.started}",
               f"- Models: {run.settings.model} (proposing, refining, exegesis), {run.settings.judge_model} (judging), "
               f"effort {run.settings.effort}",
-              f"- Looking for: {_NOVELTY[run.settings.novelty]}",
-              f"- Style: {_STYLE[run.settings.style]}",
+              f"- Style: {_style(run.settings.style)}",
               f"- Text: {run.text.get('title', '')}, {run.text.get('edition', '')}"]
     if run.exploration:
         lines.append(f"- Exploration: {len(run.exploration['calls'])} tool calls before proposing")

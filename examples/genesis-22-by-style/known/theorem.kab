@@ -1,0 +1,7 @@
+-- Title: The Place is the Name squared
+-- Passage: Genesis 22:1-14
+-- Proposed by an AI model; proved by the prover of remez.
+-- Square the value of each letter of God's four-letter name יהוה (10, 5, 6, 5) and add the squares. The theorem claims the result equals the value of מקום (makom, 'place'). It also fixes that 'the place' is what Abraham sees from afar in verse 4, and that in verse 14 he names 'that place' with the divine name יהוה.
+
+theorem the_place_is_the_name_squared : meruba_prati(יהוה) = hechrachi(מקום) and word(torah("Genesis 22:4"), 9) = המקום and word(torah("Genesis 22:14"), 4) = המקום and word(torah("Genesis 22:14"), 6) = יהוה
+by decide

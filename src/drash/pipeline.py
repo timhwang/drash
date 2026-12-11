@@ -4,7 +4,7 @@
                   ▲                              │  (repeat for each round)
                   └────────── refine ◄───────────┘
                                  │
-                       rank by the judge's scores
+                       rank by the judge's score
                                  │
               prove the best; if that fails, the next best
                                  │
@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import dataclasses
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable
 
@@ -41,8 +42,8 @@ class Settings:
     model: str = DEFAULT_MODEL  # proposes, refines and writes the exegesis
     judge_model: str = DEFAULT_MODEL
     effort: str = "high"
-    novelty: str = "either"  # look for "new" findings, "known" teachings, or "either"
-    style: str = "deep"  # "deep": theorems that reach beyond one word against another; "simple": one relation
+    style: str = "default"  # what the study puts first: "simple" or "deep", "new" or "known", one of each
+    #                         ("simple,new"), or "default" for no emphasis
     segulah: bool = False  # open the work with a traditional text for protection and a good outcome
     explore: int = 0  # tool calls the model may make to explore the passage before proposing; 0 for none
 
@@ -59,11 +60,10 @@ class Candidate:
     standing: str = "new"  # "known": a teaching already in the tradition; "new": not placed in any source
     source: str = ""  # for a known teaching, where the proposer says it comes from
     problems: list = field(default_factory=list)  # why the goal cannot be attempted, if it cannot
-    scores: dict | None = None  # the judge's three scores: interest, substance, novelty
+    score: int = 0  # the judge's score, 1 to 10; 0 if the judge did not score it
     faithful: bool = True  # whether the judge found that the goal says what the plain statement says
     critique: str = ""
     suggestion: str = ""
-    overall: float = 0.0
     status: str = "not tried"  # "proved", "not proved", "not tried", "malformed", "in library"
     outcome: str = ""
     repeats: str = ""  # the library entries that already hold this goal, if it is there already
@@ -106,10 +106,7 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     there, and nothing already there is attempted or reported as a result.
     """
     settings = settings or Settings()
-    if settings.novelty not in prompts.NOVELTY:
-        raise ValueError(f"novelty must be one of {', '.join(prompts.NOVELTY)}")
-    if settings.style not in prompts.STYLES:
-        raise ValueError(f"style must be one of {', '.join(prompts.STYLES)}")
+    settings = dataclasses.replace(settings, style=prompts.style_name(settings.style))  # ValueError if it is not one
     question = " ".join(question.split()) if question and question.strip() else None
     recited = segulot.choose().to_json() if settings.segulah else None
     if recited:  # before anything else is done
@@ -150,8 +147,7 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
 
     log(f"proposing {settings.candidates} theorems")
     proposed = llm.ask("propose", prompts.proposer_system(),
-                       prompts.propose(passage, settings.candidates, question, settings.novelty, shown, findings,
-                                       settings.style),
+                       prompts.propose(passage, settings.candidates, question, settings.style, shown, findings),
                        prompts.CANDIDATES, model=settings.model, effort=settings.effort)
     candidates = _candidates(proposed, round_number=0)
 
@@ -160,16 +156,14 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
             candidate.problems = syntax_problems(candidate.goal)
             candidate.repeats = shelf.repeats(candidate.goal, held)
         log(f"judging round {round_number + 1}" + _malformed_note(candidates))
-        judged = llm.ask("judge", prompts.JUDGE_SYSTEM, prompts.judge(passage, candidates, question, settings.style), prompts.JUDGEMENTS,
-                         model=settings.judge_model, effort=settings.effort)
-        _apply(candidates, judged, prompts.WEIGHTS[settings.novelty])
+        _apply(candidates, _judged(llm, passage, candidates, question, settings, log))
         run.history.append([asdict(c) for c in candidates])
-        log("  best so far: " + "; ".join(f"{c.title} ({c.overall:.2f})" for c in rank(candidates)[:2]))
+        log("  best so far: " + "; ".join(f"{c.title} ({c.score})" for c in rank(candidates)[:2]))
         if round_number < settings.rounds:
             log("refining")
             improved = llm.ask("refine", prompts.proposer_system(),
-                               prompts.refine(passage, candidates, settings.candidates, question, settings.novelty,
-                                              shown, findings, settings.style),
+                               prompts.refine(passage, candidates, settings.candidates, question, settings.style,
+                                              shown, findings),
                                prompts.CANDIDATES,
                                model=settings.model, effort=settings.effort)
             candidates = _candidates(improved, round_number + 1)
@@ -298,13 +292,13 @@ def prove(goal: str, held: dict | None = None) -> dict:
 
 
 def rank(candidates: list) -> list:
-    """Best first, by the judge's weighted score.
+    """Best first, by the judge's score.
 
     Three things outrank the score.  A goal that cannot be attempted goes to
     the bottom; above it, one that is already in the library; above that, one
     whose goal the judge found does not say what its plain statement says.
     """
-    return sorted(candidates, key=lambda c: (bool(c.problems), bool(c.repeats), not c.faithful, -c.overall))
+    return sorted(candidates, key=lambda c: (bool(c.problems), bool(c.repeats), not c.faithful, -c.score))
 
 
 def _candidates(reply: dict, round_number: int) -> list:
@@ -318,16 +312,37 @@ def _candidates(reply: dict, round_number: int) -> list:
     return made
 
 
-def _apply(candidates: list, reply: dict, weights: dict) -> None:
+def _judged(llm: LLM, passage, candidates: list, question, settings: Settings, log) -> dict:
+    """The judge's reply.  If it leaves proposals out, the whole set is judged once more.
+
+    The whole set, not just the ones left out, because the scores are relative to each other.
+    """
+    def ask() -> dict:
+        return llm.ask("judge", prompts.JUDGE_SYSTEM, prompts.judge(passage, candidates, question, settings.style),
+                       prompts.JUDGEMENTS, model=settings.judge_model, effort=settings.effort)
+
+    def covered(reply: dict) -> int:
+        judged = {judgement["id"].strip().strip("[]") for judgement in reply["judgements"]}
+        return sum(candidate.id in judged for candidate in candidates)
+
+    reply = ask()
+    if covered(reply) < len(candidates):
+        log(f"  the judge left out {len(candidates) - covered(reply)} of {len(candidates)} proposals; asking again")
+        again = ask()
+        if covered(again) > covered(reply):
+            reply = again
+    return reply
+
+
+def _apply(candidates: list, reply: dict) -> None:
     by_id = {judgement["id"].strip().strip("[]"): judgement for judgement in reply["judgements"]}
     for candidate in candidates:
         judgement = by_id.get(candidate.id)
         if judgement is None:  # the judge skipped it: it cannot be ranked above anything that was judged
-            candidate.scores, candidate.overall, candidate.critique = None, 0.0, "(not judged)"
+            candidate.score, candidate.critique = 0, "(not judged)"
             continue
-        candidate.scores = {name: int(judgement[name]) for name in weights}
+        candidate.score = int(judgement["score"])
         candidate.faithful = bool(judgement.get("faithful", True))
-        candidate.overall = round(sum(weights[name] * score for name, score in candidate.scores.items()), 2)
         candidate.critique, candidate.suggestion = judgement["critique"].strip(), judgement["suggestion"].strip()
 
 

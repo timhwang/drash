@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import functools
 import json
+import re
 
 from remez import proving
 
@@ -20,7 +21,6 @@ def _object(properties: dict) -> dict:
 
 
 _STRING = {"type": "string"}
-_SCORE = {"type": "integer", "enum": [1, 2, 3, 4, 5]}
 
 CANDIDATE = _object({
     "title": {**_STRING, "description": "A short name for the theorem."},
@@ -49,7 +49,8 @@ FOCUS = _object({
 
 JUDGEMENT = _object({
     "id": _STRING,
-    "interest": _SCORE, "substance": _SCORE, "novelty": _SCORE,
+    "score": {"type": "integer", "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+              "description": "How much it deserves to be the theorem this study proves, under the stated emphasis."},
     "faithful": {"type": "boolean", "description": "Whether the formal goal says what the plain statement says."},
     "critique": {**_STRING, "description": "Two or three sentences: the main strength and the main weakness."},
     "suggestion": {**_STRING, "description": "One concrete change that would make it better, or 'keep as is'."},
@@ -61,25 +62,59 @@ EXEGESIS = _object({
     "what_was_shown": {**_STRING, "description": "One plain sentence: what the proof establishes."},
 })
 
-#: Two independent settings.  Novelty: whether to look for new findings, known teachings, or either.
-#: Style: deep theorems that reach beyond one word against another, or simple ones that state one relation.
-NOVELTY = ("either", "new", "known")
-STYLES = ("deep", "simple")
+#: What a study puts first, chosen with --style.  There are two independent choices.  One is about depth:
+#: "simple" or "deep".  The other is about the tradition: "new" or "known".  A style names one of each, one
+#: alone, or neither ("default").  The two words of a pair are opposites and cannot be combined.
+DEPTHS = ("simple", "deep")
+TRADITIONS = ("new", "known")
+#: Every style, as it is written: the words in a fixed order, joined by a comma.
+STYLES = ("default",) + DEPTHS + TRADITIONS + tuple(f"{depth},{tradition}" for depth in DEPTHS for tradition in TRADITIONS)
 
-#: How much each of the judge's scores counts toward a candidate's overall score.  The novelty setting
-#: alone decides this; the style changes what is asked for, not how it is weighed.  Each row adds up to 1.
-WEIGHTS = {
-    "either": {"interest": 0.40, "substance": 0.40, "novelty": 0.20},
-    "new": {"interest": 0.30, "substance": 0.35, "novelty": 0.35},
-    "known": {"interest": 0.50, "substance": 0.50, "novelty": 0.0},
-}
-
-#: How many of a set of proposals may be a plain rearrangement of one word into another (deep style).
+#: How many of a set of proposals may be a plain rearrangement of one word into another (except in the simple style).
 PLAIN_REARRANGEMENTS = 2
 
 
-_WANTED = {
-    "either": "Both kinds are welcome here: known teachings worth confirming, and new connections.",
+def parts(style: str | None) -> tuple[str | None, str | None]:
+    """The (depth, tradition) a style names; None where it leaves the choice open.
+
+    The words may be separated by commas, plus signs or spaces, in either order: "simple,new", "new+simple".
+    """
+    words = [word for word in re.split(r"[,+\s]+", (style or "default").strip().lower()) if word]
+    unknown = [word for word in words if word not in ("default",) + DEPTHS + TRADITIONS]
+    if unknown:
+        raise ValueError(f"style: '{unknown[0]}' is not one of default, {', '.join(DEPTHS + TRADITIONS)}")
+    if "default" in words and len(set(words)) > 1:
+        raise ValueError("style: default means no emphasis, so it cannot be combined with another")
+    chosen = []
+    for pair in (DEPTHS, TRADITIONS):
+        named = [word for word in pair if word in words]
+        if len(named) > 1:
+            raise ValueError(f"style: {pair[0]} and {pair[1]} are opposites; choose one")
+        chosen.append(named[0] if named else None)
+    return chosen[0], chosen[1]
+
+
+def style_name(style: str | None) -> str:
+    """A style as it is written everywhere: "default", "simple", "new", "simple,new" and so on."""
+    return ",".join(part for part in parts(style) if part) or "default"
+
+
+#: What the proposer is told is wanted, for each choice.
+_WANTED_DEPTH = {
+    None: "",
+    "deep": "Depth is wanted here. Every theorem should reach beyond one word set against another: join several "
+            "independent facts that point the same way, say how rare a relation is, or make a claim about every "
+            "verse or every word of a passage. Do not propose a plain rearrangement of one word into another on "
+            "its own.",
+    "simple": "Simple theorems are wanted here. Each should state one clear relation between two words or phrases "
+              "of the passage: a rearrangement of letters, a substitution by one table, or an equal value. A "
+              "clause saying where the second word occurs is welcome; do not join several separate facts into "
+              "one theorem. The limit on plain rearrangements does not apply here: they are what is asked for. "
+              "Favour the stronger relations: rearrangement above substitution, substitution above equal value, "
+              "and equal value with equal length above equal value alone.",
+}
+_WANTED_TRADITION = {
+    None: "Known teachings worth confirming and new connections are both welcome here.",
     "new": "New findings are wanted here. Most of the theorems should be new: connections you cannot place in any "
            "source, not restatements of familiar teachings. Favour goals with holes, where the prover searches "
            "the text, because a new fact has to be found there and cannot be recalled.",
@@ -87,23 +122,57 @@ _WANTED = {
              "readings precisely, each with its source.",
 }
 
-#: What the proposer, the judge and the explorer are told, in addition, when the style is simple.
-_SIMPLE_FOR_PROPOSER = (" Simple theorems are wanted here. Each should state one clear relation between two words "
-                        "or phrases of the passage: a rearrangement of letters, a substitution by one table, or an "
-                        "equal value. A clause saying where the second word occurs is welcome; do not join several "
-                        "separate facts into one theorem. The limit on plain rearrangements does not apply here: "
-                        "they are what is asked for. Favour the stronger relations: rearrangement above "
-                        "substitution, substitution above equal value, and equal value with equal length above "
-                        "equal value alone.")
-_SIMPLE_FOR_JUDGE = ("\n\nThis study wants simple theorems: one relation between two words or phrases. Score "
-                     "substance on the strength of that relation alone: rearrangement and exact equality of text "
-                     "are strongest, then equal value with equal length, then equal value alone, with reduced "
-                     "values and chains of operations weakest. Do not mark a proposal down for being a single "
-                     "relation, and do mark down one that piles several separate facts together.")
-_SIMPLE_FOR_EXPLORER = (" Simple theorems are wanted in this study: single moves that connect two words. So look "
-                        "for one-step links between the passage's key words and other words of the Torah "
-                        "(prover_link with depth 1 searches for these, and says how rare each is), and for what "
-                        "a key word becomes under each substitution. Leave the structure of the passage aside.")
+#: What the judge is told to put first, for each choice.  Its instructions on interest and substance are the
+#: same for every style (they are in JUDGE_SYSTEM); these two lines are all that differ.
+_JUDGE_DEPTH = {
+    None: "No particular emphasis. Weigh the strength of the relation and the reach of the claim together.",
+    "deep": "Depth. Put first the theorems that reach furthest: several independent facts that point the same "
+            "way, a claim about a whole passage (every, none, the only, exactly this many), a link that says how "
+            "rare it is. A single relation between two words should score low here, however clean it is.",
+    "simple": "Simplicity. Put first one clean relation between two words or phrases, judged by the strength of "
+              "that relation: rearrangement and exact equality of text strongest, then equal value with equal "
+              "length, then equal value alone. Do not mark a proposal down for being a single relation. Mark down "
+              "one that piles several separate facts together, and one that needs a chain of operations.",
+}
+_JUDGE_TRADITION = {
+    None: "No particular emphasis. Known teachings and new connections are both welcome. That a connection is "
+          "not found in the tradition is a modest point in its favour.",
+    "new": "New findings. Put first the connections you cannot place in any source you know. A restatement of a "
+           "familiar teaching should score low here however well it is made; one that tests or extends a known "
+           "idea sits in the middle. Novelty is not merit on its own: an unnoticed coincidence is still a "
+           "coincidence.",
+    "known": "Known teachings. The aim is to test readings already in the tradition. Put first a proposal that "
+             "states a known teaching precisely and names a real source for it. Being new earns nothing here, and "
+             "a proposal with no basis in the tradition should score low. Mark down a source that looks invented.",
+}
+_BOTH = ("Both parts apply together. Put first the proposals that meet both; one that meets only one of them "
+         "sits in the middle.")
+
+#: What the explorer is told, in addition, for the choices that change where it should look.
+_EXPLORE = {
+    "deep": " Depth is wanted in this study. So look for several facts about the same words, for the shape of "
+            "the passage as a whole, and for how rare each link is.",
+    "simple": " Simple theorems are wanted in this study: single moves that connect two words. So look for "
+              "one-step links between the passage's key words and other words of the Torah (prover_link with "
+              "depth 1 searches for these, and says how rare each is), and for what a key word becomes under each "
+              "substitution. Leave the structure of the passage aside.",
+}
+
+
+def wanted(style: str | None) -> str:
+    """What the proposer is told is wanted under a style."""
+    depth, tradition = parts(style)
+    return " ".join(line for line in (_WANTED_DEPTH[depth], _WANTED_TRADITION[tradition]) if line)
+
+
+def emphasis(style: str | None) -> str:
+    """What the judge is told to put first under a style: one line on depth, one on the tradition."""
+    depth, tradition = parts(style)
+    lines = [f"- On depth: {_JUDGE_DEPTH[depth]}", f"- On the tradition: {_JUDGE_TRADITION[tradition]}"]
+    if depth and tradition:
+        lines.append(_BOTH)
+    return "\n".join(lines)
+
 
 # -- the claim language, as the model needs to know it -------------------------
 
@@ -250,32 +319,43 @@ JUDGE_SYSTEM = f"""You are the judge in a study of the Torah by the letter metho
 writer has proposed theorems about a passage. Each has a formal goal, which a proof kernel will later check, and \
 a motivation. Score each proposal so that the best one to investigate can be chosen and the others improved.
 
-Sometimes the proposals were made in answer to a reader's question, which you will be shown. Then judge \
-interest in relation to it: a proposal that does not bear on the question scores low, however interesting it \
-is otherwise.
+Sometimes the proposals were made in answer to a reader's question, which you will be shown. Then a proposal \
+that does not bear on the question scores low, however interesting it is otherwise.
 
-Give each proposal three scores, from 1 (poor) to 5 (excellent):
-- interest: would establishing it tell a serious reader something about this passage, its themes, or its \
-place in the tradition, and does it grow out of the passage's own words and concerns? Mere numerical curiosity \
-scores low. So does a claim that could be attached to any passage, and a motivation that is inaccurate about \
-the text or the tradition.
-- substance: is it more than a coincidence, and more than one word set against another by a single move? Weigh \
-two things together. How strong the relation is: rearrangement and exact equality of text are strong; equal \
-value with equal length is moderate; equal value alone is weak; reduced values and long chains of operations \
-are very weak; a hole that many words could fill is weak unless the set itself is the point. And how far the \
-claim reaches: 1 is a plain rearrangement of one word into another, or one equal value between two words, with \
-nothing more, or a claim that would hold of any text. 3 joins two independent observations, or uses a \
-substitution or a reckoning beyond the ordinary value with a reason for choosing it. 5 joins several \
-independent facts that point the same way, says how rare its relation is (nothing else in the passage does \
-this), or makes a claim about a whole passage: every, none, the only, exactly this many. Reach is not length: a \
-long chain of operations with no reason behind each step is weak.
-- novelty: is this a connection not already found in the tradition? 1 restates a well-known teaching; 3 tests \
-a known idea in a new way, or extends it; 5 is a connection you cannot place in any source you know. The \
-proposer labels each proposal known or new. Judge that for yourself: if a proposal labelled new is in fact a \
-familiar teaching, score it low and say so, and if a named source looks invented, say so. Novelty is not merit \
-on its own. An unnoticed connection may be unnoticed because it is a coincidence, and substance is where you \
-record that. A proposal carrying a note from the library is already proved and kept by this study: its novelty \
-is 1, and the suggestion should point toward something the library does not hold.
+Give each proposal one score from 1 to 10: how much it deserves to be the theorem this study proves and writes \
+up. Two things make a proposal good, and you weigh them together.
+
+Interest. Would establishing it tell a serious reader something about this passage, its themes, or its place \
+in the tradition, and does it grow out of the passage's own words and concerns? Mere numerical curiosity is \
+weak. So is a claim that could be attached to any passage, and a motivation that is inaccurate about the text or \
+the tradition.
+
+Substance. Is it more than a coincidence, and more than one word set against another by a single move? This \
+has two sides. How strong the relation is: rearrangement and exact equality of text are strong; equal value with \
+equal length is moderate; equal value alone is weak; reduced values and long chains of operations are very weak; \
+a hole that many words could fill is weak unless the set itself is the point. And how far the claim reaches: a \
+plain rearrangement of one word into another, or one equal value between two words, reaches least; two \
+independent observations joined, or a substitution or a fuller reckoning used with a reason for choosing it, \
+reach further; several independent facts that point the same way, a link that says how rare it is (nothing else \
+in the passage does this), or a claim about a whole passage (every, none, the only, exactly this many) reach \
+furthest. Reach is not length: a long chain of operations with no reason behind each step is weak.
+
+The emphasis. Every study states an emphasis, in the message with the proposals. It has two parts. One \
+is about depth: whether to put first the theorems that reach furthest, or a single clean relation, or \
+neither. The other is about the tradition: whether to put first new findings, or known teachings, or \
+neither. Follow both parts. Interest counts the same under every emphasis; what the emphasis changes is how \
+reach and standing in the tradition are weighed. The same proposal should score differently under a \
+different emphasis.
+
+Known and new. The proposer labels each proposal as a known teaching or as new, and names a source for a known \
+one. Judge that for yourself: if a proposal labelled new is in fact a familiar teaching, or a named source looks \
+invented, say so in the critique. How much being new counts is set by the emphasis. A proposal carrying a note \
+from the library is already proved and kept by this study: score it 1, and let the suggestion point toward \
+something the library does not hold.
+
+Use the whole scale. 1 or 2: not worth attempting. 3 or 4: weak. 5 or 6: sound but unremarkable. 7 or 8: strong. \
+9 or 10: exceptional, and rare. The scores decide the order in which the theorems are tried, so do not give two \
+proposals the same score unless you truly cannot separate them.
 
 And answer one question with true or false:
 - faithful: does the formal goal say what the plain statement says, no more and no less, in a form a prover \
@@ -285,11 +365,11 @@ not a judgement of whether the theorem is true.
 
 The statement and the motivation will be printed for a general reader who is not a Torah scholar and reads \
 no Hebrew. If either leaves a Hebrew word untranslated, uses a term without explaining it, or leans on a \
-citation without saying what the source says, count that against interest and say so in the suggestion.
+citation without saying what the source says, count that against the score and say so in the suggestion.
 
-Be exacting. Most proposals should not score 5 on anything. In the critique say what is best and what is \
-weakest; in the suggestion give one concrete change. You are not asked whether the theorem is true: do not \
-compute values to settle it, and do not reward or punish a proposal for your guess about the outcome.
+Be exacting. In the critique say what is best and what is weakest; in the suggestion give one concrete change. \
+You are not asked whether the theorem is true: do not compute values to settle it, and do not reward or punish a \
+proposal for your guess about the outcome.
 
 {language_guide()}"""
 
@@ -399,22 +479,18 @@ def _findings(findings: str) -> str:
             "be relied on; the notes are the explorer's own reading of them.\n\n" + findings)
 
 
-def _wanted(novelty: str, style: str) -> str:
-    return _WANTED[novelty] + (_SIMPLE_FOR_PROPOSER if style == "simple" else "")
-
-
-def propose(passage, count: int, question: str | None = None, novelty: str = "either", library: str = "",
-            findings: str = "", style: str = "deep") -> str:
+def propose(passage, count: int, question: str | None = None, style: str = "default", library: str = "",
+            findings: str = "") -> str:
     aim = f"Propose {count} theorems that bear on the question." if question else f"Propose {count} theorems about it."
     return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_library(library)}"
-            f"\n\n{aim} {_wanted(novelty, style)}")
+            f"\n\n{aim} {wanted(style)}")
 
 
-def explore(passage, limit: int, question: str | None = None, library: str = "", style: str = "deep") -> str:
+def explore(passage, limit: int, question: str | None = None, library: str = "", style: str = "default") -> str:
     aim = ("Explore it with the tools for facts that bear on the question." if question
            else "Explore it with the tools for facts worth building theorems on.")
     return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_library(library)}\n\n{aim}"
-            f"{_SIMPLE_FOR_EXPLORER if style == 'simple' else ''} "
+            f"{_EXPLORE.get(parts(style)[0], '')} "
             f"You have at most {limit} tool calls. Then write your findings.")
 
 
@@ -438,24 +514,23 @@ def _proposal(candidate) -> str:
     return "\n".join(lines)
 
 
-def judge(passage, candidates: list, question: str | None = None, style: str = "deep") -> str:
-    return (f"{_asked(question)}{reading(passage)}{_SIMPLE_FOR_JUDGE if style == 'simple' else ''}"
+def judge(passage, candidates: list, question: str | None = None, style: str = "default") -> str:
+    return (f"{_asked(question)}{reading(passage)}\n\nThe emphasis of this study:\n{emphasis(style)}"
             "\n\nThe proposals:\n\n" + "\n\n".join(_proposal(c) for c in candidates)
             + "\n\nJudge every proposal, using its id.")
 
 
-def refine(passage, candidates: list, count: int, question: str | None = None, novelty: str = "either",
-           library: str = "", findings: str = "", style: str = "deep") -> str:
+def refine(passage, candidates: list, count: int, question: str | None = None, style: str = "default",
+           library: str = "", findings: str = "") -> str:
     reviewed = []
     for c in candidates:
-        scores = ", ".join(f"{name.replace('_', ' ')} {value}" for name, value in (c.scores or {}).items())
         unfaithful = "" if c.faithful else "\n  NOTE FROM THE JUDGE: the goal does not say what the plain statement says."
-        reviewed.append(f"{_proposal(c)}\n  scores: {scores}   overall {c.overall:.2f}{unfaithful}"
+        reviewed.append(f"{_proposal(c)}\n  score: {c.score} out of 10{unfaithful}"
                         f"\n  critique: {c.critique}\n  suggestion: {c.suggestion}")
     return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_library(library)}\n\n"
-            f"Your earlier proposals, with a judge's scores (1 to 5) and comments:\n\n"
+            f"Your earlier proposals, with a judge's score (1 to 10) and comments:\n\n"
             + "\n\n".join(reviewed)
-            + f"\n\n{_wanted(novelty, style)}"
+            + f"\n\n{wanted(style)}"
             + f"\n\nNow give an improved set of {count} theorems. Keep a proposal that is already strong, word for "
               f"word. Repair one that has a fixable flaw, especially a goal the parser rejected or one the judge says does not match its statement. Replace one the library "
               f"already holds with something it does not. Replace one "

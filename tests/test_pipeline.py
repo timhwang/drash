@@ -38,9 +38,8 @@ def proposal(title, goal, kind="gematria", standing="new", source=""):
             "passage": "Genesis 1:1", "kind": kind, "standing": standing, "source": source}
 
 
-def judged(scores_by_id, novelty=None, substance=None, unfaithful=()):
-    return {"judgements": [{"id": cid, "interest": s, "substance": (substance or {}).get(cid, s),
-                            "novelty": (novelty or {}).get(cid, s), "faithful": cid not in unfaithful,
+def judged(scores_by_id, unfaithful=()):
+    return {"judgements": [{"id": cid, "score": s, "faithful": cid not in unfaithful,
                             "critique": f"critique of {cid}", "suggestion": f"suggestion for {cid}"}
                            for cid, s in scores_by_id.items()]}
 
@@ -139,9 +138,9 @@ def test_refinement_feeds_the_judges_comments_back_to_the_proposer():
     assert llm.stages() == ["propose", "judge", "refine", "judge", "exegesis"]
     refine = next(call for call in llm.asked if call["stage"] == "refine")
     assert "critique of a1" in refine["user"] and "suggestion for a2" in refine["user"]
-    assert "NOTE FROM THE PARSER" in refine["user"] and "overall 2.00" in refine["user"]
+    assert "NOTE FROM THE PARSER" in refine["user"] and "score: 2 out of 10" in refine["user"]
     assert [len(round_) for round_ in result.history] == [2, 2] and result.history[0][0]["id"] == "a1"
-    assert result.chosen == "b1" and result.candidates[0].overall == 5.0
+    assert result.chosen == "b1" and result.candidates[0].score == 5
 
 
 def test_the_judge_sees_parser_notes_but_no_verdicts():
@@ -155,19 +154,32 @@ def test_the_judge_sees_parser_notes_but_no_verdicts():
     assert "Do not add caveats" in prompts.EXEGESIS_SYSTEM and "modest" not in prompts.EXEGESIS_SYSTEM
 
 
-def test_scores_are_weighted_and_unjudged_proposals_rank_last():
-    llm = Scripted(propose=[{"candidates": [TRUE, TRUE]}], exegesis=[EXEGESIS], judge=[{"judgements": [
-        {"id": "a2", "interest": 5, "substance": 1, "novelty": 1, "faithful": True, "critique": "c",
-         "suggestion": "s"}]}])
+def test_one_score_orders_the_proposals_and_unjudged_ones_rank_last():
+    partial = {"judgements": [{"id": "a2", "score": 6, "faithful": True, "critique": "c", "suggestion": "s"},
+                              {"id": "a3", "score": 9, "faithful": True, "critique": "c", "suggestion": "s"}]}
+    fewer = {"judgements": partial["judgements"][:1]}
+    # the judge leaves one out, is asked again, and does no better: the fuller reply is the one used
+    llm = Scripted(propose=[{"candidates": [TRUE, TRUE, TRUE]}], exegesis=[EXEGESIS], judge=[partial, fewer])
+    said = []
+    result = generate("Genesis 1:1", llm, Settings(rounds=0), log=said.append)
+    assert llm.stages().count("judge") == 2 and "  the judge left out 1 of 3 proposals; asking again" in said
+    assert [(c.id, c.score) for c in result.candidates] == [("a3", 9), ("a2", 6), ("a1", 0)]
+    assert result.candidates[2].critique == "(not judged)" and result.chosen == "a3"
+    # asked again, the judge covers them all: that reply replaces the first
+    llm = Scripted(propose=[{"candidates": [TRUE, TRUE, TRUE]}], exegesis=[EXEGESIS],
+                   judge=[fewer, judged({"a1": 8, "a2": 5, "a3": 3})])
     result = generate("Genesis 1:1", llm, Settings(rounds=0))
-    assert result.candidates[0].id == "a2" and result.candidates[0].overall == pytest.approx(2.6)  # 0.40×5 + 0.60×1
-    assert result.candidates[0].scores == {"interest": 5, "substance": 1, "novelty": 1}
-    assert result.candidates[1].overall == 0 and result.candidates[1].critique == "(not judged)"
-    for weights in prompts.WEIGHTS.values():
-        assert sum(weights.values()) == pytest.approx(1.0) and set(weights) == set(prompts.WEIGHTS["either"])
+    assert [(c.id, c.score) for c in result.candidates] == [("a1", 8), ("a2", 5), ("a3", 3)]
+    # a complete reply is not asked for twice
+    llm = Scripted(propose=[{"candidates": [TRUE]}], exegesis=[EXEGESIS], judge=[judged({"a1": 8})])
+    generate("Genesis 1:1", llm, Settings(rounds=0))
+    assert llm.stages().count("judge") == 1
+    schema = prompts.JUDGEMENT["properties"]
+    assert prompts.JUDGEMENT["required"] == ["id", "score", "faithful", "critique", "suggestion"]
+    assert schema["score"]["enum"] == list(range(1, 11)) and schema["faithful"]["type"] == "boolean"
+    assert "Give each proposal one score from 1 to 10" in prompts.JUDGE_SYSTEM
+    assert "the same score unless you truly cannot separate them" in prompts.JUDGE_SYSTEM
 
-
-# -- long segments -----------------------------------------------------------------------
 
 def test_a_long_segment_is_outlined_and_the_model_chooses_what_to_read():
     focus = {"passages": [{"ref": "Genesis 17:1-8", "reason": "a name is changed"},
@@ -247,7 +259,7 @@ def test_a_run_is_saved_and_its_theorem_checks_on_its_own(tmp_path):
                                                                            "passage": "Genesis 1:1-3"}
     assert certificate.proved and certificate.name == "abraham_s_peers"
     saved = json.loads((folder / "run.json").read_text(encoding="utf-8"))
-    assert saved["chosen"] == "a1" and saved["candidates"][0]["scores"]["substance"] == 4
+    assert saved["chosen"] == "a1" and saved["candidates"][0]["score"] == 4
     assert saved["text"]["edition"].startswith("UXLC") and saved["settings"]["rounds"] == 0
 
 
@@ -342,45 +354,34 @@ KNOWN = proposal("A known reading", 'hechrachi(torah("Genesis 1:1")) = 2701', st
 FRESH = proposal("A fresh find", "mishkal(פניו, עולם)", "mixed")
 
 
-def preferring(prefer, novelty):
-    llm = Scripted(propose=[{"candidates": [KNOWN, FRESH]}], judge=[judged({"a1": 4, "a2": 3}, novelty)], exegesis=[EXEGESIS])
-    return generate("Genesis 17:1-8", llm, Settings(rounds=0, novelty=prefer)), llm
-
-
-def test_preference_decides_whether_a_new_finding_outranks_a_known_teaching():
-    novelty = {"a1": 1, "a2": 4}  # the known one is otherwise stronger, the fresh one is novel
-    order = lambda prefer: [c.id for c in preferring(prefer, novelty)[0].candidates]
-    assert order("known") == ["a1", "a2"]  # novelty counts for nothing
-    assert order("new") == ["a2", "a1"]  # novelty counts for most
-    assert order("either") == ["a1", "a2"]
-    either = preferring("either", novelty)[0].candidates
-    assert either[0].overall == pytest.approx(0.80 * 4 + 0.20 * 1) and either[1].overall == pytest.approx(0.80 * 3 + 0.20 * 4)
-    assert preferring("new", novelty)[0].chosen == "a2"
-    with pytest.raises(ValueError):
-        generate("Genesis 1:1", Scripted(), Settings(novelty="novel"))
-    with pytest.raises(ValueError, match="style must be one of deep, simple"):
-        generate("Genesis 1:1", Scripted(), Settings(style="plain"))
+def styled(style, scores=None):
+    llm = Scripted(propose=[{"candidates": [KNOWN, FRESH]}], judge=[judged(scores or {"a1": 7, "a2": 5})],
+                   exegesis=[EXEGESIS])
+    return generate("Genesis 17:1-8", llm, Settings(rounds=0, style=style)), llm
 
 
 def test_every_stage_is_told_what_is_wanted_and_what_is_claimed():
-    _, llm = preferring("new", {"a1": 1, "a2": 5})
+    _, llm = styled("new", {"a1": 3, "a2": 8})  # under this emphasis the judge puts the fresh one first
     propose, judge, exegesis = (next(c for c in llm.asked if c["stage"] == stage) for stage in ("propose", "judge", "exegesis"))
     assert "New findings are wanted here" in propose["user"] and "Favour goals with holes" in propose["user"]
     assert "said to be: a known teaching (a midrash, Bereshit Rabbah)" in judge["user"] and "said to be: new" in judge["user"]
-    assert "Judge that for yourself" in judge["system"] and "Novelty is not merit" in judge["system"]
+    assert "Judge that for yourself" in judge["system"] and "Novelty is not merit on its own" in judge["user"]
     assert "do not invent a source" in propose["system"]
     assert "It is a new connection" in exegesis["user"] and "do not attribute it to the tradition" in exegesis["user"]
-    _, llm = preferring("known", {"a1": 1, "a2": 5})
+    _, llm = styled("known")
     assert "test teachings already in the tradition" in llm.asked[0]["user"]
     assert "It states a teaching already in the tradition: a midrash, Bereshit Rabbah." in llm.asked[-1]["user"]
 
 
 def test_the_report_says_whether_the_theorem_is_known_or_new():
-    assert "*Known or new.* A known teaching: a midrash, Bereshit Rabbah." in report.markdown(preferring("known", None)[0])
-    new = report.markdown(preferring("new", {"a1": 1, "a2": 5})[0])
-    assert "*Known or new.* New: the model knows of no earlier source for it." in new and "- Looking for: new findings" in new
-    both = report.markdown(preferring("either", None)[0])
-    assert "- Looking for: known teachings and new findings alike\n- Style: deep, reaching beyond one word" in both
+    known = report.markdown(styled("known")[0])
+    assert "*Known or new.* A known teaching: a midrash, Bereshit Rabbah." in known
+    assert "- Style: known, teachings already in the tradition" in known
+    llm = Scripted(propose=[{"candidates": [FRESH]}], judge=[judged({"a1": 7})], exegesis=[EXEGESIS])
+    new = report.markdown(generate("Genesis 17:1-8", llm, Settings(rounds=0, style="new")))
+    assert "*Known or new.* New: the model knows of no earlier source for it." in new
+    assert "- Style: new, findings not in the tradition" in new
+    assert "- Style: default, no particular emphasis" in report.markdown(styled("default")[0])
 
 
 def test_a_source_is_kept_only_for_a_known_teaching(tmp_path, monkeypatch):
@@ -390,9 +391,9 @@ def test_a_source_is_kept_only_for_a_known_teaching(tmp_path, monkeypatch):
     assert (result.candidates[0].standing, result.candidates[0].source) == ("new", "")
     script = dict(propose=[{"candidates": [FRESH]}], judge=[judged({"a1": 4})], exegesis=[EXEGESIS])
     monkeypatch.setattr(cli, "Claude", lambda: Scripted(**script))
-    assert cli.main(["Genesis 17:1-8", "--novelty", "new", "--rounds", "0", "--out", str(tmp_path), "--quiet"]) == 0
+    assert cli.main(["Genesis 17:1-8", "--style", "new", "--rounds", "0", "--out", str(tmp_path), "--quiet"]) == 0
     saved = json.loads(next(tmp_path.glob("*/run.json")).read_text(encoding="utf-8"))
-    assert saved["settings"]["novelty"] == "new" and saved["settings"]["style"] == "deep" and saved["candidates"][0]["scores"]["novelty"] == 4
+    assert saved["settings"]["style"] == "new" and saved["candidates"][0]["score"] == 4
 
 
 # -- a segulah ---------------------------------------------------------------------------------------
@@ -566,43 +567,26 @@ def test_reading_the_library_never_stops_a_run(tmp_path, monkeypatch):
     assert said[-1] == "library: masorah could not be read (offline); carrying on without it, so repeats are not checked"
 
 
-# -- the judge's three scores, and its one yes-or-no ------------------------------------------------------------------
-
-def test_substance_is_scored_and_a_plain_rearrangement_can_lose_to_a_theorem_that_reaches_further():
-    plain = proposal("Delight rearranged", "permutation(ענג, נגע)", "tzeruf")
-    further = proposal("Seven and twenty-eight",
-                       'word_count(torah("Genesis 1:1")) = 7 and length(torah("Genesis 1:1")) = 28', "mixed")
-    scores = {"a1": 4, "a2": 4}  # equal in everything else
-    llm = Scripted(propose=[{"candidates": [plain, further]}], judge=[judged(scores, substance={"a1": 1, "a2": 5})],
-                   exegesis=[EXEGESIS])
-    result = generate("Genesis 1:1", llm, Settings(rounds=0))
-    assert [c.id for c in result.candidates] == ["a2", "a1"] and result.chosen == "a2"
-    assert result.candidates[0].scores == {"interest": 4, "substance": 5, "novelty": 4}
-    assert result.candidates[0].overall - result.candidates[1].overall == pytest.approx(0.40 * 4)
-    assert prompts.JUDGEMENT["required"] == ["id", "interest", "substance", "novelty", "faithful", "critique", "suggestion"]
-    for name in ("- interest:", "- substance:", "- novelty:", "- faithful:"):
-        assert name in prompts.JUDGE_SYSTEM
-    assert f"At most {prompts.PLAIN_REARRANGEMENTS} of the set may be plain rearrangements" in prompts.proposer_system()
-    for line in prompts._EXAMPLES.splitlines():  # every example the model is shown is a goal that parses
-        if line.startswith("- "):
-            assert syntax_problems(line[2:]) == [], line
-
+# -- the judge's one yes-or-no ----------------------------------------------------------------------------------------
 
 def test_a_goal_that_does_not_say_what_its_statement_says_is_ranked_below_those_that_do():
     llm = Scripted(propose=[{"candidates": [TRUE, OPEN]}], refine=[{"candidates": [OPEN]}],
-                   judge=[judged({"a1": 5, "a2": 2}, unfaithful={"a1"}), judged({"b1": 3})], exegesis=[EXEGESIS])
+                   judge=[judged({"a1": 9, "a2": 3}, unfaithful={"a1"}), judged({"b1": 6})], exegesis=[EXEGESIS])
     result = generate("Genesis 1:1-3", llm, Settings(rounds=1))
     first_round = result.history[0]
-    assert [(c["id"], c["faithful"], c["overall"]) for c in first_round] == [("a1", False, 5.0), ("a2", True, 2.0)]
+    assert [(c["id"], c["faithful"], c["score"]) for c in first_round] == [("a1", False, 9), ("a2", True, 3)]
     refine = next(call["user"] for call in llm.asked if "Your earlier proposals" in call["user"])
     assert refine.count("NOTE FROM THE JUDGE: the goal does not say what the plain statement says.") == 1
     assert "or one the judge says does not match its statement" in refine
-    # ranked: the faithful one first whatever the scores; the other can still be tried if that fails
-    ranked = rank([c for c in map(lambda d: type("C", (), d)(), first_round)])
-    assert [c.id for c in ranked] == ["a2", "a1"]
-    llm = Scripted(propose=[{"candidates": [TRUE, OPEN]}], judge=[judged({"a1": 5, "a2": 2}, unfaithful={"a1"})],
+    # the faithful one comes first whatever the scores; the other can still be tried if that fails
+    llm = Scripted(propose=[{"candidates": [TRUE, OPEN]}], judge=[judged({"a1": 9, "a2": 3}, unfaithful={"a1"})],
                    exegesis=[EXEGESIS])
-    assert generate("Genesis 1:1-3", llm, Settings(rounds=0)).chosen == "a2"
+    result = generate("Genesis 1:1-3", llm, Settings(rounds=0))
+    assert [c.id for c in result.candidates] == ["a2", "a1"] and result.chosen == "a2"
+    assert "- faithful:" in prompts.JUDGE_SYSTEM and "not a judgement of whether the theorem is true" in prompts.JUDGE_SYSTEM
+    for line in prompts._EXAMPLES.splitlines():  # every example the model is shown is a goal that parses
+        if line.startswith("- "):
+            assert syntax_problems(line[2:]) == [], line
 
 # -- exploring with the tools before proposing -------------------------------------------------------------------------
 
@@ -747,77 +731,107 @@ def test_the_tool_conversation():
 
 
 
-# -- style: deep theorems or simple ones -----------------------------------------------------------------------------
+# -- style: what a study puts first ------------------------------------------------------------------------------------
 
-def test_the_simple_style_changes_what_is_asked_for_and_how_it_is_weighed():
-    plain = proposal("Delight rearranged", "permutation(ענג, נגע)", "tzeruf")
-    further = proposal("Seven and twenty-eight",
-                       'word_count(torah("Genesis 1:1")) = 7 and length(torah("Genesis 1:1")) = 28', "mixed")
-    scores, substance = {"a1": 4, "a2": 3}, {"a1": 1, "a2": 5}  # the plain one is more interesting, the other reaches further
-
-    def study(explore=0, **settings):
-        llm = Scripted(explore=[EXPLORED], propose=[{"candidates": [plain, further]}], refine=[{"candidates": [plain]}],
-                       judge=[judged(scores, substance=substance), judged({"b1": 4})], exegesis=[EXEGESIS])
-        return generate("Genesis 1:1", llm, Settings(rounds=1, explore=explore, **settings)), llm
-
-    deep, asked = study()
-    overall = lambda result: {c["id"]: c["overall"] for c in result.history[0]}
-    assert overall(deep) == {"a1": pytest.approx(0.4 * 4 + 0.4 * 1 + 0.2 * 4), "a2": pytest.approx(0.4 * 3 + 0.4 * 5 + 0.2 * 3)}
-    assert all("Simple theorems are wanted" not in call["user"] and "wants simple theorems" not in call["user"]
-               for call in asked.asked)
-    assert "- Style: deep, reaching beyond one word against another" in report.markdown(deep)
-
-    simple, asked = study(explore=4, style="simple")
-    assert overall(simple) == overall(deep)  # the same scores weigh the same: style does not touch the weights
-    # what changes is what is asked for, and that the judge is told to read substance as strength, not reach
-    by_stage = {call["stage"]: call["user"] for call in asked.asked if call["stage"] != "judge"}
-    judge = next(call["user"] for call in asked.asked if call["stage"] == "judge")
-    assert "This study wants simple theorems: one relation between two words or phrases." in judge
-    assert "Do not mark a proposal down for being a single relation" in judge
-    for stage in ("propose", "refine"):
-        assert "Simple theorems are wanted here." in by_stage[stage]
-        assert "The limit on plain rearrangements does not apply here" in by_stage[stage]
-        assert "Both kinds are welcome here" in by_stage[stage]  # what is said about novelty is still said
-    assert "Simple theorems are wanted in this study: single moves that connect two words." in by_stage["explore"]
-    assert "prover_link with depth 1" in by_stage["explore"]
-    assert "- Looking for: known teachings and new findings alike\n- Style: simple, one relation between two words" in \
-        report.markdown(simple)
-
-
-def test_novelty_and_style_are_set_independently():
-    assert prompts.NOVELTY == ("either", "new", "known") == tuple(prompts.WEIGHTS) and prompts.STYLES == ("deep", "simple")
-    assert not hasattr(prompts, "weights")  # the weights are WEIGHTS[novelty] and nothing else
-    # a run can be both: simple theorems, and new ones; novelty sets the weights whatever the style
-    scores, novel = {"a1": 4, "a2": 3}, {"a1": 1, "a2": 5}
+def test_each_style_changes_what_the_proposer_the_judge_and_the_explorer_are_told():
+    assert prompts.STYLES == ("default", "simple", "deep", "new", "known",
+                              "simple,new", "simple,known", "deep,new", "deep,known")
+    wanted = {"simple": "Simple theorems are wanted here", "deep": "Depth is wanted here",
+              "new": "New findings are wanted here", "known": "test teachings already in the tradition"}
+    emphasis = {"simple": "Do not mark a proposal down for being a single relation",
+                "deep": "A single relation between two words should score low",
+                "new": "Put first the connections you cannot place", "known": "Being new earns nothing here"}
+    told = {}
     for style in prompts.STYLES:
-        llm = Scripted(propose=[{"candidates": [KNOWN, FRESH]}], judge=[judged(scores, novel)], exegesis=[EXEGESIS])
-        ranked = generate("Genesis 17:1-8", llm, Settings(rounds=0, novelty="new", style=style)).candidates
-        assert [(c.id, c.overall) for c in ranked] == [("a2", pytest.approx(0.30 * 3 + 0.35 * 3 + 0.35 * 5)),
-                                                       ("a1", pytest.approx(0.30 * 4 + 0.35 * 4 + 0.35 * 1))]
-    llm = Scripted(propose=[{"candidates": [FRESH]}], judge=[judged({"a1": 4})], exegesis=[EXEGESIS])
-    result = generate("Genesis 17:1-8", llm, Settings(rounds=0, novelty="new", style="simple"))
-    asked = llm.asked[0]["user"]
-    assert "New findings are wanted here." in asked and "Simple theorems are wanted here." in asked
-    text = report.markdown(result)
-    assert "- Looking for: new findings\n- Style: simple, one relation between two words" in text
+        llm = Scripted(explore=[EXPLORED], propose=[{"candidates": [KNOWN, FRESH]}], refine=[{"candidates": [KNOWN]}],
+                       judge=[judged({"a1": 7, "a2": 5}), judged({"b1": 6})], exegesis=[EXEGESIS])
+        result = generate("Genesis 17:1-8", llm, Settings(rounds=1, style=style, explore=3))
+        told[style] = {call["stage"]: call["user"] for call in llm.asked}
+        chosen = [] if style == "default" else style.split(",")
+        assert f"The emphasis of this study:\n{prompts.emphasis(style)}\n\nThe proposals:" in told[style]["judge"]
+        # the judge is always told about both parts, and each part says what was chosen or that nothing was
+        assert "- On depth: " in told[style]["judge"] and "- On the tradition: " in told[style]["judge"]
+        assert told[style]["judge"].count("No particular emphasis") == 2 - len(chosen)
+        assert ("Both parts apply together" in told[style]["judge"]) == (len(chosen) == 2)
+        for word in wanted:
+            for stage in ("propose", "refine"):
+                assert (wanted[word] in told[style][stage]) == (word in chosen), (style, word, stage)
+            assert (emphasis[word] in told[style]["judge"]) == (word in chosen), (style, word)
+        for stage in ("propose", "refine"):
+            assert prompts.wanted(style) in told[style][stage]
+            # with no choice about the tradition, both kinds are welcome
+            assert ("new connections are both welcome here" in told[style][stage]) == (not {"new", "known"} & set(chosen))
+        assert result.settings.style == style
+        assert "- Style: " + ("; ".join(f"{word}, " + report._STYLE[word].split(", ", 1)[1] for word in chosen)
+                              or "default, no particular emphasis") in report.markdown(result)
+    assert len({told[style]["judge"] for style in prompts.STYLES}) == 9  # nine styles, nine different briefs
+    assert len({told[style]["propose"] for style in prompts.STYLES}) == 9
+    # where the exploration looks follows the depth alone
+    for style in prompts.STYLES:
+        depth = prompts.parts(style)[0]
+        assert ("single moves that connect two words" in told[style]["explore"]) == (depth == "simple")
+        assert ("Depth is wanted in this study" in told[style]["explore"]) == (depth == "deep")
+    assert "The limit on plain rearrangements does not apply here" in told["simple,new"]["propose"]
+    assert "Do not propose a plain rearrangement of one word into another on" in told["deep,known"]["propose"]
 
 
-def test_style_and_novelty_on_the_command_line(tmp_path, monkeypatch, capsys):
+def test_a_style_is_one_word_from_each_pair_at_most():
+    for written, means in [("default", "default"), ("", "default"), (None, "default"), ("new", "new"),
+                           ("new,simple", "simple,new"), ("simple+new", "simple,new"), ("Deep Known", "deep,known"),
+                           (" known , deep ", "deep,known"), ("new,new", "new")]:
+        assert prompts.style_name(written) == means
+    assert prompts.parts("simple,known") == ("simple", "known") and prompts.parts("deep") == ("deep", None)
+    assert prompts.parts("new") == (None, "new") and prompts.parts("default") == (None, None)
+    for written, complaint in [("simple,deep", "simple and deep are opposites; choose one"),
+                               ("new,known", "new and known are opposites; choose one"),
+                               ("simple,new,deep", "simple and deep are opposites"),
+                               ("plain", "'plain' is not one of default, simple, deep, new, known"),
+                               ("default,new", "default means no emphasis")]:
+        with pytest.raises(ValueError, match=complaint):
+            prompts.style_name(written)
+        with pytest.raises(ValueError, match=complaint):
+            generate("Genesis 1:1", Scripted(), Settings(style=written))
+    # however it is written, a run records it one way
+    llm = Scripted(propose=[{"candidates": [KNOWN]}], judge=[judged({"a1": 7})], exegesis=[EXEGESIS])
+    assert generate("Genesis 17:1-8", llm, Settings(rounds=0, style="new + simple")).settings.style == "simple,new"
+
+
+def test_the_judges_instructions_cover_interest_and_substance_for_every_style():
+    system = prompts.JUDGE_SYSTEM
+    for expected in ["Interest. Would establishing it tell a serious reader something about this passage",
+                     "Substance. Is it more than a coincidence, and more than one word set against another",
+                     "rearrangement and exact equality of text are strong", "Reach is not length",
+                     "Every study states an emphasis, in the message with the proposals. It has two parts.",
+                     "Interest counts the same under every emphasis",
+                     "The same proposal should score differently under a different emphasis"]:
+        assert expected in system, expected
+    assert not hasattr(prompts, "WEIGHTS")  # there is nothing to weigh: one score
+
+
+def test_style_on_the_command_line(tmp_path, monkeypatch, capsys):
     made = []
 
     def scripted():
-        made.append(Scripted(propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 4})], exegesis=[EXEGESIS]))
+        made.append(Scripted(propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 7})], exegesis=[EXEGESIS]))
         return made[-1]
     monkeypatch.setattr(cli, "Claude", scripted)
-    assert cli.main(["Genesis 1:1", "--style", "simple", "--novelty", "known", "--rounds", "0", "--out", str(tmp_path),
-                     "--quiet"]) == 0
-    saved = json.loads(next(tmp_path.iterdir()).joinpath("run.json").read_text())
-    assert (saved["settings"]["style"], saved["settings"]["novelty"]) == ("simple", "known")
-    asked = made[-1].asked[1]["user"]  # asked[0] is the exploration
-    assert "Simple theorems are wanted here." in asked and "test teachings already in the tradition" in asked
-    with pytest.raises(SystemExit):
-        cli.main(["Genesis 1:1", "--style", "plain"])
+    for number, style in enumerate(prompts.STYLES):
+        assert cli.main(["Genesis 1:1", "--style", style, "--rounds", "0", "--out", str(tmp_path / str(number)),
+                         "--quiet"]) == 0
+        saved = json.loads(next((tmp_path / str(number)).iterdir()).joinpath("run.json").read_text())
+        assert saved["settings"]["style"] == style and saved["candidates"][0]["score"] == 7
+        assert prompts.wanted(style) in made[-1].asked[1]["user"]  # asked[0] is the exploration
+    assert cli.main(["Genesis 1:1", "--rounds", "0", "--out", str(tmp_path / "plain"), "--quiet"]) == 0
+    assert json.loads(next((tmp_path / "plain").iterdir()).joinpath("run.json").read_text())["settings"]["style"] == "default"
+    # the two words can come in either order, or as the option given twice
+    for number, written in enumerate((["--style", "new,simple"], ["--style", "new", "--style", "simple"])):
+        assert cli.main(["Genesis 1:1"] + written + ["--rounds", "0", "--out", str(tmp_path / f"both{number}"), "--quiet"]) == 0
+        saved = json.loads(next((tmp_path / f"both{number}").iterdir()).joinpath("run.json").read_text())
+        assert saved["settings"]["style"] == "simple,new"
     capsys.readouterr()
-    with pytest.raises(SystemExit):  # the old option says where it went
-        cli.main(["Genesis 1:1", "--prefer", "new"])
-    assert "--prefer is now two options: --novelty (either, new, known) and --style (deep, simple)" in capsys.readouterr().err
+    for wrong, complaint in [("plain", "--style: 'plain' is not one of default, simple, deep, new, known"),
+                             ("simple,deep", "--style: simple and deep are opposites; choose one"),
+                             ("known,new", "--style: new and known are opposites; choose one")]:
+        with pytest.raises(SystemExit):
+            cli.main(["Genesis 1:1", "--style", wrong])
+        assert complaint in capsys.readouterr().err

@@ -1,0 +1,7 @@
+-- Title: The ram hidden in Abraham's answer, unnamed until it appears
+-- Passage: Genesis 22:1-14
+-- Proposed by an AI model; proved by the prover of remez.
+-- In Genesis 22:8 Abraham says אלהים יראה לו, 'God will see to it for Himself.' These are words 3 to 5 of the verse, and their first letters spell איל, 'ram.' The word איל appears nowhere in verses 1–12. It first appears in verse 13, the verse in which the ram is actually seen.
+
+theorem the_ram_hidden_in_abraham_s_answer_unnamed_until_it_appears : initials("אלהים יראה לו") = איל and word(torah("Genesis 22:8"), 3) = אלהים and word(torah("Genesis 22:8"), 4) = יראה and word(torah("Genesis 22:8"), 5) = לו and not occurs(איל, torah("Genesis 22:1-12")) and occurs(איל, torah("Genesis 22:13"))
+by split(decide, decide, decide, decide, decide, witness(7, decide))

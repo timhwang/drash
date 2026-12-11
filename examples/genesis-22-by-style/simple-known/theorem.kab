@@ -1,0 +1,7 @@
+-- Title: The knife holds the word 'eat'
+-- Passage: Genesis 22:1-14
+-- Proposed by an AI model; proved by the prover of remez.
+-- Inside המאכלת (ha-ma'akhelet, 'the knife' Abraham takes in hand in 22:6), the third, fourth and fifth letters spell אכל (akhal, 'eat').
+
+theorem the_knife_holds_the_word_eat : skip(word(torah("Genesis 22:6"), 15), start=3, step=1, count=3) = אכל
+by decide
