@@ -188,34 +188,103 @@ to 5 (excellent), and answers one yes-or-no question. The overall score is the
 weighted average of the three, so it also runs from 1 to 5. The weights depend
 on `--novelty`:
 
-| Score | The question | either | new | known |
+| Score | In one line | either | new | known |
 |---|---|---|---|---|
-| Interest | Would establishing it tell a serious reader something about this passage, and does it grow out of the passage? | 40% | 30% | 50% |
-| Substance | Is it more than a coincidence, and more than one word set against another? | 40% | 35% | 50% |
-| Novelty | Is it a connection not already found in the tradition? | 20% | 35% | 0% |
-
-`--style` does not change these weights. It changes what the proposer is asked
-for and how the judge reads substance (see above), and the same three scores
-are weighed the same way.
+| Interest | Would a serious reader of this passage care? | 40% | 30% | 50% |
+| Substance | Is it more than a coincidence, and more than one word against another? | 40% | 35% | 50% |
+| Novelty | Is it already in the tradition? | 20% | 35% | 0% |
 
 A proposal scoring 4, 3, 2 with the default settings gets 0.40×4 + 0.40×3 +
-0.20×2 = 3.20.
+0.20×2 = 3.20. `--style` does not change the weights.
 
-**Substance** is what keeps a run from settling on the easiest kind of theorem.
-It weighs how strong the relation is (a rearrangement is stronger than an equal
-value) together with how far the claim reaches. A plain rearrangement of one
-word into another, with nothing more, scores 1. Joining two independent
-observations scores 3. Several facts that point the same way, a claim about a
-whole passage (every, none, the only, exactly this many), or a link that says
-how rare it is, scores 5. In the deep style the proposer is also told that at
-most two of its proposals may be plain rearrangements.
+### Interest
 
-**The yes-or-no question** is whether the formal goal says what the plain
-statement says. It is not averaged in. A proposal that fails it is ranked below
-every proposal that passes, and in a refinement round the proposer is told to
-repair it.
+Would establishing this tell a serious reader something about the passage, its
+themes, or its place in the tradition? And does the theorem grow out of the
+passage's own words and concerns?
 
-Four things about the score are worth knowing:
+- **Scores high:** a claim tied to what matters in the passage, such as a name
+  being changed, a word that is repeated, or a phrase the commentators have
+  puzzled over, with a motivation that explains why it matters.
+- **Scores low:** a numerical curiosity with no bearing on what the passage is
+  about, or a claim that could be attached to any passage.
+- **Also counts against it:** a motivation that is inaccurate about the text or
+  the tradition; a Hebrew word left untranslated, a term left unexplained, or a
+  source cited without saying what it says, since the report is written for a
+  general reader.
+- **With a question,** interest is judged in relation to it. A proposal that
+  does not bear on the question scores low however interesting it is otherwise.
+
+### Substance
+
+Is it more than a coincidence, and more than one word set against another by a
+single move? The judge weighs two things together.
+
+**How strong the relation is**, following the Ramak's ranking:
+
+| Strength | Relation |
+|---|---|
+| Strong | The same letters in another order; exact equality of text |
+| Moderate | Equal value with equal length |
+| Weak | Equal value alone |
+| Very weak | Reduced values; long chains of operations; a blank that many words could fill |
+
+**How far the claim reaches:**
+
+- **1:** a plain rearrangement of one word into another, or one equal value
+  between two words, with nothing more. Also a claim that would hold of any
+  text.
+- **3:** two independent observations joined, or a substitution or fuller
+  reckoning used with a reason for choosing it.
+- **5:** several independent facts that point the same way; a link that says
+  how rare it is (nothing else in the passage does this); or a claim about a
+  whole passage: every, none, the only, exactly this many.
+
+Reach is not length. A long chain of operations with no reason behind each
+step is weak, however many steps it has.
+
+This is the score that keeps a run from settling on the easiest kind of
+theorem. With `--style simple` the judge is told to score it on strength alone
+and not to mark a theorem down for being a single relation.
+
+### Novelty
+
+Is this a connection not already found in the tradition?
+
+- **1:** it restates a well-known teaching. A proposal that is already in the
+  shared library also scores 1.
+- **3:** it tests a known idea in a new way, or extends it.
+- **5:** the judge cannot place it in any source it knows.
+
+The proposer labels each proposal known or new, and names a source for a known
+one. The judge checks that label for itself: a proposal labelled new that is in
+fact a familiar teaching is scored low, and a source that looks invented is
+called out.
+
+Novelty is not merit on its own. A connection nobody has noticed may be
+unnoticed because it is a coincidence, and the judge records that under
+substance, not by marking novelty down. The score is also only as good as the
+model's knowledge: it means "the model cannot place this", not "nobody has
+said it".
+
+### Does the goal match the statement?
+
+Each proposal has a formal goal and a plain statement of it. The judge answers
+yes or no: does the goal say what the statement says, no more and no less, in
+a form the prover can settle?
+
+- **No, if** the goal claims something different from the statement, leaves out
+  part of what the statement asserts, or does not parse.
+- **It is not averaged into the score.** A proposal that fails is ranked below
+  every proposal that passes, and in a refinement round the proposer is told
+  to repair it.
+- **It is not a judgement of truth.** It asks only whether the two halves of
+  the proposal say the same thing.
+
+This matters because the report prints the plain statement beside the proof. If
+the two differ, a reader would be told one thing was proved when another was.
+
+### What to know about the score
 
 - **It is a model's opinion.** The numbers come from one request to the judge
   model, which sees all the proposals together. Run it again and they will
