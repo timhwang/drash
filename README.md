@@ -262,12 +262,47 @@ cannot see what a word becomes under Atbash, or what its letters' names add up
 to, or how many other words share its value. So left to itself it proposes what
 it can see, and nearly every theorem comes out as a rearrangement.
 
-Before proposing, drash therefore gives Claude the tools of remez (all 52
-exploring tools, `kernel_evaluate`, and the prover's `solve` and `link`) and a
-budget of calls, 12 by default. Claude decides what to compute, sees each
-result, and follows up on what looks promising. When the budget is spent it
-writes up its findings. The proposer is then given those notes together with
-what the tools actually returned.
+Before proposing, drash therefore gives Claude the tools of remez and a budget
+of tool calls, 12 by default. Claude decides what to compute, sees each result,
+and follows up on what looks promising. When the budget is spent it writes up
+its findings, and the proposer works from those.
+
+**How the step runs.** It is a conversation between drash and Claude, in which
+drash runs the tools on your machine:
+
+1. **drash sends the opening message.** It holds the passage with its study
+   sheet, the question if there is one, what the shared library already holds,
+   and the definitions of 56 tools: remez's 52 exploring tools,
+   `kernel_evaluate` and `kernel_prove`, and the prover's `solve` and `link`.
+2. **Claude replies with tool calls.** It may ask for several at once, for
+   example Atbash and Albam on the same names together with a search for words
+   that share a value.
+3. **drash runs each call** through remez and sends all the results back in one
+   message. A long result is shortened. A call that fails comes back as an
+   error that Claude can read and correct.
+4. **Claude reads the results and chooses what to do next:** follow a lead,
+   check how rare a link is, try something else, or stop.
+5. **This repeats until the budget is spent or Claude stops asking.** The budget
+   counts tool calls, not rounds: twelve calls asked for four at a time take
+   three rounds. When no calls are left, the next request has the tools
+   switched off, so Claude has to write up.
+6. **Claude writes its findings:** what it found, with the exact Hebrew and
+   numbers; how rare each is, if it checked; and what it looked for and did not
+   find.
+
+The proposer is then a fresh request to Claude, with no tools and no memory of
+the conversation above. It is given two things from it: Claude's notes, and the
+results the tools returned. The notes are a reading of the results; the results
+are what was computed.
+
+**What the explorer is told to look for.** Its instructions point it at the
+things a reader cannot see by eye: substitutions that turn a key word into
+another word of the text; reckonings beyond the ordinary value; the first, last
+and spaced letters of words and verses; the size and shape of the passage; and,
+for anything it finds, how rare it is. Which of these to try, and on which
+words, is its own choice. The instructions are `EXPLORER_SYSTEM` in
+[prompts.py](src/drash/prompts.py), and the loop is `explore` in
+[llm.py](src/drash/llm.py).
 
 On Genesis 17:1-8, earlier runs without the tools kept arriving at
 rearrangements of single words. With them
@@ -285,8 +320,9 @@ rearrangement. The one proved:
   for finding things. A theorem built on a finding goes to the kernel like any
   other, and the judge is not shown the findings.
 - **It costs more.** Each round of tool calls is another request to the model,
-  with the conversation so far. The run above took 9 requests and about 31,000
-  output tokens, against 6 and 24,000 for a run without exploring.
+  with the conversation so far. The run above made its 12 calls in three
+  rounds and a fourth request to write up; in all it took 9 requests and about
+  31,000 output tokens, against 6 and 24,000 for a run without exploring.
   `--explore 6` is cheaper, and `--no-explore` skips the stage.
 - **It is recorded.** Every call, its arguments and a shortened result are in
   `run.json` under `exploration`, with the model's notes. The Record at the end
