@@ -30,7 +30,7 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/timhwang/drash"
 Documentation = "https://github.com/timhwang/drash#readme"
-"Shared library" = "https://timhwang.github.io/masorah/"
+"Shared library" = "https://masorah.dev"
 
 [project.optional-dependencies]
 dev = ["pytest"]
