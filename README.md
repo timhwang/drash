@@ -3,8 +3,17 @@
 An AI-driven exegesis generator for the Torah. Give it a passage, a question,
 or both. Claude proposes theorems that would be theologically interesting to
 investigate, a judge model scores them and the set is refined, and then the
-best one is handed to [remez](../remez) to be proved, checked, and explained in
+best one is handed to [remez](https://github.com/timhwang/remez) to be proved, checked, and explained in
 plain English. A very short exegesis of the result closes the report.
+
+```bash
+pip install drash
+```
+
+Drash is on [PyPI](https://pypi.org/project/drash/), and installing it also
+installs [remez](https://pypi.org/project/remez/). Results that have been
+submitted to the shared library can be read at
+[masorah.dev](https://masorah.dev).
 
 *Drash* (דרש, "exposition") is the third of the four traditional levels of
 reading the Torah: the level of searching a verse for what it teaches. Its
