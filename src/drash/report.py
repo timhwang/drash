@@ -13,8 +13,8 @@ import re
 
 from .pipeline import Run
 
-_PREFERENCE = {"either": "known teachings and new findings alike", "new": "new findings",
-               "known": "known teachings"}
+_NOVELTY = {"either": "known teachings and new findings alike", "new": "new findings", "known": "known teachings"}
+_STYLE = {"deep": "deep, reaching beyond one word against another", "simple": "simple, one relation between two words"}
 _STATUS = {"proved": "proved", "not proved": "not proved", "not tried": "not tried", "malformed": "goal did not parse",
            "in library": "not new"}
 
@@ -67,7 +67,8 @@ def markdown(run: Run) -> str:
     lines += [f"- Run: {run.started}",
               f"- Models: {run.settings.model} (proposing, refining, exegesis), {run.settings.judge_model} (judging), "
               f"effort {run.settings.effort}",
-              f"- Preference: {_PREFERENCE[run.settings.prefer]}",
+              f"- Looking for: {_NOVELTY[run.settings.novelty]}",
+              f"- Style: {_STYLE[run.settings.style]}",
               f"- Text: {run.text.get('title', '')}, {run.text.get('edition', '')}"]
     if run.exploration:
         lines.append(f"- Exploration: {len(run.exploration['calls'])} tool calls before proposing")

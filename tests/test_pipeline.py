@@ -344,7 +344,7 @@ FRESH = proposal("A fresh find", "mishkal(פניו, עולם)", "mixed")
 
 def preferring(prefer, novelty):
     llm = Scripted(propose=[{"candidates": [KNOWN, FRESH]}], judge=[judged({"a1": 4, "a2": 3}, novelty)], exegesis=[EXEGESIS])
-    return generate("Genesis 17:1-8", llm, Settings(rounds=0, prefer=prefer)), llm
+    return generate("Genesis 17:1-8", llm, Settings(rounds=0, novelty=prefer)), llm
 
 
 def test_preference_decides_whether_a_new_finding_outranks_a_known_teaching():
@@ -357,7 +357,9 @@ def test_preference_decides_whether_a_new_finding_outranks_a_known_teaching():
     assert either[0].overall == pytest.approx(0.80 * 4 + 0.20 * 1) and either[1].overall == pytest.approx(0.80 * 3 + 0.20 * 4)
     assert preferring("new", novelty)[0].chosen == "a2"
     with pytest.raises(ValueError):
-        generate("Genesis 1:1", Scripted(), Settings(prefer="novel"))
+        generate("Genesis 1:1", Scripted(), Settings(novelty="novel"))
+    with pytest.raises(ValueError, match="style must be one of deep, simple"):
+        generate("Genesis 1:1", Scripted(), Settings(style="plain"))
 
 
 def test_every_stage_is_told_what_is_wanted_and_what_is_claimed():
@@ -376,8 +378,9 @@ def test_every_stage_is_told_what_is_wanted_and_what_is_claimed():
 def test_the_report_says_whether_the_theorem_is_known_or_new():
     assert "*Known or new.* A known teaching: a midrash, Bereshit Rabbah." in report.markdown(preferring("known", None)[0])
     new = report.markdown(preferring("new", {"a1": 1, "a2": 5})[0])
-    assert "*Known or new.* New: the model knows of no earlier source for it." in new and "- Preference: new findings" in new
-    assert "- Preference: known teachings and new findings alike" in report.markdown(preferring("either", None)[0])
+    assert "*Known or new.* New: the model knows of no earlier source for it." in new and "- Looking for: new findings" in new
+    both = report.markdown(preferring("either", None)[0])
+    assert "- Looking for: known teachings and new findings alike\n- Style: deep, reaching beyond one word" in both
 
 
 def test_a_source_is_kept_only_for_a_known_teaching(tmp_path, monkeypatch):
@@ -387,9 +390,9 @@ def test_a_source_is_kept_only_for_a_known_teaching(tmp_path, monkeypatch):
     assert (result.candidates[0].standing, result.candidates[0].source) == ("new", "")
     script = dict(propose=[{"candidates": [FRESH]}], judge=[judged({"a1": 4})], exegesis=[EXEGESIS])
     monkeypatch.setattr(cli, "Claude", lambda: Scripted(**script))
-    assert cli.main(["Genesis 17:1-8", "--prefer", "new", "--rounds", "0", "--out", str(tmp_path), "--quiet"]) == 0
+    assert cli.main(["Genesis 17:1-8", "--novelty", "new", "--rounds", "0", "--out", str(tmp_path), "--quiet"]) == 0
     saved = json.loads(next(tmp_path.glob("*/run.json")).read_text(encoding="utf-8"))
-    assert saved["settings"]["prefer"] == "new" and saved["candidates"][0]["scores"]["novelty"] == 4
+    assert saved["settings"]["novelty"] == "new" and saved["settings"]["style"] == "deep" and saved["candidates"][0]["scores"]["novelty"] == 4
 
 
 # -- a segulah ---------------------------------------------------------------------------------------
@@ -742,3 +745,79 @@ def test_the_tool_conversation():
             "explore", "S", "U", tools, lambda *a: pytest.fail("a cut-off call must not run"), model="m", effort="low",
             limit=2)
 
+
+
+# -- style: deep theorems or simple ones -----------------------------------------------------------------------------
+
+def test_the_simple_style_changes_what_is_asked_for_and_how_it_is_weighed():
+    plain = proposal("Delight rearranged", "permutation(ענג, נגע)", "tzeruf")
+    further = proposal("Seven and twenty-eight",
+                       'word_count(torah("Genesis 1:1")) = 7 and length(torah("Genesis 1:1")) = 28', "mixed")
+    scores, substance = {"a1": 4, "a2": 3}, {"a1": 1, "a2": 5}  # the plain one is more interesting, the other reaches further
+
+    def study(explore=0, **settings):
+        llm = Scripted(explore=[EXPLORED], propose=[{"candidates": [plain, further]}], refine=[{"candidates": [plain]}],
+                       judge=[judged(scores, substance=substance), judged({"b1": 4})], exegesis=[EXEGESIS])
+        return generate("Genesis 1:1", llm, Settings(rounds=1, explore=explore, **settings)), llm
+
+    deep, asked = study()
+    overall = lambda result: {c["id"]: c["overall"] for c in result.history[0]}
+    assert overall(deep) == {"a1": pytest.approx(0.4 * 4 + 0.4 * 1 + 0.2 * 4), "a2": pytest.approx(0.4 * 3 + 0.4 * 5 + 0.2 * 3)}
+    assert all("Simple theorems are wanted" not in call["user"] and "wants simple theorems" not in call["user"]
+               for call in asked.asked)
+    assert "- Style: deep, reaching beyond one word against another" in report.markdown(deep)
+
+    simple, asked = study(explore=4, style="simple")
+    assert overall(simple) == overall(deep)  # the same scores weigh the same: style does not touch the weights
+    # what changes is what is asked for, and that the judge is told to read substance as strength, not reach
+    by_stage = {call["stage"]: call["user"] for call in asked.asked if call["stage"] != "judge"}
+    judge = next(call["user"] for call in asked.asked if call["stage"] == "judge")
+    assert "This study wants simple theorems: one relation between two words or phrases." in judge
+    assert "Do not mark a proposal down for being a single relation" in judge
+    for stage in ("propose", "refine"):
+        assert "Simple theorems are wanted here." in by_stage[stage]
+        assert "The limit on plain rearrangements does not apply here" in by_stage[stage]
+        assert "Both kinds are welcome here" in by_stage[stage]  # what is said about novelty is still said
+    assert "Simple theorems are wanted in this study: single moves that connect two words." in by_stage["explore"]
+    assert "prover_link with depth 1" in by_stage["explore"]
+    assert "- Looking for: known teachings and new findings alike\n- Style: simple, one relation between two words" in \
+        report.markdown(simple)
+
+
+def test_novelty_and_style_are_set_independently():
+    assert prompts.NOVELTY == ("either", "new", "known") == tuple(prompts.WEIGHTS) and prompts.STYLES == ("deep", "simple")
+    assert not hasattr(prompts, "weights")  # the weights are WEIGHTS[novelty] and nothing else
+    # a run can be both: simple theorems, and new ones; novelty sets the weights whatever the style
+    scores, novel = {"a1": 4, "a2": 3}, {"a1": 1, "a2": 5}
+    for style in prompts.STYLES:
+        llm = Scripted(propose=[{"candidates": [KNOWN, FRESH]}], judge=[judged(scores, novel)], exegesis=[EXEGESIS])
+        ranked = generate("Genesis 17:1-8", llm, Settings(rounds=0, novelty="new", style=style)).candidates
+        assert [(c.id, c.overall) for c in ranked] == [("a2", pytest.approx(0.30 * 3 + 0.35 * 3 + 0.35 * 5)),
+                                                       ("a1", pytest.approx(0.30 * 4 + 0.35 * 4 + 0.35 * 1))]
+    llm = Scripted(propose=[{"candidates": [FRESH]}], judge=[judged({"a1": 4})], exegesis=[EXEGESIS])
+    result = generate("Genesis 17:1-8", llm, Settings(rounds=0, novelty="new", style="simple"))
+    asked = llm.asked[0]["user"]
+    assert "New findings are wanted here." in asked and "Simple theorems are wanted here." in asked
+    text = report.markdown(result)
+    assert "- Looking for: new findings\n- Style: simple, one relation between two words" in text
+
+
+def test_style_and_novelty_on_the_command_line(tmp_path, monkeypatch, capsys):
+    made = []
+
+    def scripted():
+        made.append(Scripted(propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 4})], exegesis=[EXEGESIS]))
+        return made[-1]
+    monkeypatch.setattr(cli, "Claude", scripted)
+    assert cli.main(["Genesis 1:1", "--style", "simple", "--novelty", "known", "--rounds", "0", "--out", str(tmp_path),
+                     "--quiet"]) == 0
+    saved = json.loads(next(tmp_path.iterdir()).joinpath("run.json").read_text())
+    assert (saved["settings"]["style"], saved["settings"]["novelty"]) == ("simple", "known")
+    asked = made[-1].asked[1]["user"]  # asked[0] is the exploration
+    assert "Simple theorems are wanted here." in asked and "test teachings already in the tradition" in asked
+    with pytest.raises(SystemExit):
+        cli.main(["Genesis 1:1", "--style", "plain"])
+    capsys.readouterr()
+    with pytest.raises(SystemExit):  # the old option says where it went
+        cli.main(["Genesis 1:1", "--prefer", "new"])
+    assert "--prefer is now two options: --novelty (either, new, known) and --style (deep, simple)" in capsys.readouterr().err

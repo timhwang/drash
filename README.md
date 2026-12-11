@@ -125,17 +125,17 @@ novelty. The report carries the result:
 
 > *Known or new.* New: the model knows of no earlier source for it.
 
-`--prefer` chooses what a run looks for:
+`--novelty` chooses which a run looks for:
 
 | | What the proposer is asked for | Weight of novelty |
 |---|---|---|
-| `--prefer either` (default) | Both kinds | 20% |
-| `--prefer new` | Mostly new connections, written as open goals for the prover to search | 35% |
-| `--prefer known` | Known readings, stated precisely, each with its source | 0% |
+| `--novelty either` (default) | Both kinds | 20% |
+| `--novelty new` | Mostly new connections, written as open goals for the prover to search | 35% |
+| `--novelty known` | Known readings, stated precisely, each with its source | 0% |
 
-The same passage shows the difference. On Genesis 17:1-8 with no preference,
+The same passage shows the difference. On Genesis 17:1-8 with the default,
 an earlier run's winner was the midrash that reads בהבראם ("when they were created") as "for
-Abraham". With `--prefer new`
+Abraham". With `--novelty new`
 ([report](examples/genesis-17-new-findings/report.md)) the top proposal was an
 open search for an anagram of בריתי ("my covenant"); the prover found none, so
 that was set aside, and the next was proved: תמים ("whole", God's charge to
@@ -147,12 +147,46 @@ be found in the text and cannot be recalled; that is why they are best
 proposed as open goals, and why a run may fall through to its second or third
 candidate.
 
+## Deep theorems and simple ones
+
+A theorem can take on a lot or a little. `--style` chooses, and it is separate
+from `--novelty`, so a run can ask for any combination.
+
+| | What the proposer is asked for |
+|---|---|
+| `--style deep` (default) | Theorems that reach beyond one word against another: several facts that point the same way, a claim about a whole passage, a link that says how rare it is. At most two of a set may be plain rearrangements |
+| `--style simple` | One clear relation between two words, stated in a line: a rearrangement, a substitution, an equal value |
+
+The two styles on real passages:
+
+> **Deep** (Genesis 17:1-8). Of the 99 words of the passage, the 50th, the
+> exact middle word, is אברם (Abram), in the phrase 'your name shall no longer
+> be called Abram'. Three words later comes the new name אברהם (Abraham).
+
+> **Simple** (Genesis 28:10-22). The letters of שער ('gate', from 'this is the
+> gate of heaven') rearrange into עשר ('a tenth', from Jacob's vow).
+
+`--style simple` changes what is asked for at three points:
+
+- **The proposer** is asked for single relations, and the limit on plain
+  rearrangements is lifted.
+- **The judge** is told to score substance on the strength of the relation
+  alone (rearrangement strongest, then equal value with equal length, then
+  equal value alone), without marking a theorem down for being a single
+  relation. The weights of the scores do not change.
+- **The exploration** is pointed at one-step links between the passage's key
+  words and other words of the Torah, which is how a substitution that lands
+  on a real word gets found.
+
+`--style simple --no-explore` is the cheapest form, and is closest to how drash
+worked before exploration existed.
+
 ## How proposals are scored
 
 The judge gives each proposal three scores, each a whole number from 1 (poor)
 to 5 (excellent), and answers one yes-or-no question. The overall score is the
 weighted average of the three, so it also runs from 1 to 5. The weights depend
-on `--prefer`:
+on `--novelty`:
 
 | Score | The question | either | new | known |
 |---|---|---|---|---|
@@ -160,8 +194,12 @@ on `--prefer`:
 | Substance | Is it more than a coincidence, and more than one word set against another? | 40% | 35% | 50% |
 | Novelty | Is it a connection not already found in the tradition? | 20% | 35% | 0% |
 
-A proposal scoring 4, 3, 2 with no preference gets 0.40×4 + 0.40×3 + 0.20×2 =
-3.20.
+`--style` does not change these weights. It changes what the proposer is asked
+for and how the judge reads substance (see above), and the same three scores
+are weighed the same way.
+
+A proposal scoring 4, 3, 2 with the default settings gets 0.40×4 + 0.40×3 +
+0.20×2 = 3.20.
 
 **Substance** is what keeps a run from settling on the easiest kind of theorem.
 It weighs how strong the relation is (a rearrangement is stronger than an equal
@@ -169,8 +207,8 @@ value) together with how far the claim reaches. A plain rearrangement of one
 word into another, with nothing more, scores 1. Joining two independent
 observations scores 3. Several facts that point the same way, a claim about a
 whole passage (every, none, the only, exactly this many), or a link that says
-how rare it is, scores 5. The proposer is also told that at most two of its
-proposals may be plain rearrangements.
+how rare it is, scores 5. In the deep style the proposer is also told that at
+most two of its proposals may be plain rearrangements.
 
 **The yes-or-no question** is whether the formal goal says what the plain
 statement says. It is not averaged in. A proposal that fails it is ranked below
@@ -224,7 +262,9 @@ drash "Genesis 1:1-5"                                          # a passage
 drash --question "Why is Jacob renamed Israel?"                # a question, across the whole Torah
 drash "Genesis 32" --question "Why is Jacob renamed Israel?"   # a question, within one passage
 drash Torah                                                    # everything, with no question
-drash "Genesis 17" --prefer new                                # look for connections not in the tradition
+drash "Genesis 17" --novelty new                               # look for connections not in the tradition
+drash "Genesis 17" --style simple                              # one relation between two words, stated in a line
+drash "Genesis 17" --style simple --novelty new                # both at once
 ```
 
 With a question, every stage works toward it: the model chooses what to read
@@ -234,7 +274,8 @@ down proposals that do not, and the reflection speaks to it.
 | Option | Default | Meaning |
 |---|---|---|
 | `-q`, `--question TEXT` | none | An open question to start from. With no passage given, the whole Torah is the field |
-| `--prefer KIND` | `either` | Look for `new` findings, `known` teachings, or `either` |
+| `--novelty KIND` | `either` | Look for `new` findings, `known` teachings, or `either` |
+| `--style KIND` | `deep` | `deep` theorems that reach beyond one word against another, or `simple` ones that state one relation |
 | `--explore N` | 12 | Tool calls the model may make to explore the passage before proposing. See below |
 | `--no-explore` | | Propose from the text alone, with no tools |
 | `--library NAME` | `masorah` | The shared library to consult so that the run does not repeat it. See below |
@@ -434,7 +475,8 @@ looked up are in `run.json`.
 from drash import Claude, Settings, generate, report, shelf
 
 run = generate("Genesis 17:1-8", Claude(), Settings(candidates=6, rounds=1))
-run = generate("Genesis 17:1-8", Claude(), Settings(prefer="new", explore=12))   # explore with the tools first
+run = generate("Genesis 17:1-8", Claude(), Settings(novelty="new", explore=12))  # explore with the tools first
+run = generate("Genesis 28:10-22", Claude(), Settings(style="simple"))             # one relation between two words
 run = generate("Torah", Claude(), question="Why is Jacob renamed Israel?")
 run = generate("Genesis 32", Claude(), library=shelf.load("masorah"))   # do not repeat the shared library
 run.theorem["statement"], run.theorem["proof"]     # what was proved, or run.theorem is None

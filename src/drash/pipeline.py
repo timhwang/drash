@@ -41,7 +41,8 @@ class Settings:
     model: str = DEFAULT_MODEL  # proposes, refines and writes the exegesis
     judge_model: str = DEFAULT_MODEL
     effort: str = "high"
-    prefer: str = "either"  # "new" findings, "known" teachings, or "either"
+    novelty: str = "either"  # look for "new" findings, "known" teachings, or "either"
+    style: str = "deep"  # "deep": theorems that reach beyond one word against another; "simple": one relation
     segulah: bool = False  # open the work with a traditional text for protection and a good outcome
     explore: int = 0  # tool calls the model may make to explore the passage before proposing; 0 for none
 
@@ -105,8 +106,10 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     there, and nothing already there is attempted or reported as a result.
     """
     settings = settings or Settings()
-    if settings.prefer not in prompts.PREFERENCES:
-        raise ValueError(f"prefer must be one of {', '.join(prompts.PREFERENCES)}")
+    if settings.novelty not in prompts.NOVELTY:
+        raise ValueError(f"novelty must be one of {', '.join(prompts.NOVELTY)}")
+    if settings.style not in prompts.STYLES:
+        raise ValueError(f"style must be one of {', '.join(prompts.STYLES)}")
     question = " ".join(question.split()) if question and question.strip() else None
     recited = segulot.choose().to_json() if settings.segulah else None
     if recited:  # before anything else is done
@@ -135,7 +138,7 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     if settings.explore > 0:
         log(f"exploring with the tools (up to {settings.explore} calls)")
         explored = llm.explore("explore", prompts.EXPLORER_SYSTEM,
-                               prompts.explore(passage, settings.explore, question, shown),
+                               prompts.explore(passage, settings.explore, question, shown, settings.style),
                                exploring_tools(),
                                lambda name, arguments: use_tool(name, arguments, log),
                                model=settings.model, effort=settings.effort, limit=settings.explore)
@@ -147,7 +150,8 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
 
     log(f"proposing {settings.candidates} theorems")
     proposed = llm.ask("propose", prompts.proposer_system(),
-                       prompts.propose(passage, settings.candidates, question, settings.prefer, shown, findings),
+                       prompts.propose(passage, settings.candidates, question, settings.novelty, shown, findings,
+                                       settings.style),
                        prompts.CANDIDATES, model=settings.model, effort=settings.effort)
     candidates = _candidates(proposed, round_number=0)
 
@@ -156,16 +160,16 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
             candidate.problems = syntax_problems(candidate.goal)
             candidate.repeats = shelf.repeats(candidate.goal, held)
         log(f"judging round {round_number + 1}" + _malformed_note(candidates))
-        judged = llm.ask("judge", prompts.JUDGE_SYSTEM, prompts.judge(passage, candidates, question), prompts.JUDGEMENTS,
+        judged = llm.ask("judge", prompts.JUDGE_SYSTEM, prompts.judge(passage, candidates, question, settings.style), prompts.JUDGEMENTS,
                          model=settings.judge_model, effort=settings.effort)
-        _apply(candidates, judged, prompts.WEIGHTS[settings.prefer])
+        _apply(candidates, judged, prompts.WEIGHTS[settings.novelty])
         run.history.append([asdict(c) for c in candidates])
         log("  best so far: " + "; ".join(f"{c.title} ({c.overall:.2f})" for c in rank(candidates)[:2]))
         if round_number < settings.rounds:
             log("refining")
             improved = llm.ask("refine", prompts.proposer_system(),
-                               prompts.refine(passage, candidates, settings.candidates, question, settings.prefer,
-                                              shown, findings),
+                               prompts.refine(passage, candidates, settings.candidates, question, settings.novelty,
+                                              shown, findings, settings.style),
                                prompts.CANDIDATES,
                                model=settings.model, effort=settings.effort)
             candidates = _candidates(improved, round_number + 1)

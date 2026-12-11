@@ -17,7 +17,8 @@ examples:
   drash "Exodus 3" --candidates 8 --rounds 2
   drash Torah                       the model first chooses passages to read closely
 
-  drash "Genesis 17" --prefer new   look for connections not already in the tradition
+  drash "Genesis 17" --novelty new  look for connections not already in the tradition
+  drash "Genesis 17" --style simple one relation between two words, e.g. a rearrangement
 
   starting from a question:
   drash --question "Why is Jacob renamed Israel?"                 across the whole Torah
@@ -39,9 +40,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("-q", "--question", metavar="TEXT",
                         help="an open question to start from; the model chooses what to read and proposes "
                              "theorems that bear on it")
-    parser.add_argument("--prefer", default="either", choices=("either", "new", "known"),
-                        help="what to look for: 'new' findings not in the tradition, 'known' teachings to "
+    parser.add_argument("--novelty", default="either", choices=("either", "new", "known"),
+                        help="whether to look for 'new' findings not in the tradition, 'known' teachings to "
                              "confirm, or 'either' (default)")
+    parser.add_argument("--style", default="deep", choices=("deep", "simple"),
+                        help="'deep' (default): theorems that join several facts or speak of a whole passage; "
+                             "'simple': one relation between two words, such as a rearrangement")
+    parser.add_argument("--prefer", help=argparse.SUPPRESS)  # the old name of --novelty
     parser.add_argument("--candidates", type=int, default=6, help="theorems to propose (default 6)")
     parser.add_argument("--rounds", type=int, default=1, help="rounds of refinement against the judge (default 1)")
     parser.add_argument("--attempts", type=int, default=3,
@@ -70,8 +75,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error('give a segment of the Torah, a --question, or both')
     reference = args.reference or "Torah"
 
-    settings = Settings(args.candidates, args.rounds, args.attempts, args.model, args.judge_model, args.effort,
-                        args.prefer, args.segulah, 0 if args.no_explore else max(args.explore, 0))
+    if args.prefer:
+        parser.error("--prefer is now two options: --novelty (either, new, known) and --style (deep, simple)")
+    settings = Settings(candidates=args.candidates, rounds=args.rounds, attempts=args.attempts, model=args.model,
+                        judge_model=args.judge_model, effort=args.effort, novelty=args.novelty, style=args.style,
+                        segulah=args.segulah, explore=0 if args.no_explore else max(args.explore, 0))
     log = (lambda message: None) if args.quiet else (lambda message: print(message, file=sys.stderr))
     try:
         held = None if args.no_library else shelf.load(args.library, log)

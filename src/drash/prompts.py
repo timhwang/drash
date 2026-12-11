@@ -61,18 +61,22 @@ EXEGESIS = _object({
     "what_was_shown": {**_STRING, "description": "One plain sentence: what the proof establishes."},
 })
 
-PREFERENCES = ("either", "new", "known")
+#: Two independent settings.  Novelty: whether to look for new findings, known teachings, or either.
+#: Style: deep theorems that reach beyond one word against another, or simple ones that state one relation.
+NOVELTY = ("either", "new", "known")
+STYLES = ("deep", "simple")
 
-#: How much each of the judge's scores counts toward a candidate's overall score, for each
-#: preference between new findings and known teachings.  Each row adds up to 1.
+#: How much each of the judge's scores counts toward a candidate's overall score.  The novelty setting
+#: alone decides this; the style changes what is asked for, not how it is weighed.  Each row adds up to 1.
 WEIGHTS = {
     "either": {"interest": 0.40, "substance": 0.40, "novelty": 0.20},
     "new": {"interest": 0.30, "substance": 0.35, "novelty": 0.35},
     "known": {"interest": 0.50, "substance": 0.50, "novelty": 0.0},
 }
 
-#: How many of a set of proposals may be a plain rearrangement of one word into another.
+#: How many of a set of proposals may be a plain rearrangement of one word into another (deep style).
 PLAIN_REARRANGEMENTS = 2
+
 
 _WANTED = {
     "either": "Both kinds are welcome here: known teachings worth confirming, and new connections.",
@@ -82,6 +86,24 @@ _WANTED = {
     "known": "The aim here is to test teachings already in the tradition. Propose theorems that state known "
              "readings precisely, each with its source.",
 }
+
+#: What the proposer, the judge and the explorer are told, in addition, when the style is simple.
+_SIMPLE_FOR_PROPOSER = (" Simple theorems are wanted here. Each should state one clear relation between two words "
+                        "or phrases of the passage: a rearrangement of letters, a substitution by one table, or an "
+                        "equal value. A clause saying where the second word occurs is welcome; do not join several "
+                        "separate facts into one theorem. The limit on plain rearrangements does not apply here: "
+                        "they are what is asked for. Favour the stronger relations: rearrangement above "
+                        "substitution, substitution above equal value, and equal value with equal length above "
+                        "equal value alone.")
+_SIMPLE_FOR_JUDGE = ("\n\nThis study wants simple theorems: one relation between two words or phrases. Score "
+                     "substance on the strength of that relation alone: rearrangement and exact equality of text "
+                     "are strongest, then equal value with equal length, then equal value alone, with reduced "
+                     "values and chains of operations weakest. Do not mark a proposal down for being a single "
+                     "relation, and do mark down one that piles several separate facts together.")
+_SIMPLE_FOR_EXPLORER = (" Simple theorems are wanted in this study: single moves that connect two words. So look "
+                        "for one-step links between the passage's key words and other words of the Torah "
+                        "(prover_link with depth 1 searches for these, and says how rare each is), and for what "
+                        "a key word becomes under each substitution. Leave the structure of the passage aside.")
 
 # -- the claim language, as the model needs to know it -------------------------
 
@@ -377,17 +399,22 @@ def _findings(findings: str) -> str:
             "be relied on; the notes are the explorer's own reading of them.\n\n" + findings)
 
 
-def propose(passage, count: int, question: str | None = None, prefer: str = "either", library: str = "",
-            findings: str = "") -> str:
+def _wanted(novelty: str, style: str) -> str:
+    return _WANTED[novelty] + (_SIMPLE_FOR_PROPOSER if style == "simple" else "")
+
+
+def propose(passage, count: int, question: str | None = None, novelty: str = "either", library: str = "",
+            findings: str = "", style: str = "deep") -> str:
     aim = f"Propose {count} theorems that bear on the question." if question else f"Propose {count} theorems about it."
     return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_library(library)}"
-            f"\n\n{aim} {_WANTED[prefer]}")
+            f"\n\n{aim} {_wanted(novelty, style)}")
 
 
-def explore(passage, limit: int, question: str | None = None, library: str = "") -> str:
+def explore(passage, limit: int, question: str | None = None, library: str = "", style: str = "deep") -> str:
     aim = ("Explore it with the tools for facts that bear on the question." if question
            else "Explore it with the tools for facts worth building theorems on.")
-    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_library(library)}\n\n{aim} "
+    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_library(library)}\n\n{aim}"
+            f"{_SIMPLE_FOR_EXPLORER if style == 'simple' else ''} "
             f"You have at most {limit} tool calls. Then write your findings.")
 
 
@@ -411,13 +438,14 @@ def _proposal(candidate) -> str:
     return "\n".join(lines)
 
 
-def judge(passage, candidates: list, question: str | None = None) -> str:
-    return (f"{_asked(question)}{reading(passage)}\n\nThe proposals:\n\n" + "\n\n".join(_proposal(c) for c in candidates)
+def judge(passage, candidates: list, question: str | None = None, style: str = "deep") -> str:
+    return (f"{_asked(question)}{reading(passage)}{_SIMPLE_FOR_JUDGE if style == 'simple' else ''}"
+            "\n\nThe proposals:\n\n" + "\n\n".join(_proposal(c) for c in candidates)
             + "\n\nJudge every proposal, using its id.")
 
 
-def refine(passage, candidates: list, count: int, question: str | None = None, prefer: str = "either",
-           library: str = "", findings: str = "") -> str:
+def refine(passage, candidates: list, count: int, question: str | None = None, novelty: str = "either",
+           library: str = "", findings: str = "", style: str = "deep") -> str:
     reviewed = []
     for c in candidates:
         scores = ", ".join(f"{name.replace('_', ' ')} {value}" for name, value in (c.scores or {}).items())
@@ -427,7 +455,7 @@ def refine(passage, candidates: list, count: int, question: str | None = None, p
     return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_library(library)}\n\n"
             f"Your earlier proposals, with a judge's scores (1 to 5) and comments:\n\n"
             + "\n\n".join(reviewed)
-            + f"\n\n{_WANTED[prefer]}"
+            + f"\n\n{_wanted(novelty, style)}"
             + f"\n\nNow give an improved set of {count} theorems. Keep a proposal that is already strong, word for "
               f"word. Repair one that has a fixable flaw, especially a goal the parser rejected or one the judge says does not match its statement. Replace one the library "
               f"already holds with something it does not. Replace one "
