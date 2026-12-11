@@ -32,7 +32,8 @@ kernel accepted a proof of it.
 
 ```mermaid
 flowchart TD
-    P["a passage, a question, or both"] --> A["Claude proposes theorems"]
+    P["a passage, a question, or both"] --> T["Claude explores it with remez's tools"]
+    T -- "computed findings" --> A["Claude proposes theorems"]
     A --> S["each goal is checked for syntax"]
     S --> J["a judge scores every proposal"]
     J -- "scores and comments" --> R["Claude refines the set"]
@@ -49,23 +50,29 @@ flowchart TD
    ordinary value, so the model does not do arithmetic in its head. A long
    segment, or the whole Torah, is not read in full: the model chooses which
    passages to read closely and which words to look up across the text.
-2. **Propose.** Claude is shown what the shared library already holds, and proposes theorems that are not in it. Each has a formal goal in the claim
+2. **Explore.** Claude is given remez's tools and a budget of calls, and works
+   on the passage with them: what a word is worth under another reckoning, what
+   a substitution turns it into, where else a value occurs, how rare a link is.
+   What the tools return is computed, so the next stage can build on facts it
+   could not have seen by eye.
+3. **Propose.** Claude is shown the findings and what the shared library already holds, and proposes theorems that are not in it. Each has a formal goal in the claim
    language of remez, a motivation in prose, and a label saying whether it is
    a known teaching or a new finding. A goal may contain holes (`?x`) for the
    prover to fill, so "which word of this chapter shares the value of this
    name?" is a valid theorem to propose.
-3. **Judge.** A judge scores each proposal from 1 to 5 on theological interest,
-   groundedness in the passage, specificity, formal soundness, robustness
-   (whether it would be more than a coincidence), and novelty. The judge is
+4. **Judge.** A judge scores each proposal from 1 to 5 on interest, substance
+   (whether it is more than a coincidence and more than one word set against
+   another), and novelty, and says whether the formal goal matches the plain
+   statement. The judge is
    told which goals failed to parse. It is not told, and is told not to guess,
    which are true.
-4. **Refine.** The scores and comments go back to the proposer, which keeps,
+5. **Refine.** The scores and comments go back to the proposer, which keeps,
    repairs or replaces each proposal. This repeats for `--rounds` rounds.
-5. **Prove.** The proposals are tried in rank order. The prover fills any holes
+6. **Prove.** The proposals are tried in rank order. The prover fills any holes
    and finds witnesses; the kernel checks the result. If the best fails, the
    next is tried, up to `--attempts`. If none is proved, the report says so and
    claims nothing.
-6. **Explain.** The proved theorem is retold in plain English by
+7. **Explain.** The proved theorem is retold in plain English by
    remez's narrator, and Claude writes a reflection of at most 200 words on
    what it means, with one sentence stating what was proved. The reflection
    presents the reading and does not argue with it: it carries no caveats
@@ -122,8 +129,8 @@ novelty. The report carries the result:
 
 | | What the proposer is asked for | Weight of novelty |
 |---|---|---|
-| `--prefer either` (default) | Both kinds | 15% |
-| `--prefer new` | Mostly new connections, written as open goals for the prover to search | 30% |
+| `--prefer either` (default) | Both kinds | 20% |
+| `--prefer new` | Mostly new connections, written as open goals for the prover to search | 35% |
 | `--prefer known` | Known readings, stated precisely, each with its source | 0% |
 
 The same passage shows the difference. On Genesis 17:1-8 with no preference,
@@ -142,35 +149,48 @@ candidate.
 
 ## How proposals are scored
 
-The judge gives each proposal six scores, each a whole number from 1 (poor) to
-5 (excellent). The overall score is their weighted average, so it also runs
-from 1 to 5. The weights depend on `--prefer`:
+The judge gives each proposal three scores, each a whole number from 1 (poor)
+to 5 (excellent), and answers one yes-or-no question. The overall score is the
+weighted average of the three, so it also runs from 1 to 5. The weights depend
+on `--prefer`:
 
-| Criterion | The question | either | new | known |
+| Score | The question | either | new | known |
 |---|---|---|---|---|
-| Theological interest | Would establishing it tell a serious reader something about the passage? | 30% | 25% | 35% |
-| Formal soundness | Is the goal well formed, does it say what the plain statement says, can a prover settle it? | 20% | 15% | 20% |
-| Novelty | Is it a connection not already found in the tradition? | 15% | 30% | 0% |
-| Robustness | If it holds, is it more than a coincidence? | 15% | 15% | 15% |
-| Groundedness | Does it arise from this passage, and is the motivation accurate and understandable? | 10% | 10% | 15% |
-| Specificity | Is it a definite claim whose truth is not obvious in advance? | 10% | 5% | 15% |
+| Interest | Would establishing it tell a serious reader something about this passage, and does it grow out of the passage? | 40% | 30% | 50% |
+| Substance | Is it more than a coincidence, and more than one word set against another? | 40% | 35% | 50% |
+| Novelty | Is it a connection not already found in the tradition? | 20% | 35% | 0% |
 
-A proposal scoring 4, 3, 2, 4, 5, 3 in the order above, with no preference,
-gets 0.30×4 + 0.20×3 + 0.15×2 + 0.15×4 + 0.10×5 + 0.10×3 = 3.50.
+A proposal scoring 4, 3, 2 with no preference gets 0.40×4 + 0.40×3 + 0.20×2 =
+3.20.
 
-Three things about the score are worth knowing:
+**Substance** is what keeps a run from settling on the easiest kind of theorem.
+It weighs how strong the relation is (a rearrangement is stronger than an equal
+value) together with how far the claim reaches. A plain rearrangement of one
+word into another, with nothing more, scores 1. Joining two independent
+observations scores 3. Several facts that point the same way, a claim about a
+whole passage (every, none, the only, exactly this many), or a link that says
+how rare it is, scores 5. The proposer is also told that at most two of its
+proposals may be plain rearrangements.
+
+**The yes-or-no question** is whether the formal goal says what the plain
+statement says. It is not averaged in. A proposal that fails it is ranked below
+every proposal that passes, and in a refinement round the proposer is told to
+repair it.
+
+Four things about the score are worth knowing:
 
 - **It is a model's opinion.** The numbers come from one request to the judge
   model, which sees all the proposals together. Run it again and they will
   differ somewhat.
 - **It says nothing about truth.** The judge is told not to work out whether a
   theorem holds. A high score means "worth trying", and the kernel then decides.
-- **Syntax overrides it.** A goal that does not parse is never attempted,
-  whatever it scored.
-
-Novelty is scored apart from robustness on purpose. A connection nobody has
-noticed may be unnoticed because it is a coincidence, and the judge records
-that under robustness, not by marking novelty down.
+- **Some things outrank it.** A goal that does not parse is never attempted. One
+  already in the library is never attempted either. One that does not match
+  its statement is tried only after those that do.
+- **It is kept short on purpose.** An earlier version had seven scores. Across
+  eleven runs they moved together, and three scores chose the same winner
+  every time. The judge's written critique and suggestion, which the
+  refinement round runs on, say what the numbers leave out.
 
 The score is used for two things: it is sent back to the proposer, with the
 judge's comments, for the refinement round; and it sets the order in which
@@ -215,6 +235,8 @@ down proposals that do not, and the reflection speaks to it.
 |---|---|---|
 | `-q`, `--question TEXT` | none | An open question to start from. With no passage given, the whole Torah is the field |
 | `--prefer KIND` | `either` | Look for `new` findings, `known` teachings, or `either` |
+| `--explore N` | 12 | Tool calls the model may make to explore the passage before proposing. See below |
+| `--no-explore` | | Propose from the text alone, with no tools |
 | `--library NAME` | `masorah` | The shared library to consult so that the run does not repeat it. See below |
 | `--no-library` | | Do not consult a library |
 | `--segulah` | off | Open the work with a segulah and append it to the report. See below |
@@ -232,6 +254,43 @@ on an error.
 **Each run calls the API several times and is billed to your account.** The
 example above took 6 calls and about 24,000 output tokens. More candidates and
 more rounds cost more, roughly in proportion.
+
+### Exploring with the tools
+
+A model reading a passage can see that two words share their letters. It
+cannot see what a word becomes under Atbash, or what its letters' names add up
+to, or how many other words share its value. So left to itself it proposes what
+it can see, and nearly every theorem comes out as a rearrangement.
+
+Before proposing, drash therefore gives Claude the tools of remez (all 52
+exploring tools, `kernel_evaluate`, and the prover's `solve` and `link`) and a
+budget of calls, 12 by default. Claude decides what to compute, sees each
+result, and follows up on what looks promising. When the budget is spent it
+writes up its findings. The proposer is then given those notes together with
+what the tools actually returned.
+
+On Genesis 17:1-8, earlier runs without the tools kept arriving at
+rearrangements of single words. With them
+([report](examples/genesis-17-explored/report.md)) the model counted the
+passage, tried Atbash and Albam on its names (and found nothing), looked up
+which verses share a value, and proposed six theorems of which one was a
+rearrangement. The one proved:
+
+> **The old name stands at the exact center of the speech.** Of the 99 words of
+> Genesis 17:1–8, the 50th, the exact middle word with 49 words on each side,
+> is אברם (Abram), in the phrase 'your name shall no longer be called Abram'.
+> Three words later comes the new name אברהם (Abraham).
+
+- **Nothing found this way is taken as proved.** The tools and the prover are
+  for finding things. A theorem built on a finding goes to the kernel like any
+  other, and the judge is not shown the findings.
+- **It costs more.** Each round of tool calls is another request to the model,
+  with the conversation so far. The run above took 9 requests and about 31,000
+  output tokens, against 6 and 24,000 for a run without exploring.
+  `--explore 6` is cheaper, and `--no-explore` skips the stage.
+- **It is recorded.** Every call, its arguments and a shortened result are in
+  `run.json` under `exploration`, with the model's notes. The Record at the end
+  of a report says how many calls were made.
 
 ### Not repeating what is already proved
 
@@ -339,7 +398,7 @@ looked up are in `run.json`.
 from drash import Claude, Settings, generate, report, shelf
 
 run = generate("Genesis 17:1-8", Claude(), Settings(candidates=6, rounds=1))
-run = generate("Genesis 17:1-8", Claude(), Settings(prefer="new"))
+run = generate("Genesis 17:1-8", Claude(), Settings(prefer="new", explore=12))   # explore with the tools first
 run = generate("Torah", Claude(), question="Why is Jacob renamed Israel?")
 run = generate("Genesis 32", Claude(), library=shelf.load("masorah"))   # do not repeat the shared library
 run.theorem["statement"], run.theorem["proof"]     # what was proved, or run.theorem is None
@@ -356,7 +415,7 @@ print(report.markdown(run))
   presents a reading, and the critique is left to the reader. The judge's
   criticisms of each proposal, including the one chosen, are in `run.json`.
 - **Proved does not mean significant.** A theorem can be true and trivial. The
-  judge scores robustness, but the judge is a model too.
+  judge scores substance, but the judge is a model too.
 - **The judge and the proposer are the same model by default.** A different
   `--judge-model` gives a more independent opinion.
 - **Refinement does not always raise the score.** Only the last round's
@@ -375,7 +434,7 @@ print(report.markdown(run))
 | [pipeline.py](src/drash/pipeline.py) | The stages in order, and the two mechanical steps: the syntax check and the call to the prover |
 | [prompts.py](src/drash/prompts.py) | What the model is told at each stage, the judge's criteria and weights, and the reply formats |
 | [passage.py](src/drash/passage.py) | Loading the text, the study sheet, the outline for long segments, and looking words up across the text |
-| [llm.py](src/drash/llm.py) | The one way the model is called, and token accounting |
+| [llm.py](src/drash/llm.py) | The two ways the model is called (one request with a fixed reply shape; a conversation with tools), and token accounting |
 | [report.py](src/drash/report.py) | The report, the full record, and the theorem file |
 | [shelf.py](src/drash/shelf.py) | Reading the shared library, and deciding whether a claim is already in it |
 | [segulah.py](src/drash/segulah.py) | The texts `--segulah` chooses from |

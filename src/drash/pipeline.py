@@ -19,6 +19,7 @@ theorem's truth is used.
 from __future__ import annotations
 
 import datetime
+import json
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable
 
@@ -42,6 +43,7 @@ class Settings:
     effort: str = "high"
     prefer: str = "either"  # "new" findings, "known" teachings, or "either"
     segulah: bool = False  # open the work with a traditional text for protection and a good outcome
+    explore: int = 0  # tool calls the model may make to explore the passage before proposing; 0 for none
 
 
 @dataclass
@@ -56,7 +58,8 @@ class Candidate:
     standing: str = "new"  # "known": a teaching already in the tradition; "new": not placed in any source
     source: str = ""  # for a known teaching, where the proposer says it comes from
     problems: list = field(default_factory=list)  # why the goal cannot be attempted, if it cannot
-    scores: dict | None = None
+    scores: dict | None = None  # the judge's three scores: interest, substance, novelty
+    faithful: bool = True  # whether the judge found that the goal says what the plain statement says
     critique: str = ""
     suggestion: str = ""
     overall: float = 0.0
@@ -82,6 +85,7 @@ class Run:
     kernel: str = kernel.VERSION
     segulah: dict | None = None  # the text recited before the work began, if one was asked for
     library: dict | None = None  # the shared library consulted so as not to repeat it, if there was one
+    exploration: dict | None = None  # what the model found with the tools before proposing, if it explored
 
     def to_json(self) -> dict:
         return asdict(self)
@@ -126,10 +130,24 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
         passages.look_up(passage, chosen.get("terms") or [])
         log("reading " + ", ".join(passage.reading))
 
-    log(f"proposing {settings.candidates} theorems")
     shown = shelf.listing(library, passage)  # what the library already holds, for the model to steer clear of
+    findings = ""
+    if settings.explore > 0:
+        log(f"exploring with the tools (up to {settings.explore} calls)")
+        explored = llm.explore("explore", prompts.EXPLORER_SYSTEM,
+                               prompts.explore(passage, settings.explore, question, shown),
+                               exploring_tools(),
+                               lambda name, arguments: use_tool(name, arguments, log),
+                               model=settings.model, effort=settings.effort, limit=settings.explore)
+        run.exploration = {"notes": explored["notes"],
+                           "calls": [{"tool": call["tool"], "input": call["input"],
+                                      "result": _shortened(call["result"], 1500)} for call in explored["calls"]]}
+        findings = _findings(explored) if explored["calls"] or explored["notes"] else ""
+        log(f"  {len(explored['calls'])} tool calls made")
+
+    log(f"proposing {settings.candidates} theorems")
     proposed = llm.ask("propose", prompts.proposer_system(),
-                       prompts.propose(passage, settings.candidates, question, settings.prefer, shown),
+                       prompts.propose(passage, settings.candidates, question, settings.prefer, shown, findings),
                        prompts.CANDIDATES, model=settings.model, effort=settings.effort)
     candidates = _candidates(proposed, round_number=0)
 
@@ -147,7 +165,7 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
             log("refining")
             improved = llm.ask("refine", prompts.proposer_system(),
                                prompts.refine(passage, candidates, settings.candidates, question, settings.prefer,
-                                              shown),
+                                              shown, findings),
                                prompts.CANDIDATES,
                                model=settings.model, effort=settings.effort)
             candidates = _candidates(improved, round_number + 1)
@@ -187,6 +205,44 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     return run
 
 # -- the mechanical parts -------------------------------------------------------
+
+def exploring_tools() -> list:
+    """The tools the exploring model is offered: remez's exploring tools, the prover, and the kernel's evaluator.
+
+    The notebook tools are left out (the run keeps its own record), and so is
+    the tool that lists the whole claim language, which costs a call and tells
+    the explorer nothing about the passage.
+    """
+    return [tool for tool in remez.agent.tool_definitions(session_tools=False) if tool["name"] != "kernel_vocabulary"]
+
+
+def use_tool(name: str, arguments: dict, log: Callable[[str], None] = lambda message: None) -> dict:
+    """Run one of remez's tools for the exploring model.  Whatever goes wrong comes back as ``{"error": ...}``.
+
+    These are the exploring tools and the prover: they find things, and nothing
+    they return is taken as proved.  A theorem built on a finding still has to
+    get past the kernel like any other.
+    """
+    shown = ", ".join(f"{key}={value}" for key, value in arguments.items() if key != "note")
+    log(f"  {name}({shown[:120]})")
+    try:
+        return remez.agent.handle(name, arguments, max_rows=30, max_chars=3000)
+    except Exception as error:  # a tool given arguments it cannot use: the model is told, and can try again
+        return {"error": f"{type(error).__name__}: {error}"}
+
+
+def _shortened(result: Any, limit: int) -> str:
+    text = json.dumps(result, ensure_ascii=False)
+    return text if len(text) <= limit else text[:limit] + " … (shortened)"
+
+
+def _findings(explored: dict) -> str:
+    """What exploring turned up, for the proposer: the model's notes, then what the tools actually returned."""
+    lines = ["Notes:", explored["notes"] or "(none written)", "", "Tool results:"]
+    for call in explored["calls"]:
+        asked = ", ".join(f"{key}={value}" for key, value in call["input"].items() if key != "note")
+        lines.append(f"- {call['tool']}({asked}) → {_shortened(call['result'], 700)}")
+    return "\n".join(lines)
 
 def syntax_problems(goal: str) -> list[str]:
     """Why a goal cannot even be attempted, if it cannot.  Says nothing about whether it is true."""
@@ -238,8 +294,13 @@ def prove(goal: str, held: dict | None = None) -> dict:
 
 
 def rank(candidates: list) -> list:
-    """Best first.  A goal that cannot be attempted, or is already in the library, goes to the bottom."""
-    return sorted(candidates, key=lambda c: (bool(c.problems), bool(c.repeats), -c.overall))
+    """Best first, by the judge's weighted score.
+
+    Three things outrank the score.  A goal that cannot be attempted goes to
+    the bottom; above it, one that is already in the library; above that, one
+    whose goal the judge found does not say what its plain statement says.
+    """
+    return sorted(candidates, key=lambda c: (bool(c.problems), bool(c.repeats), not c.faithful, -c.overall))
 
 
 def _candidates(reply: dict, round_number: int) -> list:
@@ -261,6 +322,7 @@ def _apply(candidates: list, reply: dict, weights: dict) -> None:
             candidate.scores, candidate.overall, candidate.critique = None, 0.0, "(not judged)"
             continue
         candidate.scores = {name: int(judgement[name]) for name in weights}
+        candidate.faithful = bool(judgement.get("faithful", True))
         candidate.overall = round(sum(weights[name] * score for name, score in candidate.scores.items()), 2)
         candidate.critique, candidate.suggestion = judgement["critique"].strip(), judgement["suggestion"].strip()
 

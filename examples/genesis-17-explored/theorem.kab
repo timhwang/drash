@@ -1,0 +1,7 @@
+-- Title: The old name stands at the exact center of the speech
+-- Passage: Genesis 17:1-8
+-- Proposed by an AI model; proved by the prover of remez.
+-- Of the 99 words of Genesis 17:1–8, the 50th, the exact middle word with 49 words on each side, is אברם (Abram), in the phrase 'your name shall no longer be called Abram'. Three words later comes the new name אברהם (Abraham).
+
+theorem the_old_name_stands_at_the_exact_center_of_the_speech : word_count(torah("Genesis 17:1-8")) = 99 and word(torah("Genesis 17:1-8"), 50) = אברם and word(torah("Genesis 17:1-8"), 53) = אברהם and word(torah("Genesis 17:5"), 6) = אברם
+by decide

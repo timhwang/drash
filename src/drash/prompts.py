@@ -49,8 +49,8 @@ FOCUS = _object({
 
 JUDGEMENT = _object({
     "id": _STRING,
-    "theological_interest": _SCORE, "groundedness": _SCORE, "specificity": _SCORE,
-    "formal_soundness": _SCORE, "robustness": _SCORE, "novelty": _SCORE,
+    "interest": _SCORE, "substance": _SCORE, "novelty": _SCORE,
+    "faithful": {"type": "boolean", "description": "Whether the formal goal says what the plain statement says."},
     "critique": {**_STRING, "description": "Two or three sentences: the main strength and the main weakness."},
     "suggestion": {**_STRING, "description": "One concrete change that would make it better, or 'keep as is'."},
 })
@@ -66,13 +66,13 @@ PREFERENCES = ("either", "new", "known")
 #: How much each of the judge's scores counts toward a candidate's overall score, for each
 #: preference between new findings and known teachings.  Each row adds up to 1.
 WEIGHTS = {
-    "either": {"theological_interest": 0.30, "formal_soundness": 0.20, "novelty": 0.15, "robustness": 0.15,
-               "groundedness": 0.10, "specificity": 0.10},
-    "new": {"theological_interest": 0.25, "formal_soundness": 0.15, "novelty": 0.30, "robustness": 0.15,
-            "groundedness": 0.10, "specificity": 0.05},
-    "known": {"theological_interest": 0.35, "formal_soundness": 0.20, "novelty": 0.0, "robustness": 0.15,
-              "groundedness": 0.15, "specificity": 0.15},
+    "either": {"interest": 0.40, "substance": 0.40, "novelty": 0.20},
+    "new": {"interest": 0.30, "substance": 0.35, "novelty": 0.35},
+    "known": {"interest": 0.50, "substance": 0.50, "novelty": 0.0},
 }
+
+#: How many of a set of proposals may be a plain rearrangement of one word into another.
+PLAIN_REARRANGEMENTS = 2
 
 _WANTED = {
     "either": "Both kinds are welcome here: known teachings worth confirming, and new connections.",
@@ -144,7 +144,21 @@ _EXAMPLES = """## Examples of well-formed goals
 - exists k in 0..21, wheel(word(torah("Genesis 1:1"), 1), offset=k) = ?x
 - ?f(word(torah("Exodus 3:14"), 5)) = hechrachi(יהוה)
 - forall v in verses(torah("Exodus 14:19-21")), length(v) = 72
-- not occurs(ענג, torah("Torah"))"""
+- not occurs(ענג, torah("Torah"))
+
+Goals that reach further than one word against another:
+- shemi(יהוה) = hechrachi(אדם)
+  (a reckoning beyond the ordinary value: the letters' names, spelled out, are counted)
+- atbash(?x) = ?y and occurs(?x, torah("Genesis 2")) and occurs(?y, torah("Genesis 2")) and ?x != ?y
+  (a substitution that lands on another word of the same chapter; the prover searches for the pair)
+- mishkal(ישראל, ?x) and occurs(?x, torah("Genesis 33")) and (forall w in words(torah("Genesis 32:25-33")), hechrachi(w) != hechrachi(ישראל) or w = ישראל)
+  (a link, together with the claim that nothing else in the passage shares the value: the theorem says how rare it is)
+- word_count(torah("Genesis 1:1")) = 7 and length(torah("Genesis 1:1")) = 28 and hechrachi(word(torah("Genesis 1:1"), 3)) = ?n
+  (several independent facts about one verse, proved together)
+- verse_initials(torah("Genesis 1:1-5")) = ?x
+  (the shape of a whole passage, not of one word)
+- word_count(verse(torah("Numbers 6:24-26"), 1)) = 3 and word_count(verse(torah("Numbers 6:24-26"), 2)) = 5 and word_count(verse(torah("Numbers 6:24-26"), 3)) = 7
+  (a pattern that runs through every verse of a passage)"""
 
 # -- system prompts ------------------------------------------------------------
 
@@ -165,12 +179,26 @@ holds. A proposal with a striking reason and an ill-formed goal is useless; so i
 What makes a good proposal:
 - It grows out of this passage: its key words, its names, its repetitions, its place in the story.
 - It is specific. It names the words and the operation, and its truth is not obvious in advance.
-- It favours the stronger relations. The Ramak ranks rearrangement above substitution, and substitution above \
-equal number; equal value with equal length (mishkal) above equal value alone. A chain of several operations \
-that ends in a small reduced number can be found between almost any two words, and shows little.
+- It has depth. A theorem that only says one word's letters rearrange into another's is the easiest kind to \
+find and the shallowest to read. At most {PLAIN_REARRANGEMENTS} of the set may be plain rearrangements. The others should \
+reach further, in one of these ways: join two or three independent facts that point the same way; say how rare \
+a relation is (no other word in the passage has this value, this is the only place the word occurs); make a \
+claim about every verse or every word of a passage; use a substitution that lands exactly on another word of \
+the text; use the reckonings beyond the ordinary value (the letters' names, the squares, the running sums) \
+where there is a reason for that reckoning; or describe the shape of a passage (its word and letter counts, the \
+first or last letters of its verses, letters at equal intervals).
+- It is not arbitrary. The Ramak ranks rearrangement above substitution, and substitution above equal number; \
+equal value with equal length (mishkal) above equal value alone. A chain of several operations that ends in a \
+small reduced number can be found between almost any two words, and shows little. Depth comes from facts that \
+each stand up, not from a longer chain.
 - It is honest about what is not yet known. Where you do not know a value, leave a hole and let the prover find \
 it. An open question ("which word of this chapter shares the value of this name?") is a fine theorem to propose.
 - The set as a whole is varied: different verses, different families of operation, different kinds of question.
+
+Findings. You may be given findings from an exploration of the passage with the letter tools: values, \
+substitutions and searches that were computed, not guessed. Build on them. They are the way to propose a theorem \
+you could not have seen by eye, with its numbers already right. A theorem may also use what the findings do not \
+cover; then leave a hole for anything you have not been given.
 
 Known and new. Some theorems state or test a teaching already in the tradition: a midrash, a commentator's \
 remark, a familiar gematria. Others are new: connections you cannot place in any source. Say which each is. For \
@@ -201,33 +229,41 @@ writer has proposed theorems about a passage. Each has a formal goal, which a pr
 a motivation. Score each proposal so that the best one to investigate can be chosen and the others improved.
 
 Sometimes the proposals were made in answer to a reader's question, which you will be shown. Then judge \
-theological interest and groundedness in relation to it: a proposal that does not bear on the question scores \
-low on both, however interesting it is otherwise.
+interest in relation to it: a proposal that does not bear on the question scores low, however interesting it \
+is otherwise.
 
-Score each from 1 (poor) to 5 (excellent) on:
-- theological_interest: would establishing it tell a serious reader something about the passage, its themes, or \
-its place in the tradition? Mere numerical curiosity scores low.
-- groundedness: does it arise from this passage's own words and concerns, and is the motivation accurate about \
-the text and the tradition?
-- specificity: is it a definite, non-trivial claim whose truth is not obvious in advance? A claim that would \
-hold of any text, or that restates a definition, scores low.
-- formal_soundness: is the goal well formed in the language below, does it say what the plain statement says, \
-and can a prover plausibly settle it? If the notes say the goal does not parse, this is 1.
-- robustness: if it holds, is it more than a coincidence? Rearrangement and exact equality of text are strong; \
-equal value with equal length is moderate; equal value alone is weak; reduced values and long chains of \
-operations are very weak. A hole that many words could fill is weak unless the set itself is the point.
-
+Give each proposal three scores, from 1 (poor) to 5 (excellent):
+- interest: would establishing it tell a serious reader something about this passage, its themes, or its \
+place in the tradition, and does it grow out of the passage's own words and concerns? Mere numerical curiosity \
+scores low. So does a claim that could be attached to any passage, and a motivation that is inaccurate about \
+the text or the tradition.
+- substance: is it more than a coincidence, and more than one word set against another by a single move? Weigh \
+two things together. How strong the relation is: rearrangement and exact equality of text are strong; equal \
+value with equal length is moderate; equal value alone is weak; reduced values and long chains of operations \
+are very weak; a hole that many words could fill is weak unless the set itself is the point. And how far the \
+claim reaches: 1 is a plain rearrangement of one word into another, or one equal value between two words, with \
+nothing more, or a claim that would hold of any text. 3 joins two independent observations, or uses a \
+substitution or a reckoning beyond the ordinary value with a reason for choosing it. 5 joins several \
+independent facts that point the same way, says how rare its relation is (nothing else in the passage does \
+this), or makes a claim about a whole passage: every, none, the only, exactly this many. Reach is not length: a \
+long chain of operations with no reason behind each step is weak.
 - novelty: is this a connection not already found in the tradition? 1 restates a well-known teaching; 3 tests \
 a known idea in a new way, or extends it; 5 is a connection you cannot place in any source you know. The \
 proposer labels each proposal known or new. Judge that for yourself: if a proposal labelled new is in fact a \
 familiar teaching, score it low and say so, and if a named source looks invented, say so. Novelty is not merit \
-on its own. An unnoticed connection may be unnoticed because it is a coincidence, and robustness is where you \
+on its own. An unnoticed connection may be unnoticed because it is a coincidence, and substance is where you \
 record that. A proposal carrying a note from the library is already proved and kept by this study: its novelty \
 is 1, and the suggestion should point toward something the library does not hold.
 
+And answer one question with true or false:
+- faithful: does the formal goal say what the plain statement says, no more and no less, in a form a prover \
+can settle? Answer false if the goal claims something different from the statement, leaves out a part of what \
+the statement asserts, or the notes say it does not parse; then say in the suggestion what to change. This is \
+not a judgement of whether the theorem is true.
+
 The statement and the motivation will be printed for a general reader who is not a Torah scholar and reads \
 no Hebrew. If either leaves a Hebrew word untranslated, uses a term without explaining it, or leans on a \
-citation without saying what the source says, count that against groundedness and say so in the suggestion.
+citation without saying what the source says, count that against interest and say so in the suggestion.
 
 Be exacting. Most proposals should not score 5 on anything. In the critique say what is best and what is \
 weakest; in the suggestion give one concrete change. You are not asked whether the theorem is true: do not \
@@ -259,6 +295,39 @@ not restate the proof.
 
 Then, separately, say in one plain sentence what the proof establishes."""
 
+
+EXPLORER_SYSTEM = """You are exploring a passage of the Torah with the letter tools of R. Moshe Cordovero (the \
+Ramak), ahead of a writer who will propose theorems about it. The writer cannot calculate. Whatever is to be \
+proposed beyond what the eye can see, such as the value of a word under another reckoning, what a substitution \
+turns a word into, where else a value or a word occurs, what the first letters of the verses spell, has to be \
+found by you now, with the tools.
+
+What to look for: facts that a serious reader of the passage would care about, and that go further than one \
+word's letters rearranging into another's. Start from what matters in the passage: its names, its key verbs, \
+what is repeated, what is strange. Then use the tools on those.
+- Substitutions (the temurah tools): does a key word, exchanged by Atbash, Albam or another table, become a \
+word that is itself in the passage or elsewhere in the Torah?
+- Reckonings beyond the ordinary value (the gematria tools): the letters' names spelled out, the squares, the \
+running sums. gematria_find lists the words of a passage that share a value.
+- Position (the notarikon tools): first, last and middle letters of the words of a phrase or the verses of a \
+passage; letters at equal intervals.
+- Structure: how many words and letters a verse or passage has, and whether that number is itself a word's value.
+- Rarity: when you find a link, find out how rare it is. prover_link reports how many of the Torah's words stand \
+in the same relation. A link shared by few is worth far more than one shared by many, and "no other word in this \
+passage has this value" is a fact a theorem can state.
+- prover_solve fills the ?blanks of a goal and proves the result; use it to search ("which word of this chapter \
+has the value of this name?"). kernel_evaluate gives the value of any term.
+
+Work economically: you have a limited number of tool calls, so think about what is most likely to matter before \
+each one, and follow up on what looks promising instead of sampling widely. Several independent facts about the \
+same words are worth more than many unrelated ones.
+
+When you are done, write your findings as a short list. For each: what was found, with the exact Hebrew and the \
+exact numbers the tools returned; how rare it is, if you checked; and one clause on why a reader of this passage \
+might care. Say plainly what you looked for and did not find. Do not report anything you did not compute. The \
+writer's theorems are written in a claim language whose functions have the tools' names without the family \
+prefix (gematria_hechrachi is hechrachi, temurah_atbash is atbash, notarikon_initials is initials), so name the \
+operation you used."""
 
 FOCUS_SYSTEM = """You are helping with a study of the Torah by the letter methods of R. Moshe Cordovero. The \
 segment to be studied is too long to read closely in one sitting. You are shown an outline, one line per \
@@ -301,9 +370,25 @@ def _library(shown: str) -> str:
             "welcome.\n\n" + shown)
 
 
-def propose(passage, count: int, question: str | None = None, prefer: str = "either", library: str = "") -> str:
+def _findings(findings: str) -> str:
+    if not findings:
+        return ""
+    return ("\n\nFindings from exploring the passage with the letter tools. The tool results are computed and can "
+            "be relied on; the notes are the explorer's own reading of them.\n\n" + findings)
+
+
+def propose(passage, count: int, question: str | None = None, prefer: str = "either", library: str = "",
+            findings: str = "") -> str:
     aim = f"Propose {count} theorems that bear on the question." if question else f"Propose {count} theorems about it."
-    return f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_library(library)}\n\n{aim} {_WANTED[prefer]}"
+    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_library(library)}"
+            f"\n\n{aim} {_WANTED[prefer]}")
+
+
+def explore(passage, limit: int, question: str | None = None, library: str = "") -> str:
+    aim = ("Explore it with the tools for facts that bear on the question." if question
+           else "Explore it with the tools for facts worth building theorems on.")
+    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_library(library)}\n\n{aim} "
+            f"You have at most {limit} tool calls. Then write your findings.")
 
 
 def focus(passage, question: str | None = None) -> str:
@@ -332,18 +417,19 @@ def judge(passage, candidates: list, question: str | None = None) -> str:
 
 
 def refine(passage, candidates: list, count: int, question: str | None = None, prefer: str = "either",
-           library: str = "") -> str:
+           library: str = "", findings: str = "") -> str:
     reviewed = []
     for c in candidates:
         scores = ", ".join(f"{name.replace('_', ' ')} {value}" for name, value in (c.scores or {}).items())
-        reviewed.append(f"{_proposal(c)}\n  scores: {scores}   overall {c.overall:.2f}\n  critique: {c.critique}"
-                        f"\n  suggestion: {c.suggestion}")
-    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_library(library)}\n\n"
+        unfaithful = "" if c.faithful else "\n  NOTE FROM THE JUDGE: the goal does not say what the plain statement says."
+        reviewed.append(f"{_proposal(c)}\n  scores: {scores}   overall {c.overall:.2f}{unfaithful}"
+                        f"\n  critique: {c.critique}\n  suggestion: {c.suggestion}")
+    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_library(library)}\n\n"
             f"Your earlier proposals, with a judge's scores (1 to 5) and comments:\n\n"
             + "\n\n".join(reviewed)
             + f"\n\n{_WANTED[prefer]}"
             + f"\n\nNow give an improved set of {count} theorems. Keep a proposal that is already strong, word for "
-              f"word. Repair one that has a fixable flaw, especially a goal the parser rejected. Replace one the library "
+              f"word. Repair one that has a fixable flaw, especially a goal the parser rejected or one the judge says does not match its statement. Replace one the library "
               f"already holds with something it does not. Replace one "
               f"that is weak at the root with something better. The aim is a set whose best member is as good "
               f"as it can be.")

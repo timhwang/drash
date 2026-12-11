@@ -21,6 +21,14 @@ class Scripted:
         self.asked.append({"stage": stage, "system": system, "user": user, "schema": schema, "model": model})
         return self.script[stage].pop(0)
 
+    def explore(self, stage, system, user, tools, run_tool, *, model, effort, limit):
+        """Makes the scripted tool calls (for real, up to the limit) and returns the scripted notes."""
+        self.asked.append({"stage": stage, "system": system, "user": user, "tools": tools, "model": model, "limit": limit})
+        scripted = self.script[stage].pop(0) if self.script.get(stage) else {"calls": [], "notes": ""}
+        calls = [{"tool": name, "input": arguments, "result": run_tool(name, arguments)}
+                 for name, arguments in scripted["calls"][:limit]]
+        return {"notes": scripted["notes"], "calls": calls}
+
     def stages(self):
         return [call["stage"] for call in self.asked]
 
@@ -30,9 +38,9 @@ def proposal(title, goal, kind="gematria", standing="new", source=""):
             "passage": "Genesis 1:1", "kind": kind, "standing": standing, "source": source}
 
 
-def judged(scores_by_id, novelty=None):
-    return {"judgements": [{"id": cid, "theological_interest": s, "groundedness": s, "specificity": s,
-                            "formal_soundness": s, "robustness": s, "novelty": (novelty or {}).get(cid, s),
+def judged(scores_by_id, novelty=None, substance=None, unfaithful=()):
+    return {"judgements": [{"id": cid, "interest": s, "substance": (substance or {}).get(cid, s),
+                            "novelty": (novelty or {}).get(cid, s), "faithful": cid not in unfaithful,
                             "critique": f"critique of {cid}", "suggestion": f"suggestion for {cid}"}
                            for cid, s in scores_by_id.items()]}
 
@@ -149,10 +157,11 @@ def test_the_judge_sees_parser_notes_but_no_verdicts():
 
 def test_scores_are_weighted_and_unjudged_proposals_rank_last():
     llm = Scripted(propose=[{"candidates": [TRUE, TRUE]}], exegesis=[EXEGESIS], judge=[{"judgements": [
-        {"id": "a2", "theological_interest": 5, "groundedness": 1, "specificity": 1, "formal_soundness": 1,
-         "robustness": 1, "novelty": 1, "critique": "c", "suggestion": "s"}]}])
+        {"id": "a2", "interest": 5, "substance": 1, "novelty": 1, "faithful": True, "critique": "c",
+         "suggestion": "s"}]}])
     result = generate("Genesis 1:1", llm, Settings(rounds=0))
-    assert result.candidates[0].id == "a2" and result.candidates[0].overall == pytest.approx(2.2)  # 0.30×5 + 0.70×1
+    assert result.candidates[0].id == "a2" and result.candidates[0].overall == pytest.approx(2.6)  # 0.40×5 + 0.60×1
+    assert result.candidates[0].scores == {"interest": 5, "substance": 1, "novelty": 1}
     assert result.candidates[1].overall == 0 and result.candidates[1].critique == "(not judged)"
     for weights in prompts.WEIGHTS.values():
         assert sum(weights.values()) == pytest.approx(1.0) and set(weights) == set(prompts.WEIGHTS["either"])
@@ -238,7 +247,7 @@ def test_a_run_is_saved_and_its_theorem_checks_on_its_own(tmp_path):
                                                                            "passage": "Genesis 1:1-3"}
     assert certificate.proved and certificate.name == "abraham_s_peers"
     saved = json.loads((folder / "run.json").read_text(encoding="utf-8"))
-    assert saved["chosen"] == "a1" and saved["candidates"][0]["scores"]["robustness"] == 4
+    assert saved["chosen"] == "a1" and saved["candidates"][0]["scores"]["substance"] == 4
     assert saved["text"]["edition"].startswith("UXLC") and saved["settings"]["rounds"] == 0
 
 
@@ -339,13 +348,13 @@ def preferring(prefer, novelty):
 
 
 def test_preference_decides_whether_a_new_finding_outranks_a_known_teaching():
-    novelty = {"a1": 1, "a2": 5}  # the known one is otherwise stronger, the fresh one is novel
+    novelty = {"a1": 1, "a2": 4}  # the known one is otherwise stronger, the fresh one is novel
     order = lambda prefer: [c.id for c in preferring(prefer, novelty)[0].candidates]
     assert order("known") == ["a1", "a2"]  # novelty counts for nothing
     assert order("new") == ["a2", "a1"]  # novelty counts for most
     assert order("either") == ["a1", "a2"]
     either = preferring("either", novelty)[0].candidates
-    assert either[0].overall == pytest.approx(0.85 * 4 + 0.15 * 1) and either[1].overall == pytest.approx(0.85 * 3 + 0.15 * 5)
+    assert either[0].overall == pytest.approx(0.80 * 4 + 0.20 * 1) and either[1].overall == pytest.approx(0.80 * 3 + 0.20 * 4)
     assert preferring("new", novelty)[0].chosen == "a2"
     with pytest.raises(ValueError):
         generate("Genesis 1:1", Scripted(), Settings(prefer="novel"))
@@ -552,3 +561,184 @@ def test_reading_the_library_never_stops_a_run(tmp_path, monkeypatch):
     monkeypatch.setattr(remez.library, "sync", lambda chosen: (_ for _ in ()).throw(remez.library.LibraryError("offline")))
     assert real("masorah", said.append) is None  # cannot be fetched, and there is no copy here
     assert said[-1] == "library: masorah could not be read (offline); carrying on without it, so repeats are not checked"
+
+
+# -- the judge's three scores, and its one yes-or-no ------------------------------------------------------------------
+
+def test_substance_is_scored_and_a_plain_rearrangement_can_lose_to_a_theorem_that_reaches_further():
+    plain = proposal("Delight rearranged", "permutation(ענג, נגע)", "tzeruf")
+    further = proposal("Seven and twenty-eight",
+                       'word_count(torah("Genesis 1:1")) = 7 and length(torah("Genesis 1:1")) = 28', "mixed")
+    scores = {"a1": 4, "a2": 4}  # equal in everything else
+    llm = Scripted(propose=[{"candidates": [plain, further]}], judge=[judged(scores, substance={"a1": 1, "a2": 5})],
+                   exegesis=[EXEGESIS])
+    result = generate("Genesis 1:1", llm, Settings(rounds=0))
+    assert [c.id for c in result.candidates] == ["a2", "a1"] and result.chosen == "a2"
+    assert result.candidates[0].scores == {"interest": 4, "substance": 5, "novelty": 4}
+    assert result.candidates[0].overall - result.candidates[1].overall == pytest.approx(0.40 * 4)
+    assert prompts.JUDGEMENT["required"] == ["id", "interest", "substance", "novelty", "faithful", "critique", "suggestion"]
+    for name in ("- interest:", "- substance:", "- novelty:", "- faithful:"):
+        assert name in prompts.JUDGE_SYSTEM
+    assert f"At most {prompts.PLAIN_REARRANGEMENTS} of the set may be plain rearrangements" in prompts.proposer_system()
+    for line in prompts._EXAMPLES.splitlines():  # every example the model is shown is a goal that parses
+        if line.startswith("- "):
+            assert syntax_problems(line[2:]) == [], line
+
+
+def test_a_goal_that_does_not_say_what_its_statement_says_is_ranked_below_those_that_do():
+    llm = Scripted(propose=[{"candidates": [TRUE, OPEN]}], refine=[{"candidates": [OPEN]}],
+                   judge=[judged({"a1": 5, "a2": 2}, unfaithful={"a1"}), judged({"b1": 3})], exegesis=[EXEGESIS])
+    result = generate("Genesis 1:1-3", llm, Settings(rounds=1))
+    first_round = result.history[0]
+    assert [(c["id"], c["faithful"], c["overall"]) for c in first_round] == [("a1", False, 5.0), ("a2", True, 2.0)]
+    refine = next(call["user"] for call in llm.asked if "Your earlier proposals" in call["user"])
+    assert refine.count("NOTE FROM THE JUDGE: the goal does not say what the plain statement says.") == 1
+    assert "or one the judge says does not match its statement" in refine
+    # ranked: the faithful one first whatever the scores; the other can still be tried if that fails
+    ranked = rank([c for c in map(lambda d: type("C", (), d)(), first_round)])
+    assert [c.id for c in ranked] == ["a2", "a1"]
+    llm = Scripted(propose=[{"candidates": [TRUE, OPEN]}], judge=[judged({"a1": 5, "a2": 2}, unfaithful={"a1"})],
+                   exegesis=[EXEGESIS])
+    assert generate("Genesis 1:1-3", llm, Settings(rounds=0)).chosen == "a2"
+
+# -- exploring with the tools before proposing -------------------------------------------------------------------------
+
+EXPLORED = {"calls": [("gematria_hechrachi", {"text": "חסד"}), ("temurah_atbash", {"text": "יהוה"}),
+                      ("prover_solve", {"goal": "atbash(?x) = מצפץ"}), ("no_such_tool", {})],
+            "notes": "חסד is worth 72. Under Atbash the Name becomes מצפץ."}
+
+
+def test_exploring_feeds_the_proposer_what_the_tools_computed():
+    said = []
+    llm = Scripted(explore=[EXPLORED], propose=[{"candidates": [TRUE]}], refine=[{"candidates": [TRUE]}],
+                   judge=[judged({"a1": 4}), judged({"b1": 4})], exegesis=[EXEGESIS])
+    result = generate("Genesis 1:1-3", llm, Settings(rounds=1, explore=6), log=said.append)
+    assert llm.stages() == ["explore", "propose", "judge", "refine", "judge", "exegesis"]
+    explore = llm.asked[0]
+    assert explore["limit"] == 6 and "You have at most 6 tool calls" in explore["user"] and "Study sheet" in explore["user"]
+    assert explore["system"] == prompts.EXPLORER_SYSTEM
+    names = [tool["name"] for tool in explore["tools"]]
+    assert "gematria_hechrachi" in names and "prover_link" in names and "kernel_evaluate" in names
+    assert not any(name.startswith("session_") for name in names)  # the notebook tools are not offered
+    assert "kernel_vocabulary" not in names and len(names) == 56  # nor the one that only lists the language
+    for call in (llm.asked[1], llm.asked[3]):  # the proposer, and again when it refines
+        assert "Findings from exploring the passage with the letter tools" in call["user"]
+        assert "Notes:\nחסד is worth 72. Under Atbash the Name becomes מצפץ." in call["user"]
+        assert "- gematria_hechrachi(text=חסד) → " in call["user"] and "חסד = 72" in call["user"]
+        assert "- temurah_atbash(text=יהוה) → " in call["user"] and "מצפץ" in call["user"]
+        assert "- no_such_tool() → " in call["user"] and "no tool named" in call["user"]  # a mistake is shown as one
+    assert "Findings from exploring" not in llm.asked[2]["user"]  # the judge is not given them
+    assert "exploring with the tools (up to 6 calls)" in said and "  gematria_hechrachi(text=חסד)" in said
+    assert "  4 tool calls made" in said
+    assert [c["tool"] for c in result.exploration["calls"]] == [name for name, _ in EXPLORED["calls"]]
+    assert result.exploration["notes"].startswith("חסד is worth 72") and "72" in result.exploration["calls"][0]["result"]
+    assert result.to_json()["exploration"]["calls"][1]["input"] == {"text": "יהוה"}
+    assert "- Exploration: 4 tool calls before proposing" in report.markdown(result)
+
+
+def test_without_exploring_nothing_mentions_it():
+    result, llm = run([TRUE], {"a1": 3})
+    assert result.exploration is None and "explore" not in llm.stages()
+    assert all("Findings from exploring" not in call["user"] for call in llm.asked)
+    assert "- Exploration:" not in report.markdown(result)
+    # an exploration that turns up nothing adds nothing to what the proposer is told
+    llm = Scripted(explore=[{"calls": [], "notes": ""}], propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 3})],
+                   exegesis=[EXEGESIS])
+    result = generate("Genesis 1:1", llm, Settings(rounds=0, explore=3))
+    assert "Findings from exploring" not in llm.asked[1]["user"] and result.exploration == {"notes": "", "calls": []}
+
+
+def test_a_tool_that_fails_tells_the_model_and_does_not_stop_the_run():
+    from drash.pipeline import use_tool
+    assert use_tool("gematria_hechrachi", {"text": "חסד"})["summary"].endswith("חסד = 72")
+    assert "KeyError" in use_tool("kernel_prove", {})["error"]
+    assert "no tool named" in use_tool("anything_else", {"text": "חסד"})["error"]
+    assert "error" in use_tool("gematria_hechrachi", {"ref": "Psalms 1"})  # not in the Torah
+    assert use_tool("prover_link", {"source": "ענג", "target": "נגע"})["found"][0]["statement"] == "permutation(ענג, נגע)"
+
+
+def test_exploring_on_the_command_line(tmp_path, monkeypatch, capsys):
+    made = []
+
+    def scripted():
+        made.append(Scripted(explore=[EXPLORED], propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 4})],
+                             exegesis=[EXEGESIS]))
+        return made[-1]
+    monkeypatch.setattr(cli, "Claude", scripted)
+    assert cli.main(["Genesis 1:1", "--rounds", "0", "--out", str(tmp_path / "a")]) == 0  # exploring is the default
+    assert made[-1].asked[0]["stage"] == "explore" and made[-1].asked[0]["limit"] == 12
+    assert "- Exploration: 4 tool calls before proposing" in capsys.readouterr().out
+    assert cli.main(["Genesis 1:1", "--rounds", "0", "--explore", "2", "--out", str(tmp_path / "b")]) == 0
+    assert made[-1].asked[0]["limit"] == 2 and "- Exploration: 2 tool calls" in capsys.readouterr().out
+    assert cli.main(["Genesis 1:1", "--rounds", "0", "--no-explore", "--out", str(tmp_path / "c")]) == 0
+    assert made[-1].stages() == ["propose", "judge", "exegesis"]
+
+# -- the conversation with tools, against a stand-in for the API -----------------------------------------------------------
+
+class FakeAPI:
+    """Stands in for the SDK client: hands back scripted messages and keeps what it was sent."""
+
+    def __init__(self, *messages):
+        from types import SimpleNamespace
+        self.queue, self.sent, self.answered = list(messages), [], []
+        self.beta = SimpleNamespace(messages=SimpleNamespace(stream=self.stream))
+
+    def stream(self, **request):
+        self.sent.append({**request, "messages": list(request["messages"])})
+        message = self.queue.pop(0)
+        self.answered.append(message)
+
+        class Stream:
+            def __enter__(self): return self
+            def __exit__(self, *exc): return False
+            def get_final_message(self): return message
+        return Stream()
+
+
+def said(*blocks, stop="tool_use", category=None):
+    from types import SimpleNamespace as N
+    content = [N(type="tool_use", id=b[0], name=b[1], input=b[2]) if isinstance(b, tuple) else N(type="text", text=b)
+               for b in blocks]
+    return N(model="claude-test", content=[N(type="thinking", thinking="")] + content, stop_reason=stop,
+             stop_details=N(category=category) if category else None,
+             usage=N(input_tokens=10, output_tokens=5, cache_read_input_tokens=3, cache_creation_input_tokens=0))
+
+
+def test_the_tool_conversation():
+    from drash.llm import Claude, ModelCutOff, ModelRefused
+    api = FakeAPI(said(("t1", "double", {"n": 2}), ("t2", "double", {"n": 5})),
+                  said("One more.", ("t3", "double", {"n": 7}), ("t4", "double", {"n": 9})),
+                  said("Findings: 4, 10 and 14.", stop="end_turn"))
+    llm = Claude(client=api)
+    tools = [{"name": "double", "description": "Doubles n.", "input_schema": {"type": "object"}}]
+    ran = []
+    out = llm.explore("explore", "SYSTEM", "Look.", tools, lambda name, a: ran.append(a["n"]) or {"value": a["n"] * 2},
+                      model="claude-test", effort="medium", limit=3)
+    assert out["notes"] == "Findings: 4, 10 and 14." and ran == [2, 5, 7]  # the fourth call is over the limit
+    assert out["calls"] == [{"tool": "double", "input": {"n": n}, "result": {"value": n * 2}} for n in (2, 5, 7)]
+    first, second, third = api.sent
+    assert first["messages"] == [{"role": "user", "content": "Look."}] and first["tool_choice"] == {"type": "auto"}
+    assert first["tools"] == tools and first["system"][0]["text"] == "SYSTEM" and first["system"][0]["cache_control"]
+    assert first["thinking"] == {"type": "adaptive"} and first["output_config"] == {"effort": "medium"}
+    assert first["fallbacks"] == "default" and first["cache_control"] == {"type": "ephemeral"}
+    # what the model said goes back whole (thinking included), and both answers go back in one message
+    assert second["messages"][1]["role"] == "assistant" and second["messages"][1]["content"] is api.answered[0].content
+    assert second["messages"][2] == {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "t1", "content": '{"value": 4}'},
+        {"type": "tool_result", "tool_use_id": "t2", "content": '{"value": 10}'}]}
+    # the limit is reached mid-turn: the extra call is answered as not run, and the model is told to finish
+    assert third["tool_choice"] == {"type": "none"} and third["messages"][:3] == second["messages"]
+    assert third["messages"][4]["content"] == [
+        {"type": "tool_result", "tool_use_id": "t3", "content": '{"value": 14}'},
+        {"type": "tool_result", "tool_use_id": "t4", "is_error": True, "content": "Not run: no tool calls are left."},
+        {"type": "text", "text": "That was the last tool call. Write your findings now."}]
+    assert llm.usage.stages["explore"]["calls"] == 3 and llm.usage.stages["explore"]["input"] == 30
+
+    with pytest.raises(ModelRefused, match="declined the explore request \\(cyber\\)"):
+        Claude(client=FakeAPI(said(stop="refusal", category="cyber"))).explore(
+            "explore", "S", "U", tools, lambda *a: {}, model="m", effort="low", limit=2)
+    with pytest.raises(ModelCutOff):
+        Claude(client=FakeAPI(said(("t1", "double", {"n": 1}), stop="max_tokens"))).explore(
+            "explore", "S", "U", tools, lambda *a: pytest.fail("a cut-off call must not run"), model="m", effort="low",
+            limit=2)
+

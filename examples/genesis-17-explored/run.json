@@ -1,0 +1,763 @@
+{
+ "reference": "Genesis 17:1-8",
+ "started": "2026-12-10T20:22:18-05:00",
+ "question": null,
+ "settings": {
+  "candidates": 6,
+  "rounds": 1,
+  "attempts": 3,
+  "model": "claude-opus-5-5",
+  "judge_model": "claude-opus-5-5",
+  "effort": "high",
+  "prefer": "either",
+  "segulah": false,
+  "explore": 12
+ },
+ "passage": {
+  "reference": "Genesis 17:1-8",
+  "verses": 8,
+  "words": 99,
+  "letters": 394,
+  "reading": [
+   "Genesis 17:1-8"
+  ],
+  "sheet": "Genesis 17:1\n  words:  ויהי אברם בן תשעים שנה ותשע שנים וירא יהוה אל אברם ויאמר אליו אני אל שדי התהלך לפני והיה תמים\n  values: 31 243 52 820 355 776 400 217 26 31 243 257 47 61 31 314 460 170 26 490   (verse total 5050, 74 letters)\nGenesis 17:2\n  words:  ואתנה בריתי ביני ובינך וארבה אותך במאד מאד\n  values: 462 622 72 88 214 427 47 45   (verse total 1977, 35 letters)\nGenesis 17:3\n  words:  ויפל אברם על פניו וידבר אתו אלהים לאמר\n  values: 126 243 100 146 222 407 86 271   (verse total 1601, 31 letters)\nGenesis 17:4\n  words:  אני הנה בריתי אתך והיית לאב המון גוים\n  values: 61 60 622 421 431 33 101 59   (verse total 1788, 30 letters)\nGenesis 17:5\n  words:  ולא יקרא עוד את שמך אברם והיה שמך אברהם כי אב המון גוים נתתיך\n  values: 37 311 80 401 360 243 26 360 248 30 3 101 59 880   (verse total 3139, 48 letters)\nGenesis 17:6\n  words:  והפרתי אתך במאד מאד ונתתיך לגוים ומלכים ממך יצאו\n  values: 701 421 47 45 886 89 146 100 107   (verse total 2542, 40 letters)\nGenesis 17:7\n  words:  והקמתי את בריתי ביני ובינך ובין זרעך אחריך לדרתם לברית עולם להיות לך לאלהים ולזרעך אחריך\n  values: 561 401 622 72 88 68 297 239 674 642 146 451 50 116 333 239   (verse total 4999, 73 letters)\nGenesis 17:8\n  words:  ונתתי לך ולזרעך אחריך את ארץ מגריך את כל ארץ כנען לאחזת עולם והייתי להם לאלהים\n  values: 866 50 333 239 401 291 273 401 50 291 190 446 146 441 75 116   (verse total 4609, 63 letters)",
+  "outline": "",
+  "lookup": "",
+  "notes": []
+ },
+ "history": [
+  [
+   {
+    "id": "a1",
+    "title": "Ninety-nine words for a man of ninety-nine, and a verse worth 1+2+…+100",
+    "goal": "word_count(torah(\"Genesis 17:1-8\")) = 99 and verse_count(torah(\"Genesis 17:1-8\")) = 8 and hechrachi(torah(\"Genesis 17:1\")) = 5050 and (forall v in verses(torah(\"Torah\")), hechrachi(v) != 5050 or v = torah(\"Genesis 17:1\"))",
+    "statement": "God's speech to Abram in Genesis 17:1–8 has eight verses and 99 words. Its first verse, which says Abram was ninety-nine years old, has a letter total (gematria, the sum of its letters' number values) of 5050, and no other verse in the Torah has that total.",
+    "motivation": "In this passage God appears to Abram (אברם), now ninety-nine, makes a covenant with him, and renames him Abraham. If the speech is as many words long as the man is years old, the text's own shape matches its story. 5050 is the sum of all numbers from 1 to 100, and Abraham turns one hundred the following year, when the promised son Isaac is born. The claim that this verse alone in the Torah carries the value would show the match is not a common accident.",
+    "passage": "Genesis 17:1-8",
+    "kind": "gematria",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 4,
+     "depth": 4,
+     "formal_soundness": 3,
+     "novelty": 4,
+     "robustness": 3,
+     "groundedness": 4,
+     "specificity": 4
+    },
+    "critique": "This is the strongest proposal. It joins a word count that matches Abraham's age, a verse total of 5050 (1+2+…+100) that looks ahead to his hundredth year and Isaac's birth, and a uniqueness check across the whole Torah, which turns the total from a curiosity into a rarity. The weak point is that the 99-word count depends on where the passage is cut off, and the motivation does not justify ending at verse 8. Also, torah(\"Torah\") is not among the documented forms of reference, so the universal clause may not parse.",
+    "suggestion": "Write the whole-Torah range in a documented form, for example a conjunction of torah(\"Genesis\"), torah(\"Exodus\") and so on, or the five books joined. Add a sentence explaining that verse 9 opens a new speech ('And God said to Abraham'), so 17:1–8 is a natural unit of the text.",
+    "overall": 3.75,
+    "status": "not tried",
+    "outcome": "",
+    "repeats": ""
+   },
+   {
+    "id": "a2",
+    "title": "El Shaddai and Moses share a number, and nothing else in the passage does",
+    "goal": "hechrachi(\"אל שדי\") = hechrachi(משה) and hechrachi(משה) = 345 and (forall w in words(torah(\"Genesis 17:1-8\")), hechrachi(w) != 345) and occurs(שדי, torah(\"Exodus 6:3\"))",
+    "statement": "The divine name revealed here, אל שדי (El Shaddai, usually rendered 'God Almighty'), has the same letter value as משה (Moses), 345. No single word of Genesis 17:1–8 has that value, and the name שדי reappears in Exodus 6:3.",
+    "motivation": "Genesis 17:1 is where God first introduces himself as El Shaddai. In Exodus 6:3 God tells Moses that he appeared to the patriarchs as El Shaddai, but makes himself known now by a further name, so the name stands at the hinge between Abraham's age and Moses' age. Kabbalistic writers have long pointed out that משה and אל שדי are equal in number, as if the man who receives the new revelation carried the old name within him. The claim tests the equality and adds that inside the passage the value 345 belongs only to the divine name, not to any single word.",
+    "passage": "Genesis 17:1; Exodus 6:3",
+    "kind": "gematria",
+    "standing": "known",
+    "source": "A familiar kabbalistic gematria (משה = אל שדי = 345), cited in Lurianic and later kabbalistic writings",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "depth": 2,
+     "formal_soundness": 4,
+     "novelty": 1,
+     "robustness": 2,
+     "groundedness": 4,
+     "specificity": 2
+    },
+    "critique": "The equality Moses = El Shaddai = 345 is a stock kabbalistic gematria, and the proposal honestly labels it known. Linking it to Exodus 6:3 gives it a real point of contact with the text. Beyond that it adds little: that no single word of a short passage equals 345 is an almost empty fact, since the name is two words, and equal value alone is weak evidence.",
+    "suggestion": "Replace the empty 'no single word' clause with a test that carries meaning. For example, check whether the same equality holds under a second reckoning, such as kidmi, the running-total value defined above, or shemi, the value with each letter's name spelled out. Or check whether any other two-word divine name in the Torah equals 345.",
+    "overall": 2.6,
+    "status": "not tried",
+    "outcome": "",
+    "repeats": ""
+   },
+   {
+    "id": "a3",
+    "title": "The added heh comes from 'multitude', and makes 248",
+    "goal": "word(torah(\"Genesis 17:5\"), 9) = אברהם and word(torah(\"Genesis 17:5\"), 12) = המון and hechrachi(אברהם) = hechrachi(אברם) + hechrachi(initials(word(torah(\"Genesis 17:5\"), 12))) and hechrachi(אברהם) = 248 and (forall w in words(torah(\"Genesis 17:1-8\")), hechrachi(w) != 248 or w = אברהם)",
+    "statement": "In Genesis 17:5 the new name אברהם (Abraham) is explained as אב המון גוים, 'father of a multitude of nations'. The value it gains over אברם (Abram) is exactly the value of ה, the first letter of המון ('multitude'), which brings it to 248, and no other word of the passage is worth 248.",
+    "motivation": "The renaming is the central event of the passage, and the verse explains it itself. The Talmud and Rashi (the great medieval commentator) read the name as a kind of abbreviation, 'father of a multitude', with the new letter ה drawn from המון. Another Talmudic teaching notes that אברהם adds up to 248, the traditional number of limbs of the human body, and says that after the covenant Abraham became master of all of them. The theorem joins three facts: where the letter comes from, the number it produces, and that this number is unique in the passage.",
+    "passage": "Genesis 17:5",
+    "kind": "mixed",
+    "standing": "known",
+    "source": "Talmud Berakhot 13a and Rashi on Genesis 17:5 (אב המון explains the name); Talmud Nedarim 32b (Abraham = 248, the limbs of the body)",
+    "problems": [],
+    "scores": {
+     "theological_interest": 4,
+     "depth": 3,
+     "formal_soundness": 4,
+     "novelty": 1,
+     "robustness": 4,
+     "groundedness": 5,
+     "specificity": 3
+    },
+    "critique": "The proposal is anchored in the verse's own explanation of the new name. It joins the source of the added letter heh, the first letter of 'multitude', to the 248 limbs of Nedarim 32b, and both sources are described accurately for a general reader. But both main facts are classic teachings (Rashi on Genesis 17:5; Nedarim 32b), so it mostly re-verifies tradition. The uniqueness clause within eight verses adds only a little.",
+    "suggestion": "Extend the known teaching. Test whether the value of Sarai becoming Sarah (Genesis 17:15) mirrors the Abram-to-Abraham change under the same rule. Or test whether 248 is unique among the personal names in Genesis.",
+    "overall": 3.4,
+    "status": "not tried",
+    "outcome": "",
+    "repeats": ""
+   },
+   {
+    "id": "a4",
+    "title": "Three verses of eight words, two of sixteen",
+    "goal": "word_count(verse(torah(\"Genesis 17:1-8\"), 2)) = 8 and word_count(verse(torah(\"Genesis 17:1-8\"), 3)) = 8 and word_count(verse(torah(\"Genesis 17:1-8\"), 4)) = 8 and word_count(verse(torah(\"Genesis 17:1-8\"), 7)) = 16 and word_count(verse(torah(\"Genesis 17:1-8\"), 8)) = 16 and word_count(verse(torah(\"Genesis 17:1-8\"), 1)) = 20",
+    "statement": "In this eight-verse speech, verses 2, 3 and 4 have eight words each. The two closing verses, 7 and 8, about the everlasting covenant and the gift of the land, have sixteen words each, twice eight. The opening verse has twenty.",
+    "motivation": "The covenant announced here is sealed by circumcision, which this same chapter commands for the eighth day (Genesis 17:12). Eight and its double run through the word counts of the verses where God begins to speak of 'my covenant' (בריתי) and where he makes it everlasting. The theorem describes the whole passage rather than a single word, and asks whether the number of the covenant sign is built into how the promise is spoken.",
+    "passage": "Genesis 17:2-8",
+    "kind": "mixed",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 2,
+     "depth": 2,
+     "formal_soundness": 5,
+     "novelty": 3,
+     "robustness": 1,
+     "groundedness": 2,
+     "specificity": 2
+    },
+    "critique": "The goal is perfectly checkable, and it ties itself to the eighth-day circumcision of 17:12. But it picks only the verses that fit and silently leaves out verse 5 (14 words) and verse 6 (9 words). That is the opposite of a claim about the whole passage. Word counts this small fall on multiples of eight by chance easily.",
+    "suggestion": "Either state all eight verse counts and argue from the full pattern, or drop this proposal. As it stands, its selection undermines any claim of design.",
+    "overall": 2.5,
+    "status": "not tried",
+    "outcome": "",
+    "repeats": ""
+   },
+   {
+    "id": "a5",
+    "title": "A mirror-alphabet pair inside the covenant chapter",
+    "goal": "atbash(?x) = ?y and occurs(?x, torah(\"Genesis 17\")) and occurs(?y, torah(\"Genesis 17\")) and ?x != ?y and length(?x) >= 3",
+    "statement": "Find two different words of Genesis 17, each at least three letters long, such that one turns into the other under Atbash: the substitution that swaps the first letter of the alphabet with the last, the second with the next-to-last, and so on inward.",
+    "motivation": "Atbash is one of the oldest letter exchanges; the Bible itself uses it once, in Jeremiah, to hide the name of Babylon. The explorer found that the key names of this passage (Abram, Abraham, Shaddai, 'covenant', 'multitude') do not turn into real words under it. This question asks the prover to search the whole chapter instead. A pair found inside the chapter where God renames Abram and Sarai would show two words of the same scene mirroring each other, which is the kind of substitution the Ramak ranks above a bare equality of numbers.",
+    "passage": "Genesis 17",
+    "kind": "temurah",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 2,
+     "depth": 1,
+     "formal_soundness": 4,
+     "novelty": 3,
+     "robustness": 1,
+     "groundedness": 2,
+     "specificity": 2
+    },
+    "critique": "It is honest that the passage's key words fail under Atbash, and a chapter-wide search is legitimate. But any pair found among hundreds of words would be arbitrary unless its meaning connects to the scene, and the goal demands no such connection. The claim that the Bible uses Atbash 'once' is inaccurate: Sheshach (Jeremiah 25:26, 51:41) and Lev Qamai (Jeremiah 51:1) are two cases. The claim about how the Ramak ranks substitutions is also uncited.",
+    "suggestion": "Narrow the search so that at least one word is fixed to a theme word of the passage, such as בריתי ('my covenant') or תמים ('whole'). Or fix it to the new names Abraham and Sarah, and ask whether its Atbash image occurs anywhere in the Torah.",
+    "overall": 2.15,
+    "status": "not tried",
+    "outcome": "",
+    "repeats": ""
+   },
+   {
+    "id": "a6",
+    "title": "What in the chapter weighs the same as 'whole'?",
+    "goal": "hechrachi(?x) = hechrachi(תמים) and hechrachi(תמים) = 490 and occurs(?x, torah(\"Genesis 17\")) and ?x != תמים",
+    "statement": "The first command God gives Abram is 'walk before me and be תמים' (tamim, 'whole' or 'blameless'), a word worth 490. Is there another word of Genesis 17 with the same value, and which is it?",
+    "motivation": "Rashi, the medieval commentator, explains 'be whole' here as a hint at circumcision: while Abram lacks it he is incomplete, and through it he becomes whole. If another word of the same chapter has exactly the value of תמים, the commentators' link between wholeness and the covenant could gain a second support in numbers. The theorem leaves the word open for the prover to find, and it may well find none.",
+    "passage": "Genesis 17:1",
+    "kind": "gematria",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "depth": 2,
+     "formal_soundness": 4,
+     "novelty": 3,
+     "robustness": 2,
+     "groundedness": 4,
+     "specificity": 2
+    },
+    "critique": "It rests on a real comment: Rashi links 'be whole' to circumcision, saying that while the foreskin remains Abram is blemished. Searching the same chapter is a reasonable test of that link. But a value-only match against an open hole across a whole chapter is weak, since any word worth 490 would satisfy it whatever it means.",
+    "suggestion": "Require the found word to be equal in both value and length to תמים ('whole'), using mishkal, which demands both. Or restrict the hole to the verses about circumcision (Genesis 17:10–14), so that a match bears directly on Rashi's reading.",
+    "overall": 2.9,
+    "status": "not tried",
+    "outcome": "",
+    "repeats": ""
+   }
+  ],
+  [
+   {
+    "id": "b1",
+    "title": "Ninety-nine words for a man of ninety-nine, and a verse worth 1+2+…+100, unique in the Torah",
+    "goal": "word_count(torah(\"Genesis 17:1-8\")) = 99 and verse_count(torah(\"Genesis 17:1-8\")) = 8 and hechrachi(torah(\"Genesis 17:1\")) = 5050 and (forall v in verses(torah(\"Genesis\")), hechrachi(v) != 5050 or v = torah(\"Genesis 17:1\")) and (forall v in verses(torah(\"Exodus\")), hechrachi(v) != 5050) and (forall v in verses(torah(\"Leviticus\")), hechrachi(v) != 5050) and (forall v in verses(torah(\"Numbers\")), hechrachi(v) != 5050) and (forall v in verses(torah(\"Deuteronomy\")), hechrachi(v) != 5050)",
+    "statement": "God's speech to Abram in Genesis 17:1–8 has eight verses and 99 words. Its first verse, which gives Abram's age as ninety-nine, has a gematria total (the sum of its letters' number values) of 5050, and no other verse in any of the five books of the Torah has that total.",
+    "motivation": "In this passage God appears to Abram (אברם), now ninety-nine, makes a covenant with him and renames him Abraham. The passage is a natural unit: verse 9 opens a new speech ('And God said to Abraham') about the duty of circumcision, so verses 1–8 are God's promise on its own. If that promise is as many words long as the man is years old, the shape of the text matches its story. 5050 is the sum of all the numbers from 1 to 100, and Abraham turns one hundred the next year, when the promised son Isaac is born. Checking every verse of all five books shows whether this total is a common accident or belongs to this verse alone.",
+    "passage": "Genesis 17:1-8",
+    "kind": "gematria",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "depth": 4,
+     "formal_soundness": 4,
+     "novelty": 4,
+     "robustness": 3,
+     "groundedness": 3,
+     "specificity": 4
+    },
+    "critique": "This proposal joins two facts about the whole passage: the speech has as many words as Abram has years, and the opening verse's total is unique across all five books. Stating the rarity makes the claim stronger. The weakest link is reading 5050 (the sum of 1 to 100) as a hint of Abraham's hundredth year, which is a loose numerical association. The word count and the 5050 are also independent facts with no shared reason behind them.",
+    "suggestion": "Drop the 5050 half or make it a separate theorem. Strengthen the 99-word claim instead, for example by showing that God's other speeches to Abraham do not match his age at the time.",
+    "overall": 3.55,
+    "status": "not tried",
+    "outcome": "",
+    "repeats": ""
+   },
+   {
+    "id": "b2",
+    "title": "The old name stands at the exact center of the speech",
+    "goal": "word_count(torah(\"Genesis 17:1-8\")) = 99 and word(torah(\"Genesis 17:1-8\"), 50) = אברם and word(torah(\"Genesis 17:1-8\"), 53) = אברהם and word(torah(\"Genesis 17:5\"), 6) = אברם",
+    "statement": "Of the 99 words of Genesis 17:1–8, the 50th, the exact middle word with 49 words on each side, is אברם (Abram), in the phrase 'your name shall no longer be called Abram'. Three words later comes the new name אברהם (Abraham).",
+    "motivation": "The whole passage builds toward the renaming in verse 5, where God retires the old name and gives the new one. If the single middle word of a 99-word speech is the old name, at the very moment it is set aside, then the turning point of the story sits at the center of the text. The claim is about the shape of the whole passage, not about one word's value, and it joins two independent facts: the word count and the position. A reader can check it simply by counting, and the fact (if it holds) does not appear to be noted in the commentaries.",
+    "passage": "Genesis 17:1-8",
+    "kind": "mixed",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 4,
+     "depth": 3,
+     "formal_soundness": 4,
+     "novelty": 4,
+     "robustness": 3,
+     "groundedness": 5,
+     "specificity": 4
+    },
+    "critique": "This is an attractive structural claim: the retired name stands at the exact center of the speech, with the new name close after. It comes straight from the passage's own climax. It depends on the chosen boundaries (verses 1–8), and the closing conjunct repeats the word-50 claim, so the goal adds no new fact by it.",
+    "suggestion": "Replace the redundant last conjunct with one that shows the centering is rare. For example, state that אברם occurs at no other position equidistant from the ends, or show that the 99-word unit is marked by the speech formula of verse 9.",
+    "overall": 3.8,
+    "status": "not tried",
+    "outcome": "",
+    "repeats": ""
+   },
+   {
+    "id": "b3",
+    "title": "The heh of 'multitude', and the yod of Sarai split between husband and wife",
+    "goal": "word(torah(\"Genesis 17:5\"), 9) = אברהם and word(torah(\"Genesis 17:5\"), 12) = המון and hechrachi(אברהם) = hechrachi(אברם) + hechrachi(initials(word(torah(\"Genesis 17:5\"), 12))) and hechrachi(אברהם) = 248 and occurs(שרי, torah(\"Genesis 17:15\")) and occurs(שרה, torah(\"Genesis 17:15\")) and hechrachi(שרי) = hechrachi(שרה) + hechrachi(ה) and hechrachi(אברם) + hechrachi(שרי) = hechrachi(אברהם) + hechrachi(שרה)",
+    "statement": "In Genesis 17:5 אברם (Abram) becomes אברהם (Abraham), 'father of a multitude (המון) of nations'. He gains exactly the value of ה (heh, 5), the first letter of המון, which brings him to 248. In 17:15 his wife שרי (Sarai) becomes שרה (Sarah) and loses exactly 5, so the couple's combined value is the same before and after the renaming.",
+    "motivation": "The renaming is the central event of the chapter, and the verse explains the new name itself. The Talmud (Berakhot 13a) and Rashi, the great medieval commentator, read the added heh as drawn from המון, 'multitude', and the Talmud (Nedarim 32b) notes that Abraham adds up to 248, the traditional number of limbs of the body. A midrash (an early rabbinic interpretation, Genesis Rabbah 47:1) says the yod (worth 10) taken from Sarai's name was divided into two hehs (5 each), one for Sarah and one for Abraham. This theorem tests that picture: whether what the husband gains the wife gives up, so the pair together is unchanged.",
+    "passage": "Genesis 17:5; Genesis 17:15",
+    "kind": "gematria",
+    "standing": "known",
+    "source": "Talmud Berakhot 13a and Rashi on Genesis 17:5 (the heh from 'multitude'); Talmud Nedarim 32b (Abraham = 248 limbs); Genesis Rabbah 47:1 (Sarai's yod divided between Abraham and Sarah)",
+    "problems": [],
+    "scores": {
+     "theological_interest": 4,
+     "depth": 3,
+     "formal_soundness": 4,
+     "novelty": 1,
+     "robustness": 3,
+     "groundedness": 5,
+     "specificity": 2
+    },
+    "critique": "The proposal is well sourced and faithful to the midrash (Genesis Rabbah 47:1 on the yod divided between the couple, and Nedarim 32b on 248, the traditional number of limbs). The arithmetic is checked exactly. But it restates the known teaching: the 'conserved total' follows directly from the two differences of 5. Its claims are small value equalities that hold by construction.",
+    "suggestion": "Look for something the tradition does not hold. For example, test whether the yod of שרי (Sarai) and the two hehs (ה) appear elsewhere in the passage, such as in a letter-skip sequence or in the initials of verse 5.",
+    "overall": 3.25,
+    "status": "not tried",
+    "outcome": "",
+    "repeats": ""
+   },
+   {
+    "id": "b4",
+    "title": "Abraham hidden in 'when they were created'",
+    "goal": "permutation(הבראם, אברהם) and mishkal(הבראם, אברהם) and occurs(בהבראם, torah(\"Genesis 2:4\")) and occurs(הבראם, torah(\"Genesis 5:2\")) and word(torah(\"Genesis 17:5\"), 9) = אברהם",
+    "statement": "The letters of אברהם (Abraham), the name first given in Genesis 17:5, rearrange into הבראם ('when they were created'), with the same value and length. That word appears in the creation summary of Genesis 2:4 (as בהבראם, 'when they were created') and again in Genesis 5:2, where God names the first humans.",
+    "motivation": "A well-known midrash (Genesis Rabbah 12:9) reads 'These are the generations of heaven and earth when they were created (בהבראם)' as 'for the sake of Abraham (באברהם)': the world was made for the man who would come to know God and bring blessing to it. The new name that God gives in our passage would then turn out to have been hidden, letter for letter, in the account of creation. The second occurrence, in Genesis 5:2, is also a naming scene ('He called their name Adam on the day they were created'), so the name Abraham is folded into a verse about God naming humankind. The theorem checks the rearrangement, the equal weight, and both places in the text.",
+    "passage": "Genesis 17:5; Genesis 2:4; Genesis 5:2",
+    "kind": "tzeruf",
+    "standing": "known",
+    "source": "Genesis Rabbah 12:9 (בהבראם read as באברהם, the world created for Abraham's sake)",
+    "problems": [],
+    "scores": {
+     "theological_interest": 4,
+     "depth": 2,
+     "formal_soundness": 4,
+     "novelty": 2,
+     "robustness": 4,
+     "groundedness": 3,
+     "specificity": 2
+    },
+    "critique": "An exact rearrangement tied to a genuine midrash (Genesis Rabbah 12:9, which reads בהבראם, 'when they were created', as באברהם, 'for the sake of Abraham'). Adding Genesis 5:2 as a second naming scene is a small, real extension. The mishkal conjunct (equal value and equal length) is redundant, since a rearrangement always gives both. The theorem also says little about Genesis 17 beyond the bare name.",
+    "suggestion": "Remove the redundant mishkal and add a uniqueness claim. For example, show that הבראם occurs in exactly those two verses of the Torah, or that no other Torah word rearranges into אברהם.",
+    "overall": 3.1,
+    "status": "not tried",
+    "outcome": "",
+    "repeats": ""
+   },
+   {
+    "id": "b5",
+    "title": "Every verse begins with 'and', except God's 'I'",
+    "goal": "verse_initials(torah(\"Genesis 17:1-8\")) = ווואוווו and word(torah(\"Genesis 17:4\"), 1) = אני and word(torah(\"Genesis 17:1\"), 14) = אני",
+    "statement": "The first letters of the eight verses of Genesis 17:1–8 are seven vavs (ו, the letter that means 'and') and one alef (א). The alef opens verse 4 with אני ('I'): 'As for me, behold, my covenant is with you.' The same word אני is God's word in verse 1: 'I am El Shaddai.'",
+    "motivation": "Biblical narrative usually strings its verses together with 'and'. This passage does so seven times out of eight, and the one break falls where God steps forward in the first person to state the covenant. Verse 4 is also the hinge of the speech: before it God promises in general terms, and after it come the new name, the kings, the everlasting covenant and the land. The theorem describes the shape of the whole passage through its verse openings, and it links the break to God's earlier self-naming 'I am El Shaddai' (God Almighty).",
+    "passage": "Genesis 17:1-8",
+    "kind": "notarikon",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "depth": 3,
+     "formal_soundness": 5,
+     "novelty": 3,
+     "robustness": 2,
+     "groundedness": 4,
+     "specificity": 3
+    },
+    "critique": "It describes the whole passage through its verse openings and ties the single exception to God's first-person speech. That is a readable literary observation. But verses opening with vav ('and') are the norm in Hebrew narrative, so a lone exception is weak evidence. The link to the אני ('I') of verse 1 is only a word repeated, not a further fact.",
+    "suggestion": "Show the rarity. For example, compare the verse openings of God's other covenant speeches, or show that אני ('I') opens no other verse in Genesis 15–17.",
+    "overall": 3.3,
+    "status": "not tried",
+    "outcome": "",
+    "repeats": ""
+   },
+   {
+    "id": "b6",
+    "title": "What in the covenant chapter matches 'whole' in weight and length?",
+    "goal": "mishkal(תמים, ?x) and ?x != תמים and occurs(?x, torah(\"Genesis 17\")) and hechrachi(תמים) = 490",
+    "statement": "God's first command to Abram is 'walk before me and be תמים' (tamim, 'whole' or 'blameless'), a four-letter word worth 490. Is there another word of Genesis 17 with the same value and the same number of letters, and which is it?",
+    "motivation": "Rashi, the medieval commentator, explains 'be whole' here as a hint at circumcision, which the same chapter commands later: while Abram lacks it he is incomplete, and through it he becomes whole. The Ramak counts a match of equal value and equal length (mishkal) as stronger than equal value alone, so this search asks for the stricter kind of match. If the word the prover finds belongs to the circumcision or covenant language of the chapter, it would give Rashi's reading a second support in the letters. The word is left open, and the search may well find nothing.",
+    "passage": "Genesis 17:1",
+    "kind": "gematria",
+    "standing": "new",
+    "source": "",
+    "problems": [],
+    "scores": {
+     "theological_interest": 3,
+     "depth": 2,
+     "formal_soundness": 4,
+     "novelty": 3,
+     "robustness": 2,
+     "groundedness": 4,
+     "specificity": 2
+    },
+    "critique": "It is properly grounded: Rashi does read 'be whole' (תמים, tamim) as a hint of circumcision. The stricter mishkal test (same value and same number of letters) is a sound choice. But it is an open search whose interest depends entirely on which word turns up. Any match within one chapter is weak unless it is a covenant or circumcision term.",
+    "suggestion": "Restrict the hole to the circumcision verses (Genesis 17:10–14). State that the match must be the only one in the chapter, so the result says how rare the relation is.",
+    "overall": 2.9,
+    "status": "not tried",
+    "outcome": "",
+    "repeats": ""
+   }
+  ]
+ ],
+ "candidates": [
+  {
+   "id": "b2",
+   "title": "The old name stands at the exact center of the speech",
+   "goal": "word_count(torah(\"Genesis 17:1-8\")) = 99 and word(torah(\"Genesis 17:1-8\"), 50) = אברם and word(torah(\"Genesis 17:1-8\"), 53) = אברהם and word(torah(\"Genesis 17:5\"), 6) = אברם",
+   "statement": "Of the 99 words of Genesis 17:1–8, the 50th, the exact middle word with 49 words on each side, is אברם (Abram), in the phrase 'your name shall no longer be called Abram'. Three words later comes the new name אברהם (Abraham).",
+   "motivation": "The whole passage builds toward the renaming in verse 5, where God retires the old name and gives the new one. If the single middle word of a 99-word speech is the old name, at the very moment it is set aside, then the turning point of the story sits at the center of the text. The claim is about the shape of the whole passage, not about one word's value, and it joins two independent facts: the word count and the position. A reader can check it simply by counting, and the fact (if it holds) does not appear to be noted in the commentaries.",
+   "passage": "Genesis 17:1-8",
+   "kind": "mixed",
+   "standing": "new",
+   "source": "",
+   "problems": [],
+   "scores": {
+    "theological_interest": 4,
+    "depth": 3,
+    "formal_soundness": 4,
+    "novelty": 4,
+    "robustness": 3,
+    "groundedness": 5,
+    "specificity": 4
+   },
+   "critique": "This is an attractive structural claim: the retired name stands at the exact center of the speech, with the new name close after. It comes straight from the passage's own climax. It depends on the chosen boundaries (verses 1–8), and the closing conjunct repeats the word-50 claim, so the goal adds no new fact by it.",
+   "suggestion": "Replace the redundant last conjunct with one that shows the centering is rare. For example, state that אברם occurs at no other position equidistant from the ends, or show that the 99-word unit is marked by the speech formula of verse 9.",
+   "overall": 3.8,
+   "status": "proved",
+   "outcome": "word_count(torah(\"Genesis 17:1-8\")) = 99 and word(torah(\"Genesis 17:1-8\"), 50) = אברם and word(torah(\"Genesis 17:1-8\"), 53) = אברהם and word(torah(\"Genesis 17:5\"), 6) = אברם",
+   "repeats": ""
+  },
+  {
+   "id": "b1",
+   "title": "Ninety-nine words for a man of ninety-nine, and a verse worth 1+2+…+100, unique in the Torah",
+   "goal": "word_count(torah(\"Genesis 17:1-8\")) = 99 and verse_count(torah(\"Genesis 17:1-8\")) = 8 and hechrachi(torah(\"Genesis 17:1\")) = 5050 and (forall v in verses(torah(\"Genesis\")), hechrachi(v) != 5050 or v = torah(\"Genesis 17:1\")) and (forall v in verses(torah(\"Exodus\")), hechrachi(v) != 5050) and (forall v in verses(torah(\"Leviticus\")), hechrachi(v) != 5050) and (forall v in verses(torah(\"Numbers\")), hechrachi(v) != 5050) and (forall v in verses(torah(\"Deuteronomy\")), hechrachi(v) != 5050)",
+   "statement": "God's speech to Abram in Genesis 17:1–8 has eight verses and 99 words. Its first verse, which gives Abram's age as ninety-nine, has a gematria total (the sum of its letters' number values) of 5050, and no other verse in any of the five books of the Torah has that total.",
+   "motivation": "In this passage God appears to Abram (אברם), now ninety-nine, makes a covenant with him and renames him Abraham. The passage is a natural unit: verse 9 opens a new speech ('And God said to Abraham') about the duty of circumcision, so verses 1–8 are God's promise on its own. If that promise is as many words long as the man is years old, the shape of the text matches its story. 5050 is the sum of all the numbers from 1 to 100, and Abraham turns one hundred the next year, when the promised son Isaac is born. Checking every verse of all five books shows whether this total is a common accident or belongs to this verse alone.",
+   "passage": "Genesis 17:1-8",
+   "kind": "gematria",
+   "standing": "new",
+   "source": "",
+   "problems": [],
+   "scores": {
+    "theological_interest": 3,
+    "depth": 4,
+    "formal_soundness": 4,
+    "novelty": 4,
+    "robustness": 3,
+    "groundedness": 3,
+    "specificity": 4
+   },
+   "critique": "This proposal joins two facts about the whole passage: the speech has as many words as Abram has years, and the opening verse's total is unique across all five books. Stating the rarity makes the claim stronger. The weakest link is reading 5050 (the sum of 1 to 100) as a hint of Abraham's hundredth year, which is a loose numerical association. The word count and the 5050 are also independent facts with no shared reason behind them.",
+   "suggestion": "Drop the 5050 half or make it a separate theorem. Strengthen the 99-word claim instead, for example by showing that God's other speeches to Abraham do not match his age at the time.",
+   "overall": 3.55,
+   "status": "not tried",
+   "outcome": "",
+   "repeats": ""
+  },
+  {
+   "id": "b5",
+   "title": "Every verse begins with 'and', except God's 'I'",
+   "goal": "verse_initials(torah(\"Genesis 17:1-8\")) = ווואוווו and word(torah(\"Genesis 17:4\"), 1) = אני and word(torah(\"Genesis 17:1\"), 14) = אני",
+   "statement": "The first letters of the eight verses of Genesis 17:1–8 are seven vavs (ו, the letter that means 'and') and one alef (א). The alef opens verse 4 with אני ('I'): 'As for me, behold, my covenant is with you.' The same word אני is God's word in verse 1: 'I am El Shaddai.'",
+   "motivation": "Biblical narrative usually strings its verses together with 'and'. This passage does so seven times out of eight, and the one break falls where God steps forward in the first person to state the covenant. Verse 4 is also the hinge of the speech: before it God promises in general terms, and after it come the new name, the kings, the everlasting covenant and the land. The theorem describes the shape of the whole passage through its verse openings, and it links the break to God's earlier self-naming 'I am El Shaddai' (God Almighty).",
+   "passage": "Genesis 17:1-8",
+   "kind": "notarikon",
+   "standing": "new",
+   "source": "",
+   "problems": [],
+   "scores": {
+    "theological_interest": 3,
+    "depth": 3,
+    "formal_soundness": 5,
+    "novelty": 3,
+    "robustness": 2,
+    "groundedness": 4,
+    "specificity": 3
+   },
+   "critique": "It describes the whole passage through its verse openings and ties the single exception to God's first-person speech. That is a readable literary observation. But verses opening with vav ('and') are the norm in Hebrew narrative, so a lone exception is weak evidence. The link to the אני ('I') of verse 1 is only a word repeated, not a further fact.",
+   "suggestion": "Show the rarity. For example, compare the verse openings of God's other covenant speeches, or show that אני ('I') opens no other verse in Genesis 15–17.",
+   "overall": 3.3,
+   "status": "not tried",
+   "outcome": "",
+   "repeats": ""
+  },
+  {
+   "id": "b3",
+   "title": "The heh of 'multitude', and the yod of Sarai split between husband and wife",
+   "goal": "word(torah(\"Genesis 17:5\"), 9) = אברהם and word(torah(\"Genesis 17:5\"), 12) = המון and hechrachi(אברהם) = hechrachi(אברם) + hechrachi(initials(word(torah(\"Genesis 17:5\"), 12))) and hechrachi(אברהם) = 248 and occurs(שרי, torah(\"Genesis 17:15\")) and occurs(שרה, torah(\"Genesis 17:15\")) and hechrachi(שרי) = hechrachi(שרה) + hechrachi(ה) and hechrachi(אברם) + hechrachi(שרי) = hechrachi(אברהם) + hechrachi(שרה)",
+   "statement": "In Genesis 17:5 אברם (Abram) becomes אברהם (Abraham), 'father of a multitude (המון) of nations'. He gains exactly the value of ה (heh, 5), the first letter of המון, which brings him to 248. In 17:15 his wife שרי (Sarai) becomes שרה (Sarah) and loses exactly 5, so the couple's combined value is the same before and after the renaming.",
+   "motivation": "The renaming is the central event of the chapter, and the verse explains the new name itself. The Talmud (Berakhot 13a) and Rashi, the great medieval commentator, read the added heh as drawn from המון, 'multitude', and the Talmud (Nedarim 32b) notes that Abraham adds up to 248, the traditional number of limbs of the body. A midrash (an early rabbinic interpretation, Genesis Rabbah 47:1) says the yod (worth 10) taken from Sarai's name was divided into two hehs (5 each), one for Sarah and one for Abraham. This theorem tests that picture: whether what the husband gains the wife gives up, so the pair together is unchanged.",
+   "passage": "Genesis 17:5; Genesis 17:15",
+   "kind": "gematria",
+   "standing": "known",
+   "source": "Talmud Berakhot 13a and Rashi on Genesis 17:5 (the heh from 'multitude'); Talmud Nedarim 32b (Abraham = 248 limbs); Genesis Rabbah 47:1 (Sarai's yod divided between Abraham and Sarah)",
+   "problems": [],
+   "scores": {
+    "theological_interest": 4,
+    "depth": 3,
+    "formal_soundness": 4,
+    "novelty": 1,
+    "robustness": 3,
+    "groundedness": 5,
+    "specificity": 2
+   },
+   "critique": "The proposal is well sourced and faithful to the midrash (Genesis Rabbah 47:1 on the yod divided between the couple, and Nedarim 32b on 248, the traditional number of limbs). The arithmetic is checked exactly. But it restates the known teaching: the 'conserved total' follows directly from the two differences of 5. Its claims are small value equalities that hold by construction.",
+   "suggestion": "Look for something the tradition does not hold. For example, test whether the yod of שרי (Sarai) and the two hehs (ה) appear elsewhere in the passage, such as in a letter-skip sequence or in the initials of verse 5.",
+   "overall": 3.25,
+   "status": "not tried",
+   "outcome": "",
+   "repeats": ""
+  },
+  {
+   "id": "b4",
+   "title": "Abraham hidden in 'when they were created'",
+   "goal": "permutation(הבראם, אברהם) and mishkal(הבראם, אברהם) and occurs(בהבראם, torah(\"Genesis 2:4\")) and occurs(הבראם, torah(\"Genesis 5:2\")) and word(torah(\"Genesis 17:5\"), 9) = אברהם",
+   "statement": "The letters of אברהם (Abraham), the name first given in Genesis 17:5, rearrange into הבראם ('when they were created'), with the same value and length. That word appears in the creation summary of Genesis 2:4 (as בהבראם, 'when they were created') and again in Genesis 5:2, where God names the first humans.",
+   "motivation": "A well-known midrash (Genesis Rabbah 12:9) reads 'These are the generations of heaven and earth when they were created (בהבראם)' as 'for the sake of Abraham (באברהם)': the world was made for the man who would come to know God and bring blessing to it. The new name that God gives in our passage would then turn out to have been hidden, letter for letter, in the account of creation. The second occurrence, in Genesis 5:2, is also a naming scene ('He called their name Adam on the day they were created'), so the name Abraham is folded into a verse about God naming humankind. The theorem checks the rearrangement, the equal weight, and both places in the text.",
+   "passage": "Genesis 17:5; Genesis 2:4; Genesis 5:2",
+   "kind": "tzeruf",
+   "standing": "known",
+   "source": "Genesis Rabbah 12:9 (בהבראם read as באברהם, the world created for Abraham's sake)",
+   "problems": [],
+   "scores": {
+    "theological_interest": 4,
+    "depth": 2,
+    "formal_soundness": 4,
+    "novelty": 2,
+    "robustness": 4,
+    "groundedness": 3,
+    "specificity": 2
+   },
+   "critique": "An exact rearrangement tied to a genuine midrash (Genesis Rabbah 12:9, which reads בהבראם, 'when they were created', as באברהם, 'for the sake of Abraham'). Adding Genesis 5:2 as a second naming scene is a small, real extension. The mishkal conjunct (equal value and equal length) is redundant, since a rearrangement always gives both. The theorem also says little about Genesis 17 beyond the bare name.",
+   "suggestion": "Remove the redundant mishkal and add a uniqueness claim. For example, show that הבראם occurs in exactly those two verses of the Torah, or that no other Torah word rearranges into אברהם.",
+   "overall": 3.1,
+   "status": "not tried",
+   "outcome": "",
+   "repeats": ""
+  },
+  {
+   "id": "b6",
+   "title": "What in the covenant chapter matches 'whole' in weight and length?",
+   "goal": "mishkal(תמים, ?x) and ?x != תמים and occurs(?x, torah(\"Genesis 17\")) and hechrachi(תמים) = 490",
+   "statement": "God's first command to Abram is 'walk before me and be תמים' (tamim, 'whole' or 'blameless'), a four-letter word worth 490. Is there another word of Genesis 17 with the same value and the same number of letters, and which is it?",
+   "motivation": "Rashi, the medieval commentator, explains 'be whole' here as a hint at circumcision, which the same chapter commands later: while Abram lacks it he is incomplete, and through it he becomes whole. The Ramak counts a match of equal value and equal length (mishkal) as stronger than equal value alone, so this search asks for the stricter kind of match. If the word the prover finds belongs to the circumcision or covenant language of the chapter, it would give Rashi's reading a second support in the letters. The word is left open, and the search may well find nothing.",
+   "passage": "Genesis 17:1",
+   "kind": "gematria",
+   "standing": "new",
+   "source": "",
+   "problems": [],
+   "scores": {
+    "theological_interest": 3,
+    "depth": 2,
+    "formal_soundness": 4,
+    "novelty": 3,
+    "robustness": 2,
+    "groundedness": 4,
+    "specificity": 2
+   },
+   "critique": "It is properly grounded: Rashi does read 'be whole' (תמים, tamim) as a hint of circumcision. The stricter mishkal test (same value and same number of letters) is a sound choice. But it is an open search whose interest depends entirely on which word turns up. Any match within one chapter is weak unless it is a covenant or circumcision term.",
+   "suggestion": "Restrict the hole to the circumcision verses (Genesis 17:10–14). State that the match must be the only one in the chapter, so the result says how rare the relation is.",
+   "overall": 2.9,
+   "status": "not tried",
+   "outcome": "",
+   "repeats": ""
+  }
+ ],
+ "theorem": {
+  "proved": true,
+  "goal": "word_count(torah(\"Genesis 17:1-8\")) = 99 and word(torah(\"Genesis 17:1-8\"), 50) = אברם and word(torah(\"Genesis 17:1-8\"), 53) = אברהם and word(torah(\"Genesis 17:5\"), 6) = אברם",
+  "statement": "word_count(torah(\"Genesis 17:1-8\")) = 99 and word(torah(\"Genesis 17:1-8\"), 50) = אברם and word(torah(\"Genesis 17:1-8\"), 53) = אברהם and word(torah(\"Genesis 17:5\"), 6) = אברם",
+  "proof": "decide",
+  "filled": {},
+  "solutions": 1,
+  "complete": true,
+  "notes": [],
+  "readable": "PROVED\n\nThis claim has 4 parts, and all of them must hold.\n\nPart 1. The claim is that the number of words in Genesis 17:1-8 equals 99.\n  The left side:\n    1. Start with the text of Genesis 17:1-8: “ויהי אברם בן תשעים שנה ותשע שנים וירא יהוה אל אברם ויאמר אליו אני אל …”.\n    2. Count the words: 99.\n  The right side is simply 99.\n  Both sides come to 99, so the claim holds.\n\nPart 2. The claim is that word 50 of Genesis 17:1-8 equals אברם.\n  The left side:\n    1. Start with the text of Genesis 17:1-8: “ויהי אברם בן תשעים שנה ותשע שנים וירא יהוה אל אברם ויאמר אליו אני אל …”.\n    2. Take word 50: אברם.\n  The right side is simply אברם.\n  Both sides come to אברם, so the claim holds.\n\nPart 3. The claim is that word 53 of Genesis 17:1-8 equals אברהם.\n  The left side:\n    1. Start with the text of Genesis 17:1-8: “ויהי אברם בן תשעים שנה ותשע שנים וירא יהוה אל אברם ויאמר אליו אני אל …”.\n    2. Take word 53: אברהם.\n  The right side is simply אברהם.\n  Both sides come to אברהם, so the claim holds.\n\nPart 4. The claim is that word 6 of Genesis 17:5 equals אברם.\n  The left side:\n    1. Start with the text of Genesis 17:5: “ולא יקרא עוד את שמך אברם והיה שמך אברהם כי אב המון גוים נתתיך”.\n    2. Take word 6: אברם.\n  The right side is simply אברם.\n  Both sides come to אברם, so the claim holds.\n\nThis result depends on:\n  - the text of Genesis as it stands in this edition (UXLC 2.6, build 27.7)",
+  "certificate": {
+   "name": "claim",
+   "statement": "word_count(torah(\"Genesis 17:1-8\")) = 99 and word(torah(\"Genesis 17:1-8\"), 50) = אברם and word(torah(\"Genesis 17:1-8\"), 53) = אברהם and word(torah(\"Genesis 17:5\"), 6) = אברם",
+   "statement_sha256": "8987fe213c399494ec7d94edbbdbfd6fc14ef5b773c0d0781284f48145019d60",
+   "proof": "decide",
+   "proved": true,
+   "problem": "",
+   "reason": "",
+   "rests_on": [
+    {
+     "kind": "text",
+     "name": "Genesis",
+     "value": "UXLC 2.6, build 27.7, sha256 52dce098712290059960dc43e0bc6aed54674b84ea2402e4d006b8e3409c1ef8",
+     "stated": null
+    }
+   ],
+   "uses": [],
+   "explanation": {
+    "claim": "word_count(torah(\"Genesis 17:1-8\")) = 99 and word(torah(\"Genesis 17:1-8\"), 50) = אברם and word(torah(\"Genesis 17:1-8\"), 53) = אברהם and word(torah(\"Genesis 17:5\"), 6) = אברם",
+    "how": "each part evaluated",
+    "parts": [
+     {
+      "claim": "word_count(torah(\"Genesis 17:1-8\")) = 99",
+      "how": "evaluated",
+      "detail": "99 = 99"
+     },
+     {
+      "claim": "word(torah(\"Genesis 17:1-8\"), 50) = אברם",
+      "how": "evaluated",
+      "detail": "אברם = אברם"
+     },
+     {
+      "claim": "word(torah(\"Genesis 17:1-8\"), 53) = אברהם",
+      "how": "evaluated",
+      "detail": "אברהם = אברהם"
+     },
+     {
+      "claim": "word(torah(\"Genesis 17:5\"), 6) = אברם",
+      "how": "evaluated",
+      "detail": "אברם = אברם"
+     }
+    ]
+   },
+   "work": 4,
+   "kernel": "3"
+  }
+ },
+ "chosen": "b2",
+ "exegesis": {
+  "exegesis": "In these eight verses God appears to Abram, a man of ninety-nine, and makes a covenant with him, a binding promise between God and a person. At the heart of it God says: \"Your name shall no longer be called Abram, but your name shall be Abraham, for I have made you father of a multitude of nations.\"\n\nCount the words of the speech and there are ninety-nine, the same number as Abram's years. The single word at the exact center, with forty-nine on each side, is Abram, the old name, spoken at the very moment it is being retired. Three words later the new name, Abraham, appears.\n\nThe shape of the text acts out its meaning. The old self is not erased or hidden. It stands at the center, named one last time, so that it can be let go. Transformation here does not begin by pretending we were never who we were. It begins by facing that name squarely, and then hearing a new one spoken over us.\n\nThe new name differs by one letter, heh (ה). Jewish tradition teaches that this letter was added to Abram's name to mark him as a father of many nations.",
+  "what_was_shown": "Genesis 17:1–8 contains 99 words, its exact middle word (the 50th) is the old name Abram in the phrase \"your name shall no longer be called Abram,\" and the new name Abraham is the 53rd word."
+ },
+ "usage": {
+  "stages": {
+   "explore": {
+    "calls": 4,
+    "model": "claude-opus-5-5",
+    "input": 12,
+    "output": 5267,
+    "cache_read": 103169,
+    "cache_write": 45513
+   },
+   "propose": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 5676,
+    "output": 6576,
+    "cache_read": 0,
+    "cache_write": 6757
+   },
+   "judge": {
+    "calls": 2,
+    "model": "claude-opus-5-5",
+    "input": 7594,
+    "output": 6559,
+    "cache_read": 5710,
+    "cache_write": 5710
+   },
+   "refine": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 10244,
+    "output": 11429,
+    "cache_read": 6757,
+    "cache_write": 0
+   },
+   "exegesis": {
+    "calls": 1,
+    "model": "claude-opus-5-5",
+    "input": 1167,
+    "output": 724,
+    "cache_read": 0,
+    "cache_write": 781
+   }
+  },
+  "totals": {
+   "calls": 9,
+   "input": 24693,
+   "output": 30555,
+   "cache_read": 115636,
+   "cache_write": 58761
+  }
+ },
+ "text": {
+  "title": "Torah, Unicode/XML Leningrad Codex",
+  "edition": "UXLC 2.6, build 27.7",
+  "sha256": {
+   "Genesis": "52dce098712290059960dc43e0bc6aed54674b84ea2402e4d006b8e3409c1ef8",
+   "Exodus": "e52706c38b5a2dd3ccc026e50b9284001797be91cbc1710ca930d48480b4a19d",
+   "Leviticus": "9edda79b277980dae908cc06de66f148c441c28381963742e6b81cf5c5f8d1d5",
+   "Numbers": "14f38a04af53cca5f27c481ff8c4bdd38b1554eb11baa53789976a08e98352f8",
+   "Deuteronomy": "1df453f1825502be29cada2136e97023e2ab4884839fbc8dfb5b2dd9eafa6f4c"
+  }
+ },
+ "kernel": "3",
+ "segulah": null,
+ "library": null,
+ "exploration": {
+  "notes": "I used 12 tool calls. The passage has two strong structural facts and one modest value link. Every substitution I tried came back empty.\n\n**Findings**\n\n1. **The passage has 99 words, and Abram is 99 at its start.** Genesis 17:1–8 has 8 verses, 99 words and 394 letters (`torah_stats`; proved with `word_count(torah(\"Genesis 17:1-8\")) = 99`). Verse 1 opens \"ויהי אברם בן תשעים שנה ותשע שנים\", Abram at ninety-nine. `initials` per verse gives 99 first letters, which agrees. Rarity check: no word anywhere in Genesis 17 is worth 99 (`find`, value 99 → 0 results). So the 99 shows up only in the word count, not in any word's value.\n   *Why it matters:* the speech that changes his name is exactly as many words long as the years he has lived.\n\n2. **Genesis 17:1 totals 5050, and no other verse in the Torah does.** `hechrachi(torah(\"Genesis 17:1\")) = 5050` is proved. `find` with value 5050 over the whole Torah, verse by verse, returns only Genesis 17:1. 5050 is 1+2+…+100 (my own arithmetic; the kernel has no addition, so the writer can state only the value and that it is unique). Abram turns 100 in the following year (Genesis 17:17, 21:5).\n   *Why it matters:* the verse that gives his age as 99 is the only verse in the Torah with this value.\n\n3. **\"אל שדי\" = 345 = \"משה\".** Compared by ordinary value (`hechrachi`) and proved. They have different lengths (5 letters against 3), so this is not a mishkal match. `prover_link` says 16 distinct Torah words share this relation, out of 12,829, so it is moderately rare. Under `katan(mode=letters)` the same equality is shared by 537 words, which is worthless.\n   *Why it matters:* the name God reveals here equals the name of the man to whom Exodus 6:3 says this name was what the patriarchs knew.\n\n4. **אברם = 243 and אברהם = 248, both proved;** the name grows by ה (5). Rarity: among five-letter Torah words, 248 belongs to 9 distinct words with 188 occurrences in all. אברהם accounts for 116 of those and במדבר for 60, and the rest include וברכך, הבראם and במראה. Within this passage only אברהם has the value 248.\n   *Why it matters:* the renaming is the passage's main event, and the change in value is exactly the added letter.\n\n**Searched and found nothing**\n- Atbash of אברם, אברהם, שדי, ברית, המון gave תשגי, תשגצי, בקם, שגמא, ציפט. None of these is a word.\n- Albam of the same words gave למטב, למטעב, יסש, מטשך, עבפג. None of these is a word either.\n- Spelled-out letter names (`shemi`): אברם = 1113, אברהם = 1119, שדי = 814. I found nothing they connect to.\n- The first letters of each verse's words don't spell anything readable.\n- I did not check whether 394, the letter count, is the value of any word.",
+  "calls": [
+   {
+    "tool": "notarikon_initials",
+    "input": {
+     "ref": "Genesis 17:1-8",
+     "note": "verse-by-verse acrostics of the covenant passage"
+    },
+    "result": "{\"tool\": \"notarikon_initials\", \"params\": {\"per\": \"verse\", \"final_forms\": true}, \"kind\": \"text\", \"summary\": \"99 letters, 8 words, 8 lines: ואבתשושויאאואאאשהלות / ובבוואבם / ואעפואאל / אהבאולהג / ויעאשאושאכאהגן / ואבמול…\", \"counts\": {\"verses\": 8, \"words\": 8, \"letters\": 99}, \"text\": \"ואבתשושויאאואאאשהלות\\nובבוואבם\\nואעפואאל\\nאהבאולהג\\nויעאשאושאכאהגן\\nואבמולומי\\nואבבווזאללעלללוא\\nולואאאמאכאכלעולל\"}"
+   },
+   {
+    "tool": "gematria_compare",
+    "input": {
+     "a": "אל שדי",
+     "b": "משה",
+     "note": "divine name revealed here vs Moses"
+    },
+    "result": "{\"tool\": \"gematria_compare\", \"params\": {\"a\": \"אל שדי\", \"b\": \"משה\", \"method\": \"hechrachi\", \"sofit\": false}, \"kind\": \"data\", \"summary\": \"אל שדי = 345 (5 letters), משה = 345 (3 letters): equal value, different length\", \"data\": {\"method\": \"hechrachi\", \"a\": {\"text\": \"אל שדי\", \"value\": 345, \"letters\": 5}, \"b\": {\"text\": \"משה\", \"value\": 345, \"letters\": 3}, \"equal_value\": true, \"equal_length\": false, \"mishkal\": false}}"
+   },
+   {
+    "tool": "gematria_find",
+    "input": {
+     "like": "אברהם",
+     "ref": "Torah",
+     "same_length": true,
+     "limit": 3,
+     "note": "rarity of 248 among 5-letter words"
+    },
+    "result": "{\"tool\": \"gematria_find\", \"params\": {\"value\": null, \"like\": \"אברהם\", \"method\": \"hechrachi\", \"scope\": \"word\", \"same_length\": true, \"limit\": 3}, \"kind\": \"data\", \"summary\": \"188 word(s) with value 248 (9 distinct): אברהם, במדבר, וברכך, בדברם, הבראם, מחספס, כרכבו, במראה\", \"data\": {\"method\": \"hechrachi\", \"value\": 248, \"scope\": \"word\", \"like\": \"אברהם\", \"distinct\": 9, \"occurrences\": 188, \"results\": [{\"text\": \"אברהם\", \"letters\": 5, \"occurrences\": 116, \"refs\": [\"Genesis 17:5 #9\", \"Genesis 17:9 #4\", \"Genesis 17:15 #4\"]}, {\"text\": \"במדבר\", \"letters\": 5, \"occurrences\": 60, \"refs\": [\"Genesis 16:7 #7\", \"Genesis 21:14 #19\", \"Genesis 21:20 #7\"]}, {\"text\": \"וברכך\", \"letters\": 5, \"occurrences\": 5, \"refs\": [\"Deuteronomy 7:13 #2\", \"Deuteronomy 15:18 #15\", \"Deuteronomy 24:13 #10\"]}, {\"text\": \"בדברם\", \"letters\": 5, \"occurrences\": 2, \"refs\": [\"Genesis 50:17 #22\", \"Exodus 7:7 #10\"]}, {\"text\": \"הבראם\", \"letters\": 5, \"occurrences\": 1, \"refs\": [\"Genesis 5:2 #11\"]}, {\"text\": \"מחספס\", \"letters\": 5, \"occurrences\": 1, \"refs\": [\"Exodus 16:14 #9\"]}, {\"text\": \"כרכבו\", \"letters\": 5, \"occurrences\": 1, \"refs\": [\"Exodus 38:4 #8\"]}, {\"text\": \"במראה\", \"letters\": 5, \"occurrences\": 1, \"refs\": [\"Numbers 12:6 #9\"]}, {\"text\": \"רגליה\", \"letters\": 5, \"occurrences\": 1, \"refs\": [\"Deuteronomy 28:57 #4\"]}]}}"
+   },
+   {
+    "tool": "temurah_atbash",
+    "input": {
+     "text": "אברם אברהם שדי ברית המון",
+     "note": "atbash of key words"
+    },
+    "result": "{\"tool\": \"temurah_atbash\", \"params\": {\"final_forms\": true}, \"kind\": \"text\", \"summary\": \"20 letters, 5 words, 1 lines: תשגי תשגצי בקם שגמא ציפט\", \"counts\": {\"verses\": 1, \"words\": 5, \"letters\": 20}, \"text\": \"תשגי תשגצי בקם שגמא ציפט\"}"
+   },
+   {
+    "tool": "temurah_albam",
+    "input": {
+     "text": "אברם אברהם שדי ברית המון",
+     "note": "albam of key words"
+    },
+    "result": "{\"tool\": \"temurah_albam\", \"params\": {\"final_forms\": true}, \"kind\": \"text\", \"summary\": \"20 letters, 5 words, 1 lines: למטב למטעב יסש מטשך עבפג\", \"counts\": {\"verses\": 1, \"words\": 5, \"letters\": 20}, \"text\": \"למטב למטעב יסש מטשך עבפג\"}"
+   },
+   {
+    "tool": "gematria_shemi",
+    "input": {
+     "text": "אברם אברהם שדי",
+     "scope": "word",
+     "note": "milui of the two names"
+    },
+    "result": "{\"tool\": \"gematria_shemi\", \"params\": {\"scope\": \"word\", \"milui\": \"alef\", \"spellings\": null}, \"kind\": \"data\", \"summary\": \"מספר שמיי: 3 words; first אברם = 1113\", \"data\": {\"reckoning\": 7, \"method\": \"shemi\", \"hebrew\": \"מספר שמיי\", \"scope\": \"word\", \"results\": [{\"unit\": \"line 1 #1\", \"text\": \"אברם\", \"value\": 1113, \"working\": \"אלף 111 + בית 412 + ריש 510 + מם 80 = 1113\"}, {\"unit\": \"line 1 #2\", \"text\": \"אברהם\", \"value\": 1119, \"working\": \"אלף 111 + בית 412 + ריש 510 + הא 6 + מם 80 = 1119\"}, {\"unit\": \"line 1 #3\", \"text\": \"שדי\", \"value\": 814, \"working\": \"שין 360 + דלת 434 + יוד 20 = 814\"}]}}"
+   },
+   {
+    "tool": "torah_stats",
+    "input": {
+     "ref": "Genesis 17:1-8",
+     "top_words": 5,
+     "note": "confirm word count = 99 (Abram's age in 17:1)"
+    },
+    "result": "{\"tool\": \"torah_stats\", \"params\": {\"top_words\": 5}, \"kind\": \"data\", \"summary\": \"8 verses, 99 words, 394 letters\", \"data\": {\"verses\": 8, \"words\": 99, \"letters\": 394, \"letter_frequency\": {\"א\": 41, \"ב\": 21, \"ג\": 4, \"ד\": 8, \"ה\": 26, \"ו\": 38, \"ז\": 4, \"ח\": 4, \"ט\": 0, \"י\": 57, \"כ\": 24, \"ל\": 29, \"מ\": 35, \"נ\": 21, \"ס\": 0, \"ע\": 10, \"פ\": 4, \"צ\": 3, \"ק\": 2, \"ר\": 26, \"ש\": 7, \"ת\": 30}, \"final_shapes\": {\"ך\": 20, \"ם\": 19, \"ן\": 5, \"ף\": 0, \"ץ\": 2}, \"distinct_words\": 73, \"most_frequent_words\": [{\"word\": \"אברם\", \"occurrences\": 4}, {\"word\": \"את\", \"occurrences\": 4}, {\"word\": \"בריתי\", \"occurrences\": 3}, {\"word\": \"אחריך\", \"occurrences\": 3}, {\"word\": \"אל\", \"occurrences\": 2}]}}"
+   },
+   {
+    "tool": "kernel_vocabulary",
+    "input": {},
+    "result": "{\"kernel\": \"3\", \"functions\": [{\"name\": \"length\", \"family\": \"structure\", \"takes\": [\"written\"], \"returns\": \"int\", \"doc\": \"The number of letters.\", \"tool\": null, \"settings\": []}, {\"name\": \"word_count\", \"family\": \"structure\", \"takes\": [\"written\"], \"returns\": \"int\", \"doc\": \"The number of words.\", \"tool\": null, \"settings\": []}, {\"name\": \"verse_count\", \"family\": \"structure\", \"takes\": [\"written\"], \"returns\": \"int\", \"doc\": \"The number of lines (verses).\", \"tool\": null, \"settings\": []}, {\"name\": \"words\", \"family\": \"structure\", \"takes\": [\"written\"], \"returns\": \"list\", \"doc\": \"The words, as a list to quantify over.\", \"tool\": null, \"settings\": []}, {\"name\": \"verses\", \"family\": \"structure\", \"takes\": [\"written\"], \"returns\": \"list\", \"doc\": \"The lines (verses), as a list to quantify over.\", \"tool\": null, \"settings\": []}, {\"name\": \"word\", \"family\": \"structure\", \"takes\": [\"written\", \"int\"], \"returns\": \"written\", \"doc\": \"The n-th word, counted from 1 across the whole text.\", \"tool\": null, \"settings\": []}, {\"name\": \"verse\", \"family\": \"structure\", \"takes\": [\"written\", \"int\"], \"returns\": \"written\", \"doc\": \"The n-th line (verse), counted from 1.\", \"tool\": null, \"settings\": []}, {\"name\": \"join\", \"family\": \"structure\", \"takes\": [\"written\"], \"returns\": \"written\", \"doc\": \"All the letters run together as one word.\", \"tool\": null, \"settings\": []}, {\"name\": \"rearrange\", \"family\": \"tzeruf\", \"takes\": [\"text\"], \"returns\": \"text\", \"doc\": \"Each word rewritten with its letters in the given order: order=[2, 3, 1] … (shortened)"
+   },
+   {
+    "tool": "prover_link",
+    "input": {
+     "source": "\"אל שדי\"",
+     "target": "משה",
+     "depth": 1,
+     "families": [
+      "gematria"
+     ],
+     "limit": 5
+    },
+    "result": "{\"goal\": \"\\\"אל שדי\\\" → משה\", \"total\": 4, \"complete\": true, \"notes\": [\"3 texts reached in at most 1 move; 56 comparisons made; base rates are counted among the 12,829 distinct words of Torah\"], \"found\": [{\"statement\": \"hechrachi(\\\"אל שדי\\\") = hechrachi(משה)\", \"proof\": \"decide\", \"filled\": {}, \"cost\": 3, \"notes\": [\"no moves; then the same value under hechrachi\"], \"shared_by\": 16, \"pool_size\": 12829, \"proved\": true, \"rests_on\": []}, {\"statement\": \"hechrachi(join(\\\"אל שדי\\\")) = hechrachi(משה)\", \"proof\": \"decide\", \"filled\": {}, \"cost\": 4, \"notes\": [\"join; then the same value under hechrachi\"], \"shared_by\": 16, \"pool_size\": 12829, \"proved\": true, \"rests_on\": []}, {\"statement\": \"katan(\\\"אל שדי\\\", mode=letters) = katan(משה, mode=letters)\", \"proof\": \"decide\", \"filled\": {}, \"cost\": 4, \"notes\": [\"no moves; then the same value under katan(mode=letters)\"], \"shared_by\": 537, \"pool_size\": 12829, \"proved\": true, \"rests_on\": [{\"kind\": \"convention\", \"name\": \"katan, what is reduced\", \"value\": \"letters\", \"stated\": true}]}, {\"statement\": \"katan(join(\\\"אל שדי\\\"), mode=letters) = katan(משה, mode=letters)\", \"proof\": \"decide\", \"filled\": {}, \"cost\": 5, \"notes\": [\"join; then the same value under katan(mode=letters)\"], \"shared_by\": 537, \"pool_size\": 12829, \"proved\": true, \"rests_on\": [{\"kind\": \"convention\", \"name\": \"katan, what is reduced\", \"value\": \"letters\", \"stated\": true}]}]}"
+   },
+   {
+    "tool": "kernel_prove",
+    "input": {
+     "claim": "word_count(torah(\"Genesis 17:1-8\")) = 99 and hechrachi(torah(\"Genesis 17:1\")) = 5050 and hechrachi(\"אל שדי\") = hechrachi(משה) and hechrachi(אברם) = 243 and hechrachi(אברהם) = 248 and length(torah(\"Genesis 17:1-8\")) = 394",
+     "readable": false
+    },
+    "result": "{\"name\": \"claim\", \"statement\": \"word_count(torah(\\\"Genesis 17:1-8\\\")) = 99 and hechrachi(torah(\\\"Genesis 17:1\\\")) = 5050 and hechrachi(\\\"אל שדי\\\") = hechrachi(משה) and hechrachi(אברם) = 243 and hechrachi(אברהם) = 248 and length(torah(\\\"Genesis 17:1-8\\\")) = 394\", \"statement_sha256\": \"9d2dbd8d0c00a5aa6bb00c8ffa6a43fc0d1f7393e8eeb2fce0953b9be6243b05\", \"proof\": \"decide\", \"proved\": true, \"problem\": \"\", \"reason\": \"\", \"rests_on\": [{\"kind\": \"text\", \"name\": \"Genesis\", \"value\": \"UXLC 2.6, build 27.7, sha256 52dce098712290059960dc43e0bc6aed54674b84ea2402e4d006b8e3409c1ef8\", \"stated\": null}, {\"kind\": \"convention\", \"name\": \"final letters ך ם ן ף ץ\", \"value\": \"counted as 20, 40, 50, 80, 90\", \"stated\": false}], \"uses\": [], \"explanation\": {\"claim\": \"word_count(torah(\\\"Genesis 17:1-8\\\")) = 99 and hechrachi(torah(\\\"Genesis 17:1\\\")) = 5050 and hechrachi(\\\"אל שדי\\\") = hechrachi(משה) and hechrachi(אברם) = 243 and hechrachi(אברהם) = 248 and length(torah(\\\"Genesis 17:1-8\\\")) = 394\", \"how\": \"each part evaluated\", \"parts\": [{\"claim\": \"word_count(torah(\\\"Genesis 17:1-8\\\")) = 99\", \"how\": \"evaluated\", \"detail\": \"99 = 99\"}, {\"claim\": \"hechrachi(torah(\\\"Genesis 17:1\\\")) = 5050\", \"how\": \"evaluated\", \"detail\": \"5050 = 5050\"}, {\"claim\": \"hechrachi(\\\"אל שדי\\\") = hechrachi(משה)\", \"how\": \"evaluated\", \"detail\": \"345 = 345\"}, {\"claim\": \"hechrachi(אברם) = 243\", \"how\": \"evaluated\", \"detail\": \"243 = 243\"}, {\"claim\": \"hechrachi(אברהם) = 248\", \"how\": \"evaluated\", \"detail\": \"248 = 248\"}, {\"claim\": \"length(torah(\\\"Genes … (shortened)"
+   },
+   {
+    "tool": "gematria_find",
+    "input": {
+     "value": 5050,
+     "ref": "Torah",
+     "scope": "verse",
+     "note": "is Gen 17:1 the only verse in the Torah totalling 5050 (=1+2+...+100)?"
+    },
+    "result": "{\"tool\": \"gematria_find\", \"params\": {\"value\": 5050, \"like\": null, \"method\": \"hechrachi\", \"scope\": \"verse\", \"same_length\": false, \"limit\": 5}, \"kind\": \"data\", \"summary\": \"1 verse(s) with value 5050 (1 distinct): ויהי אברם בן תשעים שנה ותשע שנים וירא יהוה אל אברם ויאמר אליו אני אל שדי התהלך …\", \"data\": {\"method\": \"hechrachi\", \"value\": 5050, \"scope\": \"verse\", \"like\": null, \"distinct\": 1, \"occurrences\": 1, \"results\": [{\"text\": \"ויהי אברם בן תשעים שנה ותשע שנים וירא יהוה אל אברם ויאמר אליו אני אל שדי התהלך …\", \"letters\": 74, \"occurrences\": 1, \"refs\": [\"Genesis 17:1\"]}]}}"
+   },
+   {
+    "tool": "gematria_find",
+    "input": {
+     "value": 99,
+     "ref": "Genesis 17",
+     "scope": "word",
+     "note": "any word in the chapter worth 99, Abram's age"
+    },
+    "result": "{\"tool\": \"gematria_find\", \"params\": {\"value\": 99, \"like\": null, \"method\": \"hechrachi\", \"scope\": \"word\", \"same_length\": false, \"limit\": 5}, \"kind\": \"data\", \"summary\": \"0 word(s) with value 99 (0 distinct): \", \"data\": {\"method\": \"hechrachi\", \"value\": 99, \"scope\": \"word\", \"like\": null, \"distinct\": 0, \"occurrences\": 0, \"results\": []}}"
+   }
+  ]
+ }
+}

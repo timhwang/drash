@@ -50,6 +50,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--judge-model", default=DEFAULT_MODEL, help=f"model that judges (default {DEFAULT_MODEL})")
     parser.add_argument("--effort", default="high", choices=("low", "medium", "high", "xhigh", "max"),
                         help="how hard the model thinks when proposing and judging (default high)")
+    parser.add_argument("--explore", type=int, default=12, metavar="N",
+                        help="tool calls the model may make to explore the passage before proposing: values, "
+                             "substitutions, searches (default 12; each adds to the cost of a run)")
+    parser.add_argument("--no-explore", action="store_true", help="propose from the text alone, with no tools")
     parser.add_argument("--library", default=shelf.DEFAULT, metavar="NAME",
                         help="the shared library of proved theorems to consult, so that the run does not repeat "
                              f"what is already there (default {shelf.DEFAULT}); it is brought up to date first")
@@ -67,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     reference = args.reference or "Torah"
 
     settings = Settings(args.candidates, args.rounds, args.attempts, args.model, args.judge_model, args.effort,
-                        args.prefer, args.segulah)
+                        args.prefer, args.segulah, 0 if args.no_explore else max(args.explore, 0))
     log = (lambda message: None) if args.quiet else (lambda message: print(message, file=sys.stderr))
     try:
         held = None if args.no_library else shelf.load(args.library, log)

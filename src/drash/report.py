@@ -69,6 +69,8 @@ def markdown(run: Run) -> str:
               f"effort {run.settings.effort}",
               f"- Preference: {_PREFERENCE[run.settings.prefer]}",
               f"- Text: {run.text.get('title', '')}, {run.text.get('edition', '')}"]
+    if run.exploration:
+        lines.append(f"- Exploration: {len(run.exploration['calls'])} tool calls before proposing")
     if run.library:
         lines.append(f"- Library: {run.library['name']}, {run.library['entries']} entries consulted so as not to "
                      f"repeat them (signed {run.library['signed']})")
