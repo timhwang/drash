@@ -58,13 +58,16 @@ flowchart TD
 1. **Read.** The passage is loaded with a study sheet: every word beside its
    ordinary value, so the model does not do arithmetic in its head. A long
    segment, or the whole Torah, is not read in full: the model chooses which
-   passages to read closely and which words to look up across the text.
+   passages to read closely and which words to look up across the text. The
+   traditional sources linked to those verses (commentaries, midrash, Talmud,
+   Kabbalah) are fetched from [Sefaria](https://www.sefaria.org), with their
+   text.
 2. **Explore.** Claude is given remez's tools and a budget of calls, and works
    on the passage with them: what a word is worth under another reckoning, what
    a substitution turns it into, where else a value occurs, how rare a link is.
    What the tools return is computed, so the next stage can build on facts it
    could not have seen by eye.
-3. **Propose.** Claude is shown the findings and what the shared library already holds, and proposes theorems that are not in it. Each has a formal goal in the claim
+3. **Propose.** Claude is shown the findings, the sources, and what the shared library already holds, and proposes theorems that are not in it. A theorem that restates a known teaching must cite one of the sources and quote it, and the quotation is checked against the source's text. Each has a formal goal in the claim
    language of remez, a motivation in prose, and a label saying whether it is
    a known teaching or a new finding. A goal may contain holes (`?x`) for the
    prover to fill, so "which word of this chapter shares the value of this
@@ -85,7 +88,9 @@ flowchart TD
    what it means, with one sentence stating what was proved. The reflection
    presents the reading and does not argue with it: it carries no caveats
    about the strength of the evidence or the limits of the method. The proof
-   stands beside it, and weighing the argument is left to the reader.
+   stands beside it, and weighing the argument is left to the reader. It may
+   name a book or a sage only by citing one of the fetched sources, and each
+   citation is checked the same way.
 
 The statement, the motivation and the reflection are written for a general
 reader: someone who is not a Torah scholar and reads no Hebrew. Hebrew words
@@ -182,14 +187,19 @@ shape of the passage. The tradition choice does not change the exploration.
 `--style simple --no-explore` is the cheapest way to run drash.
 
 **Known and new.** Whatever the style, the proposer says of each theorem
-whether it states something the tradition already teaches or something new,
-and names the source of a known teaching. The judge checks that label for
-itself. The report carries the result:
+whether it states something the tradition already teaches or something new.
+For a known teaching it must cite a source and quote it, and the quotation is
+checked against the text (see [Sources](#sources-citations-checked-against-the-text)).
+The report carries one of three results:
 
-> *Known or new.* New: the model knows of no earlier source for it.
+> *Known or new.* A known teaching, confirmed in [Ibn Ezra on Genesis 22:1:1](https://www.sefaria.org/Ibn_Ezra_on_Genesis_22.1.1), which has the words: “כי הסמ"ך תחת שי"ן, והה"א תחת האל"ף”
 
-"New" means the model knows of no source. It can miss one, so treat the label
-as a lead to check. New findings also fail more often, since a new fact has to
+> *Known or new.* Said to be a known teaching, but not confirmed. The model names the Baal HaTurim on Genesis 22:8. No source for it was found among those read, so treat the attribution as the model's recollection.
+
+> *Known or new.* No earlier source known for this specific proposition.
+
+The last means the model knows of no source and cited none. It can miss one, so
+treat the label as a lead to check. New findings also fail more often, since a new fact has to
 be found in the text and cannot be recalled; that is why they are best
 proposed as open goals, and why a run may fall through to its second or third
 candidate.
@@ -401,6 +411,7 @@ down proposals that do not, and the reflection speaks to it.
 | `--no-explore` | | Propose from the text alone, with no tools |
 | `--library NAME` | `masorah` | The shared library to consult so that the run does not repeat it. See below |
 | `--no-library` | | Do not consult a library |
+| `--no-sources` | | Do not fetch the traditional sources from Sefaria. No source is then cited, and a teaching said to be known is reported as unconfirmed. See below |
 | `--segulah` | off | Open the work with a segulah and append it to the report. See below |
 | `--candidates N` | 6 | Theorems to propose |
 | `--rounds N` | 1 | Rounds of refinement against the judge. 0 means propose, judge once, and go on |
@@ -518,6 +529,179 @@ If the library cannot be fetched, the copy already on the machine is used. If
 there is none, the run goes ahead and says that repeats were not checked.
 `--no-library` skips all of this.
 
+### Keeping a result: `drash submit`
+
+A run only writes files on your machine. If it proved something you want to
+keep in [masorah](https://masorah.dev), send it as a second step:
+
+```bash
+drash "Genesis 22:1-14"        # read the report it prints
+drash submit                   # if you like it: send that run's theorem and exegesis to masorah
+```
+
+`drash submit` takes the latest run in `runs/` that proved a theorem. It shows
+the title, the passage and the theorem, then hands `theorem.kab` and
+`report.md` to `remez submit`: the file is checked on your machine, sent as a
+pull request, checked again by the library, and merged if clean. It waits for
+the outcome and prints where the entry will appear on the site.
+
+| | |
+|---|---|
+| `drash submit --list` | List the runs not yet in the library, newest first and numbered, five at a time, and choose one to send |
+| `drash submit --list sent` | List the runs whose theorem is already in the library |
+| `drash submit --list all` | List both together |
+| `drash submit 3` | Send run number 3 from the list |
+| `drash submit --dry-run` | Show and check what would be sent, and send nothing |
+| `drash submit RUN` | Send a particular run by its folder, or its name inside `runs/` |
+| `drash submit --passage "Genesis 32:29"` | File the entry under a narrower passage than the run's |
+| `drash submit --title "…"` | Give the entry another title |
+| `drash submit --no-wait` | Do not wait to see whether it merged |
+| `drash submit --to NAME` | Another library than masorah |
+
+After several runs, a plain `drash submit` still sends just one: the most
+recent that proved a theorem. If your very latest run proved nothing, it says
+so before showing the older one it found. To send an earlier run, find its
+number with `--list` and give it:
+
+```
+$ drash submit --list
+runs not yet sent, newest first (1 to 5 of 10)
+  1  The gate and the tenth  [Genesis 28:10-22]
+     20261210215206-genesis-28-10-22 · not sent
+  2  My Name plus Yah is 365, my Remembrance plus Vah is 248, and 248 is Abraham  [Exodus 3:13-15]
+     20261210211556-exodus-3-13-15 · not sent
+  …
+(6 already in the library: drash submit --list sent)
+[Enter] next five · [number] send that run · [q] quit: 2
+
+from runs/20261210211556-exodus-3-13-15
+  My Name plus Yah is 365, my Remembrance plus Vah is 248, and 248 is Abraham
+  Exodus 3:13-15
+  theorem … : word(torah("Exodus 3:15"), 23) = שמי and …
+send this to masorah? It is permanent once merged. [y/N]:
+```
+
+In a terminal the list waits for you. Enter shows the next five, `b` goes
+back, a number chooses that run, and `q` leaves. A run chosen this way is
+shown once more and sent only if you answer `y`. `drash submit 2` does the
+same without the list, and without asking.
+
+When the output is not a terminal (piped to a file, or run by a script), the
+list prints one page and stops; `--page N` picks the page.
+
+Only runs that are not yet in the library are numbered, since those are the
+ones there is something to send from. A run counts as in the library if this
+command sent it, or if the library already holds its theorem by any route.
+Under `--list all` the unsent runs keep the same numbers and the others show
+a dot.
+
+Number 1 is always the latest unsent run, so the numbers change whenever a
+new run proves something or a run is sent: look at the list just before you
+use one.
+
+Entries are permanent, so the choice is left to you and nothing is sent
+without this command. A run that has been sent is marked (`submitted.json` in
+its folder) and is refused a second time unless you add `--again`. The library
+is also asked whether it already holds the theorem, in case it got there
+another way, and if it does nothing is sent. Submitting
+needs `git` and the GitHub command line `gh`, signed in to an account that is
+a collaborator on the library.
+
+### Sources: citations checked against the text
+
+A model knows the tradition from memory, and memory invents: a reading gets
+attributed to a commentator who never wrote it. So drash does not let the
+model's memory stand as a citation. It works the way the proofs do: the model
+proposes, and something mechanical decides.
+
+1. **The sources are fetched first.** For each verse read, drash asks
+   [Sefaria](https://www.sefaria.org) for everything linked to it, with its
+   text. It keeps commentaries, midrash, Talmud, Kabbalah and Hasidic works
+   written before 1920, and chooses up to about fifty: first the ones that
+   themselves work on letters and numbers (shown at the place where they do),
+   then the standard commentators, then the great midrashim.
+2. **The model may cite only from those.** Each source has an id, and a
+   citation gives the id and copies out the words relied on. Three things have
+   to be cited this way:
+   - **where a known theorem comes from**: the one source that teaches it;
+   - **every book or sage named in "Why it was proposed"** (and in the plain
+     statement), for a new theorem as much as a known one;
+   - **every book or sage named in the exegesis**, likewise for both kinds.
+
+   A new theorem has no source of its own to cite, since it claims that none
+   exists. Its motivation and exegesis can still draw on what the tradition
+   says about the same words, and then they must cite it.
+3. **Every citation is checked.** The id must be one that was shown, and the
+   quoted words must appear in that source's text, in Hebrew or in its English.
+   Vowel points, accents, punctuation and letter case are ignored; the words
+   and their order are not. A quotation shorter than ten letters is not
+   accepted.
+4. **What fails is dropped and reported.** A theorem whose citation fails is
+   reported as "said to be known, but not confirmed". A failed citation in the
+   motivation or the exegesis is left out of the report, which says how many
+   were. If either names a source with no confirmed quotation behind it, the
+   report says so, and says which. The judge is told of every such gap and
+   counts it against the proposal, and in a refinement round the proposer is
+   told to cite the source properly or stop naming it.
+
+In the report, wherever "Why it was proposed" or the exegesis names a source
+that was confirmed, the name is a link to that source's page. A Sources section
+after the exegesis then lists each quotation. From a real run with `--style known`
+([full report](examples/genesis-22-with-sources/report.md)), which proved that
+the letter exchange Ibn Ezra reports does turn נסה ("tested") into נשא
+("lifted up"):
+
+> - **[Ibn Ezra on Genesis 22:1:1](https://www.sefaria.org/Ibn_Ezra_on_Genesis_22.1.1).** Ibn Ezra reports that some read the samekh as standing for shin and the heh as standing for alef in the word "tested." “כי הסמ"ך תחת שי"ן, והה"א תחת האל"ף”
+> - **[Bereshit Rabbah 55:6](https://www.sefaria.org/Bereshit_Rabbah_55.6).** Rabbi Yosei the Galilean says God exalted Abraham like the banner on a ship. “גִּדְּלוֹ כַּנֵּס הַזֶּה שֶׁל סְפִינָה”
+> - **[Bekhor Shor, Genesis 22:2:1](https://www.sefaria.org/Bekhor_Shor,_Genesis_22.2.1).** Bekhor Shor notes that some explain the word as God raising Abraham up and lifting him. “ויש מפרש נסה הגביהו ונשאו”
+
+In that run all six proposals cited a source, all six quotations were found in
+the text, and all five citations in the exegesis were confirmed.
+
+A second run with `--style new`
+([full report](examples/genesis-22-new-with-sources/report.md)) proved a new
+connection: המריה ("Moriah") and ההרים ("the mountains") share their letters,
+and no other word in the passage has their value. The theorem itself cites
+nothing, being new. Its "Why it was proposed" paragraph names Ibn Ezra and Kli
+Yakar, and both are cited and confirmed:
+
+> - **[Ibn Ezra on Genesis 22:2:1](https://www.sefaria.org/Ibn_Ezra_on_Genesis_22.2.1).** Ibn Ezra says the Temple was later built on the mountain of the binding. “שם נבנה הבית”
+> - **[Kli Yakar on Genesis 22:2:2](https://www.sefaria.org/Kli_Yakar_on_Genesis_22.2.2).** Kli Yakar says no creature but Abraham knew the secret of where the Temple would stand. “זוּלַת אַבְרָהָם יָדַע סוֹד זֶה”
+
+Across the two rounds of that run the twelve proposals offered sixteen
+citations for their motivations. All sixteen were found in the text, and no
+motivation named a source without one.
+
+**The methods are cited too, without the model.** The Sources section also
+links each letter method the theorem uses to the chapter of the Ramak's *Pardes
+Rimmonim*, Gate 30, that sets it out, for example
+[30.8](https://www.sefaria.org/Pardes_Rimmonim_30.8) for the reckonings of
+gematria. Those links come from remez's own catalogue of the tools, so they
+cannot be invented. Sefaria has the book in Hebrew only.
+
+What the check does and does not show:
+
+| It shows | It does not show |
+|---|---|
+| The source exists, and was linked to this passage | That the source means what the model says it means |
+| The quoted words are in the source, in that order | That no other source says it better, or first |
+| Nothing was attributed from memory alone | Anything about sources Sefaria does not hold, or does not link to the verse |
+
+So a confirmed citation is a place to look, with the words to look for. Follow
+the link before leaning on it. "Not confirmed" means only that no fetched
+source had the words; the teaching may still exist somewhere Sefaria does not
+reach.
+
+Fetching takes a few seconds per verse the first time and is free. Replies are
+kept in `~/.cache/drash/sefaria` (or `$DRASH_CACHE`), so a passage is fetched
+once. At most 45 verses are fetched for a run. The sources add to what the
+model reads, which roughly doubles a run's input tokens. If Sefaria cannot be
+reached, the run goes on without sources and says so. `--no-sources` skips all
+of this.
+
+Each text on Sefaria has its own licence (most used here are public domain),
+and `run.json` records the licence of every source read.
+
 ### A segulah
 
 A *segulah* (סגולה) is a text or practice traditionally held to bring
@@ -607,10 +791,12 @@ print(report.markdown(run))
 
 ## What to keep in mind
 
-- **Only the theorem is checked.** The motivation and the exegesis are written
-  by a model and can be wrong about the tradition, including the sources they
-  cite. The report does not mark them as machine-written, so say so if you pass
-  one on, and verify a citation before relying on it.
+- **Only the theorem is proved.** The motivation and the exegesis are written
+  by a model and can be wrong about the tradition. Their citations are checked
+  for existence and wording, not for meaning: a confirmed quotation is really
+  in the source, but the source may not mean what is drawn from it. The report
+  does not mark the prose as machine-written, so say so if you pass one on,
+  and follow a citation's link before relying on it.
 - **The exegesis does not criticise its own argument.** That is by design: it
   presents a reading, and the critique is left to the reader. The judge's
   criticisms of each proposal, including the one chosen, are in `run.json`.
@@ -637,6 +823,7 @@ print(report.markdown(run))
 | [llm.py](src/drash/llm.py) | The two ways the model is called (one request with a fixed reply shape; a conversation with tools), and token accounting |
 | [report.py](src/drash/report.py) | The report, the full record, and the theorem file |
 | [shelf.py](src/drash/shelf.py) | Reading the shared library, and deciding whether a claim is already in it |
+| [sources.py](src/drash/sources.py) | Fetching the traditional sources from Sefaria, choosing which to show, checking each quotation against its text, and the Ramak's chapter for each method |
 | [segulah.py](src/drash/segulah.py) | The texts `--segulah` chooses from |
 | [cli.py](src/drash/cli.py) | The command line |
 

@@ -1,0 +1,7 @@
+-- Title: Moriah hides 'the mountains', and nothing else in the passage shares their value
+-- Passage: Genesis 22:1-14
+-- Proposed by an AI model; proved by the prover of remez.
+-- In Genesis 22:2 the words המריה (Moriah) and ההרים (the mountains) use the same five letters in a different order, so both are worth 260 in gematria (reading a word as the sum of its letters' numbers). The second, separate claim is that no other word of Genesis 22:1-14 has that value.
+
+theorem moriah_hides_the_mountains_and_nothing_else_in_the_passage_shares_their_value : permutation(המריה, ההרים) and hechrachi(המריה) = 260 and hechrachi(ההרים) = 260 and (forall w in words(torah("Genesis 22:1-14")), hechrachi(w) != 260 or w = המריה or w = ההרים)
+by split(witness([1, 5, 3, 4, 2], decide), decide, decide, decide)

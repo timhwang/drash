@@ -31,6 +31,7 @@ from remez.prover.solve import Solver
 from . import passage as passages
 from . import segulah as segulot
 from . import prompts, shelf
+from . import sources as traditional
 from .llm import DEFAULT_MODEL, LLM
 
 
@@ -46,6 +47,7 @@ class Settings:
     #                         ("simple,new"), or "default" for no emphasis
     segulah: bool = False  # open the work with a traditional text for protection and a good outcome
     explore: int = 0  # tool calls the model may make to explore the passage before proposing; 0 for none
+    sources: bool = False  # fetch the traditional sources linked to the passage, and check every citation against them
 
 
 @dataclass
@@ -67,6 +69,14 @@ class Candidate:
     status: str = "not tried"  # "proved", "not proved", "not tried", "malformed", "in library"
     outcome: str = ""
     repeats: str = ""  # the library entries that already hold this goal, if it is there already
+    cites: str = ""  # for a known teaching: the id of the source the proposer cited, as it gave it
+    quote: str = ""  # and the words it quoted from that source
+    citation: dict | None = None  # that citation, once the quoted words have been found in the source's text
+    citation_problem: str = ""  # why there is no confirmed citation, for a teaching said to be known
+    cited: list = field(default_factory=list)  # what the proposer cited for its statement and motivation, as given
+    citations: list = field(default_factory=list)  # those of them whose quoted words were found in the source
+    dropped: list = field(default_factory=list)  # those that were not, each with why
+    unanchored: list = field(default_factory=list)  # sources the statement or motivation names with no quotation behind
 
 
 @dataclass
@@ -87,6 +97,8 @@ class Run:
     segulah: dict | None = None  # the text recited before the work began, if one was asked for
     library: dict | None = None  # the shared library consulted so as not to repeat it, if there was one
     exploration: dict | None = None  # what the model found with the tools before proposing, if it explored
+    sources: dict | None = None  # the traditional sources read for the passage, if they were fetched
+    methods: list = field(default_factory=list)  # the letter methods the theorem uses, each with the Ramak's chapter
 
     def to_json(self) -> dict:
         return asdict(self)
@@ -94,7 +106,7 @@ class Run:
 
 def generate(reference: str, llm: LLM, settings: Settings | None = None,
              log: Callable[[str], None] = lambda message: None, question: str | None = None,
-             library: dict | None = None) -> Run:
+             library: dict | None = None, fetch_sources: Callable | None = None) -> Run:
     """Run the whole pipeline on a segment of the Torah.
 
     With a ``question``, the study starts from it: the model chooses what to
@@ -104,6 +116,11 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     ``library`` is the manifest of a shared library of proved theorems (see
     :func:`drash.shelf.load`).  With one, the model is told what is already
     there, and nothing already there is attempted or reported as a result.
+
+    With ``settings.sources``, the traditional sources linked to the passage are
+    fetched first (by ``fetch_sources``, which is :func:`drash.sources.load`
+    unless another is given).  The model may then cite only from them, and every
+    citation is checked against the source's text before it is believed.
     """
     settings = settings or Settings()
     settings = dataclasses.replace(settings, style=prompts.style_name(settings.style))  # ValueError if it is not one
@@ -131,6 +148,12 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
         log("reading " + ", ".join(passage.reading))
 
     shown = shelf.listing(library, passage)  # what the library already holds, for the model to steer clear of
+    read = (fetch_sources or traditional.load)(passage.reading, log) if settings.sources else []
+    cited = traditional.listing(read)  # the sources as the model is shown them
+    if settings.sources:
+        run.sources = {"from": "Sefaria", "for": list(passage.reading),
+                       "read": [{key: source[key] for key in ("id", "ref", "title", "kind", "on", "url", "licence",
+                                                              "letters")} for source in read]}
     findings = ""
     if settings.explore > 0:
         log(f"exploring with the tools (up to {settings.explore} calls)")
@@ -147,7 +170,7 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
 
     log(f"proposing {settings.candidates} theorems")
     proposed = llm.ask("propose", prompts.proposer_system(),
-                       prompts.propose(passage, settings.candidates, question, settings.style, shown, findings),
+                       prompts.propose(passage, settings.candidates, question, settings.style, shown, findings, cited),
                        prompts.CANDIDATES, model=settings.model, effort=settings.effort)
     candidates = _candidates(proposed, round_number=0)
 
@@ -155,6 +178,22 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
         for candidate in candidates:
             candidate.problems = syntax_problems(candidate.goal)
             candidate.repeats = shelf.repeats(candidate.goal, held)
+            if candidate.standing == "known":  # is the source it names really there, saying those words?
+                candidate.citation, candidate.citation_problem = traditional.confirm(candidate.cites, candidate.quote, read)
+                if not settings.sources:
+                    candidate.citation_problem = "the sources were not consulted"
+                elif not read:
+                    candidate.citation_problem = "no sources could be read for this passage"
+            if settings.sources:  # what the statement and the motivation name, for a new theorem as for a known one
+                candidate.citations, candidate.dropped = _confirmed(candidate.cited, read)
+                behind = candidate.citations + ([candidate.citation] if candidate.citation else [])
+                candidate.unanchored = traditional.unanchored(f"{candidate.statement} {candidate.motivation}", behind)
+        unconfirmed = sum(c.standing == "known" and not c.citation for c in candidates)
+        loose = sum(bool(c.unanchored or c.dropped) for c in candidates)
+        if settings.sources and unconfirmed:
+            log(f"  sources: {unconfirmed} of the proposals name a source that was not confirmed")
+        if settings.sources and loose:
+            log(f"  sources: {loose} of the motivations name a source without a confirmed quotation")
         log(f"judging round {round_number + 1}" + _malformed_note(candidates))
         _apply(candidates, _judged(llm, passage, candidates, question, settings, log))
         run.history.append([asdict(c) for c in candidates])
@@ -163,7 +202,7 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
             log("refining")
             improved = llm.ask("refine", prompts.proposer_system(),
                                prompts.refine(passage, candidates, settings.candidates, question, settings.style,
-                                              shown, findings),
+                                              shown, findings, cited),
                                prompts.CANDIDATES,
                                model=settings.model, effort=settings.effort)
             candidates = _candidates(improved, round_number + 1)
@@ -195,8 +234,16 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
         log("writing the exegesis")
         selected = next(c for c in run.candidates if c.id == run.chosen)
         run.exegesis = llm.ask("exegesis", prompts.EXEGESIS_SYSTEM,
-                               prompts.exegesis(passage, selected, run.theorem, question),
+                               prompts.exegesis(passage, selected, run.theorem, question, cited),
                                prompts.EXEGESIS, model=settings.model, effort="medium")
+        run.methods = traditional.methods(run.theorem["statement"])
+        confirmed, dropped = _confirmed(run.exegesis.get("citations"), read)
+        behind = confirmed + ([selected.citation] if selected.citation else [])
+        run.exegesis = {**run.exegesis, "citations": confirmed, "dropped": dropped,
+                        "unanchored": traditional.unanchored(run.exegesis["exegesis"], behind)}
+        if settings.sources:
+            log(f"  sources: {len(confirmed)} citations confirmed" + (f", {len(dropped)} dropped" if dropped else "")
+                + (f"; named without a citation: {', '.join(run.exegesis['unanchored'])}" if run.exegesis["unanchored"] else ""))
     else:
         log("no theorem was proved")
     run.usage = {"stages": llm.usage.stages, "totals": llm.usage.totals()}
@@ -308,8 +355,23 @@ def _candidates(reply: dict, round_number: int) -> list:
         fields = {key: str(item[key]).strip() for key in ("title", "goal", "statement", "motivation", "passage", "kind")}
         standing = "known" if str(item.get("standing", "new")).strip() == "known" else "new"
         source = str(item.get("source", "")).strip() if standing == "known" else ""
-        made.append(Candidate(id=f"{prefix}{number}", standing=standing, source=source, **fields))
+        cites, quote = ((str(item.get(key, "")).strip() for key in ("cites", "quote")) if standing == "known" else ("", ""))
+        cited = [claimed for claimed in item.get("citations") or [] if isinstance(claimed, dict)]
+        made.append(Candidate(id=f"{prefix}{number}", standing=standing, source=source, cites=cites, quote=quote,
+                              cited=cited, **fields))
     return made
+
+
+def _confirmed(claimed: list | None, read: list) -> tuple[list, list]:
+    """Check a list of citations against the sources read: (those that hold, those that do not, each with why)."""
+    held, dropped = [], []
+    for claim in claimed or []:
+        citation, problem = traditional.confirm(claim.get("cites"), claim.get("quote"), read)
+        if citation:
+            held.append({**citation, "says": " ".join(str(claim.get("says", "")).split())})
+        else:
+            dropped.append({"cites": str(claim.get("cites", "")), "quote": str(claim.get("quote", "")), "problem": problem})
+    return held, dropped
 
 
 def _judged(llm: LLM, passage, candidates: list, question, settings: Settings, log) -> dict:

@@ -1,0 +1,7 @@
+-- Title: 'Tested' or 'lifted up': the letter-exchange Ibn Ezra reports
+-- Passage: Genesis 22:1-14
+-- Proposed by an AI model; proved by the prover of remez.
+-- Exchange samekh with shin and heh with alef in נסה ('tested', 22:1). The result is נשא ('lifted up'), a word that occurs elsewhere in Genesis.
+
+theorem tested_or_lifted_up_the_letter_exchange_ibn_ezra_reports : substitute(נסה, rows=[סש, הא]) = נשא and word(torah("Genesis 22:1"), 6) = נסה and occurs(נשא, torah("Genesis"))
+by split(decide, decide, witness(4118, decide))

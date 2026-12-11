@@ -42,10 +42,8 @@ def markdown(run: Run) -> str:
     else:
         theorem = run.theorem
         lines += [f"# The theorem: {chosen.title}", "", chosen.statement, "",
-                  f"*Why it was proposed.* {chosen.motivation}", "",
-                  "*Known or new.* " + (f"A known teaching: {chosen.source or 'no source was named'}."
-                                        if chosen.standing == "known" else
-                                        "New: the model knows of no earlier source for it."), "",
+                  f"*Why it was proposed.* {_linked(chosen.motivation, _behind(chosen, chosen.citations))}", "",
+                  "*Known or new.* " + _standing(chosen), "",
                   "## Formal statement and proof", "",
                   "```", f"theorem : {theorem['statement']}", f"by {theorem['proof']}", "```", "",
                   f"Checked by the proof kernel of remez (kernel {run.kernel}).", ""]
@@ -57,8 +55,9 @@ def markdown(run: Run) -> str:
             lines += [f"This is one of {theorem['solutions']}{more} ways the goal can be satisfied.", ""]
         lines += ["## The proof in plain words", "", "```", theorem["readable"], "```", "",
                   "## Exegesis", "",
-                  run.exegesis["exegesis"], "",
+                  _linked(run.exegesis["exegesis"], _behind(chosen, run.exegesis.get("citations"))), "",
                   f"**What was proved:** {run.exegesis['what_was_shown']}", ""]
+        lines += _sources(run, chosen)
 
     if run.segulah:
         lines += ["## Segulah", "",
@@ -80,12 +79,124 @@ def markdown(run: Run) -> str:
     if run.exploration:
         lines.append(f"- Exploration: {len(run.exploration['calls'])} tool calls before proposing")
     if run.library:
-        lines.append(f"- Library: {run.library['name']}, {run.library['entries']} entries consulted so as not to "
-                     f"repeat them (signed {run.library['signed']})")
+        lines.append(f"- Library: {_library(run.library['name'])}")
     lines += [
               f"- Tokens: {totals.get('input', 0):,} in ({totals.get('cache_read', 0):,} more read from cache), "
               f"{totals.get('output', 0):,} out, over {totals.get('calls', 0)} calls"]
     return "\n".join(lines) + "\n"
+
+
+#: Where a shared library can be read, when it has a site of its own.
+LIBRARY_SITES = {"masorah": "https://masorah.dev"}
+
+
+def _library(name: str) -> str:
+    """A library's name as a link: to its site if it has one, else to its repository if that is on GitHub."""
+    address = LIBRARY_SITES.get(name)
+    if not address:
+        try:
+            from remez import library
+            known = library.get(name)
+            address = f"https://github.com/{known.repository}" if known.hosted else None
+        except Exception:  # a library this machine does not know: the name alone will do
+            address = None
+    return f"[{name}]({address})" if address else name
+
+
+def _behind(chosen, citations) -> list:
+    """The confirmed citations that may stand behind a name in a paragraph: its own, and the theorem's source."""
+    return list(citations or []) + ([chosen.citation] if chosen.citation else [])
+
+
+def _names(citation: dict) -> list[str]:
+    """The ways a paragraph might name a source, most exact first."""
+    title = citation["title"]
+    names = [title, title.split(" on ")[0]]
+    if title.startswith("Ramban"):
+        names.append("Nachmanides")
+    if "Zohar" in title:
+        names.append("Zohar")
+    if citation["kind"] == "Midrash":
+        names += ["midrash", "Midrash"]
+    if citation["kind"] == "Talmud":
+        names.append("Talmud")
+    return [name for position, name in enumerate(names) if name and name not in names[:position]]
+
+
+def _linked(text: str, citations: list) -> str:
+    """A paragraph with each source it names linked to that source's page, where a confirmed citation stands behind it.
+
+    Only the first mention of each source is linked, and only the name: nothing else in the paragraph is
+    changed.  A source cited but never named in the paragraph gets no link here; the Sources section lists it.
+    """
+    parts: list[tuple[str, bool]] = [(text, False)]  # stretches of the paragraph, and whether each is already a link
+    done: set = set()
+    for citation in citations:
+        if citation["ref"] in done:
+            continue
+        for name in _names(citation):
+            pattern = re.compile(rf"(?<![\w\[]){re.escape(name)}(?![\w\]])")
+            for position, (stretch, is_link) in enumerate(parts):
+                found = None if is_link else pattern.search(stretch)
+                if found:
+                    parts[position:position + 1] = [(stretch[:found.start()], False),
+                                                    (f"[{found.group(0)}]({citation['url']})", True),
+                                                    (stretch[found.end():], False)]
+                    done.add(citation["ref"])
+                    break
+            if citation["ref"] in done:
+                break
+    return "".join(stretch for stretch, _ in parts)
+
+
+def _standing(chosen) -> str:
+    """Whether the theorem is a known teaching, and how far that was confirmed."""
+    if chosen.standing != "known":
+        return "No earlier source known for this specific proposition."
+    if chosen.citation:
+        return (f"A known teaching, confirmed in [{chosen.citation['ref']}]({chosen.citation['url']}), "
+                f"which has the words: “{chosen.citation['quote']}”")
+    named = f" The model names {chosen.source.rstrip('.')}." if chosen.source else ""
+    return (f"Said to be a known teaching, but not confirmed.{named} No source for it was found among those "
+            "read, so treat the attribution as the model's recollection.")
+
+
+def _sources(run: Run, chosen) -> list[str]:
+    """The Sources section: the quotations that were confirmed, and the Ramak's chapter for each method used."""
+    exegesis = run.exegesis or {}
+    # the theorem's own source, then what its motivation cites, then what the exegesis cites; each quotation once
+    offered = list(chosen.citations) + list(exegesis.get("citations") or [])
+    if chosen.citation:
+        offered.insert(0, {**chosen.citation, "says": ""})
+    kept: dict = {}
+    for citation in offered:
+        key = (citation["ref"], " ".join(citation["quote"].split()))
+        if key not in kept or (citation.get("says") and not kept[key].get("says")):
+            kept[key] = citation
+    citations = list(kept.values())
+    dropped = list(chosen.dropped) + list(exegesis.get("dropped") or [])
+    if not (citations or run.methods or dropped or chosen.unanchored or exegesis.get("unanchored")):
+        return []
+    lines = ["## Sources", ""]
+    if citations:
+        for citation in citations:
+            says = f" {citation['says']}" if citation.get("says") else ""
+            lines.append(f"- **[{citation['ref']}]({citation['url']}).**{says} “{citation['quote']}”")
+        lines.append("")
+    if dropped:
+        lines += [f"{len(dropped)} citation{'s' if len(dropped) != 1 else ''} the model offered did not pass the "
+                  "check and "+ ("were" if len(dropped) != 1 else "was") + " left out.", ""]
+    for where, names in (("The paragraph on why it was proposed", chosen.unanchored),
+                         ("The exegesis", exegesis.get("unanchored"))):
+        if names:
+            lines += [f"{where} names " + ", ".join(names) + " without a confirmed quotation. "
+                      "Read that as the model's recollection, not as a citation.", ""]
+    if run.methods:
+        lines += ["The methods used, where R. Moshe Cordovero (the Ramak) sets them out in *Pardes Rimmonim*, Gate 30:", ""]
+        for method in run.methods:
+            lines.append(f"- `{method['operation']}` ({method['hebrew']}): [{method['where']}]({method['url']})")
+        lines.append("")
+    return lines
 
 
 def theorem_file(run: Run) -> str | None:

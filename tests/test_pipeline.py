@@ -1,10 +1,11 @@
 """The pipeline, exercised with a scripted stand-in for the model: no network, no cost."""
 import json
+import pathlib
 
 import remez
 import pytest
 
-from drash import cli, passage, prompts, report, shelf
+from drash import cli, passage, prompts, report, shelf, sources
 from drash.llm import Usage
 from drash.pipeline import Settings, generate, prove, rank, syntax_problems
 
@@ -45,12 +46,14 @@ def judged(scores_by_id, unfaithful=()):
 
 
 REAL_LOAD = shelf.load
+REAL_SOURCES = sources.load
 
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
-    """The command line fetches the shared library; in tests there is none unless a test supplies one."""
+    """The command line fetches the shared library and the sources; in tests there are none unless a test supplies them."""
     monkeypatch.setattr(shelf, "load", lambda *arguments, **options: None)
+    monkeypatch.setattr(sources, "load", lambda *arguments, **options: [])
 
 
 EXEGESIS = {"exegesis": "A short reflection.", "what_was_shown": "That two numbers are equal."}
@@ -370,16 +373,19 @@ def test_every_stage_is_told_what_is_wanted_and_what_is_claimed():
     assert "It is a new connection" in exegesis["user"] and "do not attribute it to the tradition" in exegesis["user"]
     _, llm = styled("known")
     assert "test teachings already in the tradition" in llm.asked[0]["user"]
-    assert "It states a teaching already in the tradition: a midrash, Bereshit Rabbah." in llm.asked[-1]["user"]
+    # with no source confirmed, the writer of the exegesis is told not to attribute it to anyone
+    assert "It was proposed as a known teaching, but no source for that was confirmed" in llm.asked[-1]["user"]
+    assert "No sources are given: name none." in llm.asked[-1]["user"]
 
 
 def test_the_report_says_whether_the_theorem_is_known_or_new():
     known = report.markdown(styled("known")[0])
-    assert "*Known or new.* A known teaching: a midrash, Bereshit Rabbah." in known
+    assert ("*Known or new.* Said to be a known teaching, but not confirmed. The model names a midrash, Bereshit "
+            "Rabbah. No source for it was found among those read") in known
     assert "- Style: known, teachings already in the tradition" in known
     llm = Scripted(propose=[{"candidates": [FRESH]}], judge=[judged({"a1": 7})], exegesis=[EXEGESIS])
     new = report.markdown(generate("Genesis 17:1-8", llm, Settings(rounds=0, style="new")))
-    assert "*Known or new.* New: the model knows of no earlier source for it." in new
+    assert "*Known or new.* No earlier source known for this specific proposition." in new
     assert "- Style: new, findings not in the tradition" in new
     assert "- Style: default, no particular emphasis" in report.markdown(styled("default")[0])
 
@@ -496,8 +502,7 @@ def test_the_model_is_told_what_the_library_holds_and_a_repeat_is_never_attempte
     assert result.candidates[1].outcome == "already in the library as 0001 (Heaven and earth)"
     assert result.library == {"name": "masorah", "entries": 2, "theorems": 2, "signed": "2026-12-10T21:06:49Z",
                               "commit": "abc"}
-    assert "- Library: masorah, 2 entries consulted so as not to repeat them (signed 2026-12-10T21:06:49Z)" in \
-        report.markdown(result)
+    assert "- Library: [masorah](https://masorah.dev)\n" in report.markdown(result)
 
 
 def test_a_blank_is_not_filled_with_something_the_library_already_holds():
@@ -577,7 +582,7 @@ def test_a_goal_that_does_not_say_what_its_statement_says_is_ranked_below_those_
     assert [(c["id"], c["faithful"], c["score"]) for c in first_round] == [("a1", False, 9), ("a2", True, 3)]
     refine = next(call["user"] for call in llm.asked if "Your earlier proposals" in call["user"])
     assert refine.count("NOTE FROM THE JUDGE: the goal does not say what the plain statement says.") == 1
-    assert "or one the judge says does not match its statement" in refine
+    assert "one the judge says does not match its statement" in refine
     # the faithful one comes first whatever the scores; the other can still be tried if that fails
     llm = Scripted(propose=[{"candidates": [TRUE, OPEN]}], judge=[judged({"a1": 9, "a2": 3}, unfaithful={"a1"})],
                    exegesis=[EXEGESIS])
@@ -835,3 +840,434 @@ def test_style_on_the_command_line(tmp_path, monkeypatch, capsys):
         with pytest.raises(SystemExit):
             cli.main(["Genesis 1:1", "--style", wrong])
         assert complaint in capsys.readouterr().err
+
+
+# -- sources: what the tradition says is fetched, and every citation is checked ---------------------------------------
+
+def a_source(number, ref, hebrew, english="", kind="Commentary", on="Genesis 1:1", title=None, letters=False):
+    return {"id": f"s{number}", "ref": ref, "title": title or ref.split(" on ")[0], "kind": kind, "on": on,
+            "hebrew": hebrew, "english": english, "shown_hebrew": hebrew[:60], "shown_english": english[:60],
+            "url": sources.page(ref), "licence": "Public Domain", "letters": letters}
+
+
+READ = [a_source(1, "Rashi on Genesis 1:1:1", "אָמַר רַבִּי יִצְחָק לֹא הָיָה צָרִיךְ לְהַתְחִיל אֶת הַתּוֹרָה אֶלָּא מֵהַחֹדֶשׁ הַזֶּה לָכֶם",
+                 "Rabbi Isaac said: The Torah should have commenced with the verse This month shall be unto you"),
+        a_source(2, "Baal HaTurim on Genesis 1:1:1", 'בראשית ברא בגימטריא בראש השנה נברא', kind="Commentary", letters=True),
+        a_source(3, "Bereshit Rabbah 1:1", "רבי הושעיה רבה פתח ואהיה אצלו אמון", kind="Midrash", title="Bereshit Rabbah")]
+
+
+def test_a_quotation_is_confirmed_only_if_the_words_are_in_the_source():
+    held, why = sources.confirm("s1", "לא היה צריך להתחיל את התורה", READ)  # the points and accents do not matter
+    assert why == "" and held["ref"] == "Rashi on Genesis 1:1:1" and held["url"] == "https://www.sefaria.org/Rashi_on_Genesis_1.1.1"
+    assert held["quote"] == "לא היה צריך להתחיל את התורה" and held["licence"] == "Public Domain"
+    assert sources.confirm("[s1]", "  The Torah should have   commenced, with the verse ", READ)[0]  # nor spacing, nor case
+    assert sources.confirm("s1", "the torah should have commenced", READ)[0]
+    for cites, quote, why in [("s1", "ראשי תיבות איל רמז לאילו של יצחק", "the quoted words are not in Rashi on Genesis 1:1:1"),
+                              ("s1", "לא היה צריך להתחיל את המשנה", "the quoted words are not in"),  # one word changed
+                              ("s9", "לא היה צריך להתחיל את התורה", "'s9' is not one of the sources that were given"),
+                              ("s1", "אמר", "too short to check"),
+                              ("", "לא היה צריך להתחיל את התורה", "a quotation with no source named"),
+                              ("", "", "no source was cited"),
+                              ("s2", "לא היה צריך להתחיל את התורה", "the quoted words are not in Baal HaTurim")]:  # the wrong source
+        citation, problem = sources.confirm(cites, quote, READ)
+        assert citation is None and why in problem, (cites, quote, problem)
+    assert sources.confirm("s1", "לא היה צריך להתחיל את התורה", [])[0] is None  # nothing was read: nothing is confirmed
+
+
+def test_sources_are_chosen_and_shown_with_their_ids():
+    def link(ref, category, he, title=None, date="[1100]", anchor="Genesis 1:1", text=""):
+        return {"ref": ref, "category": category, "he": he, "text": text, "anchorRef": anchor, "compDate": date,
+                "collectiveTitle": {"en": title or ref.split(" on ")[0]}, "heLicense": "Public Domain"}
+    replies = {"Genesis 1:1": [link("Rashi on Genesis 1:1:1", "Commentary", ["<b>בראשית</b>", "אמר רבי יצחק"], text="Rabbi Isaac said"),
+                               link("Steinsaltz on Genesis 1:1", "Commentary", "ביאור חדש", date="[1990]"),
+                               link("Siddur Ashkenaz, Shacharit", "Liturgy", "ברוך שאמר"),
+                               link("Obscure Book 4:2", "Commentary", "דבר בגימטריא כך וכך"),
+                               link("Empty on Genesis 1:1", "Commentary", "")],
+               "Genesis 1:2": [link("Bereshit Rabbah 2:1", "Midrash", "והארץ היתה תהו", title="Bereshit Rabbah", anchor="Genesis 1:2")]}
+    asked = []
+    found = sources.fetch(["Genesis 1:1-2"], get=lambda ref: asked.append(ref) or replies[ref])
+    assert asked == ["Genesis 1:1", "Genesis 1:2"]  # a verse at a time
+    assert [s["ref"] for s in found] == ["Obscure Book 4:2", "Rashi on Genesis 1:1:1", "Bereshit Rabbah 2:1"]
+    assert [s["id"] for s in found] == ["s1", "s2", "s3"] and found[0]["letters"] and not found[1]["letters"]
+    assert found[1]["hebrew"] == "בראשית אמר רבי יצחק" and found[1]["url"] == "https://www.sefaria.org/Rashi_on_Genesis_1.1.1"
+    shown = sources.listing(found)
+    assert "[s2] Rashi on Genesis 1:1:1 (Commentary; on Genesis 1:1)\n  בראשית אמר רבי יצחק\n  English: Rabbi Isaac said" in shown
+    assert "Steinsaltz" not in shown and "Siddur" not in shown  # too recent; not a kind of source used here
+    # if Sefaria cannot be reached the run goes on, and says so
+    def broken(ref):
+        raise sources.SourcesUnavailable("Sefaria could not be read for " + ref)
+    said = []
+    assert REAL_SOURCES(["Genesis 1:1"], said.append, broken) == []
+    assert said == ["sources: Sefaria could not be read for Genesis 1:1; going on without them"]
+    assert REAL_SOURCES(["Genesis 1:1-2"], said.append, lambda ref: replies[ref]) and "sources: 3 read from Sefaria" in said[-1]
+    with pytest.raises(sources.SourcesUnavailable):
+        sources.fetch(["Genesis 1:1"], get=broken)
+
+
+def with_sources(candidates, exegesis=None, read=READ, **settings):
+    llm = Scripted(propose=[{"candidates": candidates}], judge=[judged({f"a{n}": 9 - n for n in range(1, len(candidates) + 1)})],
+                   exegesis=[exegesis or EXEGESIS])
+    said = []
+    result = generate("Genesis 1:1", llm, Settings(rounds=0, sources=True, **settings), log=said.append,
+                      fetch_sources=lambda references, log: read)
+    return result, llm, said
+
+
+def test_a_known_teaching_is_confirmed_against_the_source_it_cites():
+    cited = {**proposal("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701', standing="known", source="Rashi"),
+             "cites": "s1", "quote": "לא היה צריך להתחיל את התורה"}
+    exegesis = {**EXEGESIS, "exegesis": "Rashi asks why the Torah begins here. The midrash answers.",
+                "citations": [{"cites": "s1", "quote": "Rabbi Isaac said: The Torah should have commenced", "says": "Rashi asks why the Torah opens with creation."},
+                              {"cites": "s3", "quote": "מילים שאינן במקור כלל ועיקר", "says": "An invented line."}]}
+    result, llm, said = with_sources([cited], exegesis)
+    told = {call["stage"]: call for call in llm.asked}
+    # the proposer and the writer of the exegesis are shown the sources; the judge is told what was confirmed
+    for stage in ("propose", "exegesis"):
+        assert "Traditional sources linked to the passage, from Sefaria." in told[stage]["user"]
+        assert "[s1] Rashi on Genesis 1:1:1 (Commentary; on Genesis 1:1)" in told[stage]["user"]
+    assert "They are the only sources you can cite" in told["propose"]["system"]
+    assert "Do not name any book or sage that you \ncannot cite".replace("\n", "") in told["exegesis"]["system"]
+    assert ("NOTE FROM THE SOURCES: citation confirmed. These words are in Rashi on Genesis 1:1:1: "
+            "“לא היה צריך להתחיל את התורה”") in told["judge"]["user"]
+    assert "confirmed in Rashi on Genesis 1:1:1 (source s1)" in told["exegesis"]["user"]
+    chosen = result.candidates[0]
+    assert chosen.citation["ref"] == "Rashi on Genesis 1:1:1" and chosen.citation_problem == ""
+    # of the two citations in the exegesis one is real and one is not; the midrash is named with nothing behind it
+    assert [c["ref"] for c in result.exegesis["citations"]] == ["Rashi on Genesis 1:1:1"]
+    assert result.exegesis["dropped"] == [{"cites": "s3", "quote": "מילים שאינן במקור כלל ועיקר",
+                                           "problem": "the quoted words are not in Bereshit Rabbah 1:1"}]
+    assert result.exegesis["unanchored"] == ["midrash"]
+    assert any("1 citations confirmed, 1 dropped; named without a citation: midrash" in line for line in said)
+    written = report.markdown(result)
+    assert ("*Known or new.* A known teaching, confirmed in [Rashi on Genesis 1:1:1](https://www.sefaria.org/"
+            "Rashi_on_Genesis_1.1.1), which has the words: “לא היה צריך להתחיל את התורה”") in written
+    assert "## Sources" in written and written.index("## Sources") > written.index("## Exegesis")
+    assert ("- **[Rashi on Genesis 1:1:1](https://www.sefaria.org/Rashi_on_Genesis_1.1.1).** Rashi asks why the Torah "
+            "opens with creation. “Rabbi Isaac said: The Torah should have commenced”") in written
+    assert "1 citation the model offered did not pass the check and was left out." in written
+    assert "The exegesis names midrash without a confirmed quotation." in written
+    assert "- `hechrachi` (מספר הכרחי): [Pardes Rimmonim 30.8, reckoning 3](https://www.sefaria.org/Pardes_Rimmonim_30.8)" in written
+    assert "- Sources:" not in written and "Each quotation below" not in written  # the record and the section stay short
+    # where the prose names a source that was confirmed, the name links to it; the midrash, unconfirmed, does not
+    assert ("[Rashi](https://www.sefaria.org/Rashi_on_Genesis_1.1.1) asks why the Torah begins here. The midrash "
+            "answers.") in written
+    saved = result.to_json()
+    assert saved["sources"]["read"][0] == {"id": "s1", "ref": "Rashi on Genesis 1:1:1", "title": "Rashi", "kind": "Commentary",
+                                           "on": "Genesis 1:1", "url": "https://www.sefaria.org/Rashi_on_Genesis_1.1.1",
+                                           "licence": "Public Domain", "letters": False}
+
+
+def test_a_source_named_from_memory_is_reported_as_unconfirmed():
+    wrong_words = {**proposal("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701', standing="known",
+                              source="the Baal HaTurim on Genesis 1:1"), "cites": "s2", "quote": "ראשי תיבות של בראשית ברא אלהים"}
+    result, llm, said = with_sources([wrong_words])
+    chosen = result.candidates[0]
+    assert chosen.citation is None and chosen.citation_problem == "the quoted words are not in Baal HaTurim on Genesis 1:1:1"
+    judge, exegesis = (next(c for c in llm.asked if c["stage"] == stage) for stage in ("judge", "exegesis"))
+    assert "NOTE FROM THE SOURCES: not confirmed (the quoted words are not in Baal HaTurim on Genesis 1:1:1)." in judge["user"]
+    assert "no source for that was confirmed, so do not attribute it to any named source" in exegesis["user"]
+    assert any("1 of the proposals name a source that was not confirmed" in line for line in said)
+    written = report.markdown(result)
+    assert ("*Known or new.* Said to be a known teaching, but not confirmed. The model names the Baal HaTurim on "
+            "Genesis 1:1. No source for it was found among those read, so treat the attribution as the model's "
+            "recollection.") in written
+    # a new theorem cites nothing, and whatever it put in those fields is ignored
+    fresh = {**proposal("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701'), "cites": "s1", "quote": "לא היה צריך להתחיל את התורה"}
+    result, llm, _ = with_sources([fresh])
+    assert result.candidates[0].citation is None and "NOTE FROM THE SOURCES" not in next(c for c in llm.asked if c["stage"] == "judge")["user"]
+    assert "*Known or new.* No earlier source known for this specific proposition." in report.markdown(result)
+    # when Sefaria cannot be read, nothing is confirmed, and the reason is given
+    result, _, _ = with_sources([wrong_words], read=[])
+    assert result.candidates[0].citation_problem == "no sources could be read for this passage"
+    assert "- Sources:" not in report.markdown(result)
+
+
+def test_what_a_motivation_names_must_be_cited_whether_the_theorem_is_known_or_new():
+    # a new theorem whose motivation leans on Rashi (cited, and really there), on a midrash (cited with words that
+    # are not in it) and on Ramban (named and not cited at all)
+    fresh = {**proposal("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701'),
+             "motivation": "Rashi asks why the Torah begins with creation. The midrash and Ramban each answer.",
+             "citations": [{"cites": "s1", "quote": "לא היה צריך להתחיל את התורה", "says": "Rashi asks why the Torah starts here."},
+                           {"cites": "s3", "quote": "בראשית ברא בשביל התורה שנקראת ראשית", "says": "An invented line."}]}
+    result, llm, said = with_sources([fresh])
+    chosen = result.candidates[0]
+    assert chosen.standing == "new" and chosen.citation is None
+    assert [c["ref"] for c in chosen.citations] == ["Rashi on Genesis 1:1:1"] and chosen.citations[0]["says"] == "Rashi asks why the Torah starts here."
+    assert chosen.dropped == [{"cites": "s3", "quote": "בראשית ברא בשביל התורה שנקראת ראשית",
+                               "problem": "the quoted words are not in Bereshit Rabbah 1:1"}]
+    assert chosen.unanchored == ["Ramban", "midrash"]
+    assert any("1 of the motivations name a source without a confirmed quotation" in line for line in said)
+    told = {call["stage"]: call for call in llm.asked}
+    assert "The same holds for the motivation and the statement of every theorem, new ones as much as known ones." in told["propose"]["system"]
+    for note in ["NOTE FROM THE SOURCES: quotations confirmed for the motivation: Rashi on Genesis 1:1:1 “לא היה צריך להתחיל את התורה”",
+                 "NOTE FROM THE SOURCES: 1 quotation(s) offered for the motivation were not found in the source named: "
+                 "the quoted words are not in Bereshit Rabbah 1:1",
+                 "NOTE FROM THE SOURCES: the statement or motivation names Ramban, midrash with no confirmed quotation behind the name."]:
+        assert note in told["judge"]["user"], note
+    assert "Count that against the \nproposal, whether it is known or new".replace("\n", "") in told["judge"]["system"]
+    written = report.markdown(result)
+    assert "*Known or new.* No earlier source known for this specific proposition." in written
+    assert ("- **[Rashi on Genesis 1:1:1](https://www.sefaria.org/Rashi_on_Genesis_1.1.1).** Rashi asks why the Torah "
+            "starts here. “לא היה צריך להתחיל את התורה”") in written
+    # in the paragraph itself Rashi, confirmed, is a link; the midrash and Ramban, not confirmed, are plain words
+    assert ("*Why it was proposed.* [Rashi](https://www.sefaria.org/Rashi_on_Genesis_1.1.1) asks why the Torah begins "
+            "with creation. The midrash and Ramban each answer.") in written
+    assert "1 citation the model offered did not pass the check and was left out." in written
+    assert ("The paragraph on why it was proposed names Ramban, midrash without a confirmed quotation. Read that as "
+            "the model's recollection, not as a citation.") in written
+    # in a refinement round the proposer is shown the notes and told what to do about them
+    llm = Scripted(propose=[{"candidates": [fresh]}], refine=[{"candidates": [fresh]}],
+                   judge=[judged({"a1": 5}), judged({"b1": 5})], exegesis=[EXEGESIS])
+    generate("Genesis 1:1", llm, Settings(rounds=1, sources=True), fetch_sources=lambda references, log: READ)
+    refine = next(call["user"] for call in llm.asked if call["stage"] == "refine")
+    assert "names Ramban, midrash with no confirmed quotation behind the name" in refine
+    assert "either cite it under citations with its exact words or rewrite the motivation without the name" in refine
+    # the same quotation, given for the theorem, the motivation and the exegesis, is listed once, with what it says
+    known = {**proposal("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701', standing="known", source="Rashi"),
+             "cites": "s1", "quote": "לא היה צריך להתחיל את התורה",
+             "citations": [{"cites": "s1", "quote": "לא היה צריך  להתחיל את התורה", "says": "Rashi asks why."}]}
+    exegesis = {**EXEGESIS, "citations": [{"cites": "s1", "quote": "לא היה צריך להתחיל את התורה", "says": "Rashi again."}]}
+    written = report.markdown(with_sources([known], exegesis)[0])
+    assert written.count("- **[Rashi on Genesis 1:1:1]") == 1 and "Rashi asks why. “לא היה צריך" in written
+    # with the sources switched off nothing is checked and nothing is flagged
+    llm = Scripted(propose=[{"candidates": [fresh]}], judge=[judged({"a1": 5})], exegesis=[EXEGESIS])
+    quiet = generate("Genesis 1:1", llm, Settings(rounds=0))
+    assert quiet.candidates[0].unanchored == [] and quiet.candidates[0].citations == [] and "NOTE FROM THE SOURCES" not in llm.asked[1]["user"]
+
+
+def test_each_method_is_linked_to_the_ramaks_own_chapter():
+    found = {m["operation"]: m for m in sources.methods(
+        'permutation(ענג, נגע) and atbash(?x) = ?y and hechrachi(חסד) = 72 and initials("אל מלך נאמן") = אמן '
+        'and mishkal(אברהם, ?z) and occurs(?z, torah("Numbers")) and hechrachi(word(torah("Genesis 1:1"), 3)) = 86')}
+    assert list(found) == ["permutation", "atbash", "hechrachi", "initials", "mishkal"]  # each once, no pointers to the text
+    assert found["hechrachi"]["where"] == "Pardes Rimmonim 30.8, reckoning 3"
+    assert found["permutation"]["url"] == "https://www.sefaria.org/Pardes_Rimmonim_30.1"
+    assert found["atbash"]["url"] == "https://www.sefaria.org/Pardes_Rimmonim_30.5" and found["atbash"]["family"] == "temurah"
+    assert all(m["url"].startswith("https://www.sefaria.org/Pardes_Rimmonim_30.") for m in found.values())
+
+
+def test_sources_on_the_command_line(tmp_path, monkeypatch):
+    made, asked = [], []
+
+    def scripted():
+        made.append(Scripted(propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 7})], exegesis=[EXEGESIS]))
+        return made[-1]
+    monkeypatch.setattr(cli, "Claude", scripted)
+    monkeypatch.setattr(sources, "load", lambda references, log: asked.append(references) or READ)
+    assert cli.main(["Genesis 1:1", "--rounds", "0", "--no-explore", "--out", str(tmp_path / "a"), "--quiet"]) == 0
+    assert asked == [["Genesis 1:1"]] and "[s1] Rashi on Genesis 1:1:1" in made[-1].asked[0]["user"]
+    saved = json.loads(next((tmp_path / "a").iterdir()).joinpath("run.json").read_text())
+    assert saved["settings"]["sources"] is True and len(saved["sources"]["read"]) == 3
+    assert cli.main(["Genesis 1:1", "--rounds", "0", "--no-explore", "--no-sources", "--out", str(tmp_path / "b"), "--quiet"]) == 0
+    assert len(asked) == 1 and "Traditional sources" not in made[-1].asked[0]["user"]
+    saved = json.loads(next((tmp_path / "b").iterdir()).joinpath("run.json").read_text())
+    assert saved["settings"]["sources"] is False and saved["sources"] is None
+    assert "- Sources:" not in next((tmp_path / "b").iterdir()).joinpath("report.md").read_text()
+
+
+def test_a_source_is_linked_where_the_prose_names_it():
+    rashi = {"ref": "Rashi on Genesis 1:1:1", "title": "Rashi", "kind": "Commentary", "url": "https://x/rashi"}
+    rabbah = {"ref": "Bereshit Rabbah 1:1", "title": "Bereshit Rabbah", "kind": "Midrash", "url": "https://x/br1"}
+    second = {"ref": "Bereshit Rabbah 1:4", "title": "Bereshit Rabbah", "kind": "Midrash", "url": "https://x/br4"}
+    ramban = {"ref": "Ramban on Genesis 1:1:1", "title": "Ramban", "kind": "Commentary", "url": "https://x/ramban"}
+    linked = report._linked("Rashi says one thing. Later Rashi says another. The midrash adds a third, and a second "
+                            "midrash a fourth. Nachmanides differs; Rashbam is silent.", [rashi, rashi, rabbah, second, ramban])
+    assert linked == ("[Rashi](https://x/rashi) says one thing. Later Rashi says another. The [midrash](https://x/br1) "
+                      "adds a third, and a second [midrash](https://x/br4) a fourth. [Nachmanides](https://x/ramban) "
+                      "differs; Rashbam is silent.")
+    assert report._linked("Bereshit Rabbah teaches this.", [rabbah]) == "[Bereshit Rabbah](https://x/br1) teaches this."
+    assert report._linked("Nothing is named here.", [rashi]) == "Nothing is named here."  # cited, never named: no link
+    assert report._linked("Rashi speaks.", []) == "Rashi speaks." and report._linked("Rashis and Rashi-like", [rashi]) != ""
+    assert report._linked("The Rashis of the world.", [rashi]) == "The Rashis of the world."  # a longer word is not the name
+
+
+def test_the_record_names_the_library_with_a_link():
+    assert report._library("masorah") == "[masorah](https://masorah.dev)"
+    assert report._library("no-such-library-anywhere") == "no-such-library-anywhere"
+
+
+# -- drash submit: sending a run to the shared library, as a step of its own ------------------------------------------
+
+def test_a_run_says_how_to_send_it_and_submit_sends_the_latest(tmp_path, monkeypatch, capsys):
+    script = dict(propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 7})], exegesis=[EXEGESIS])
+    monkeypatch.setattr(cli, "Claude", lambda: Scripted(**script))
+    out = tmp_path / "runs"
+    assert cli.main(["Genesis 1:1", "--rounds", "0", "--no-explore", "--out", str(out), "--quiet"]) == 0
+    assert f"to add it to the shared library, if you want it there: drash submit --out {out}" in capsys.readouterr().err
+    # a run that proves nothing has nothing to send, and says nothing about sending
+    monkeypatch.setattr(cli, "Claude", lambda: Scripted(propose=[{"candidates": [FALSE]}], judge=[judged({"a1": 7})]))
+    assert cli.main(["Genesis 1:2", "--rounds", "0", "--no-explore", "--out", str(out), "--quiet"]) == 2
+    assert "drash submit" not in capsys.readouterr().err
+    proved = cli.latest(out)
+    assert proved is not None and (proved / "theorem.kab").is_file() and len(list(out.iterdir())) == 2
+
+    sent = []
+
+    def fake_submit(shelf_, path, exegesis=None, title=None, passage=None, dry_run=False, wait=False, log=print):
+        sent.append({"to": shelf_.name, "path": pathlib.Path(path), "exegesis": exegesis, "title": title,
+                     "passage": passage, "dry_run": dry_run, "wait": wait})
+        log("submitted" if not dry_run else "would submit")
+        return {"number": 5, "file": "theorems/0005-heaven-and-earth.kab", "url": "https://github.com/x/y/pull/9",
+                "state": "prepared" if dry_run else "merged", "pull_request": 9}
+    monkeypatch.setattr(cli.libraries, "submit", fake_submit)
+
+    # the list shows both runs, newest first, and which one a bare `drash submit` would send
+    unproved = next(run for run in out.iterdir() if run != proved)
+    assert cli.main(["submit", "--out", str(out), "--list"]) == 0 and sent == []
+    listed = capsys.readouterr().out
+    assert listed.startswith("runs not yet sent, newest first (1 to 1 of 1)\n")
+    assert (f"  1  Heaven and earth  [Genesis 1:1]\n     {proved.name} · not sent  <- a plain drash submit sends this one"
+            in listed)
+    assert unproved.name not in listed
+    assert f"to send one: drash submit NUMBER --out {out}" in listed and "--page" not in listed
+
+    # a dry run shows what would go, sends nothing, and leaves no mark. The latest run proved nothing, and it says so
+    assert cli.main(["submit", "--out", str(out), "--dry-run"]) == 0
+    shown = capsys.readouterr().out
+    assert (f"note: your latest run ({unproved.name}) proved nothing. This is the most recent run that proved a "
+            "theorem:") in shown
+    assert f"from {proved}" in shown and "  Heaven and earth" in shown and "  Genesis 1:1" in shown
+    assert "  theorem heaven_and_earth : hechrachi(torah(\"Genesis 1:1\")) = 2701" in shown
+    assert sent[-1]["dry_run"] and not (proved / cli.SUBMITTED).exists()
+
+    # the real thing: the latest proved run, its report as the exegesis, waiting for the outcome
+    assert cli.main(["submit", "--out", str(out)]) == 0
+    assert sent[-1] == {"to": "masorah", "path": proved / "theorem.kab", "exegesis": proved / "report.md", "title": None,
+                        "passage": None, "dry_run": False, "wait": True}
+    assert "it will be at https://masorah.dev/0005-heaven-and-earth.html in a minute or two" in capsys.readouterr().out
+    assert json.loads((proved / cli.SUBMITTED).read_text())["url"] == "https://github.com/x/y/pull/9"
+
+    # entries are permanent, so the same run is not sent twice by accident
+    assert cli.main(["submit", "--out", str(out)]) == 1 and len(sent) == 2
+    refusal = capsys.readouterr().err
+    assert "this run was already sent, as theorems/0005-heaven-and-earth.kab" in refusal and "drash submit --list" in refusal
+    # once sent it leaves the default list, and is found under "sent" and "all", without a number
+    assert cli.main(["submit", "--out", str(out), "--list"]) == 0
+    assert capsys.readouterr().out == f"no run is waiting to be sent\n(1 already in the library: drash submit --list sent --out {out})\n"
+    for which in ("sent", "all"):
+        assert cli.main(["submit", "--out", str(out), "--list", which]) == 0
+        assert f"  ·  Heaven and earth  [Genesis 1:1]\n     {proved.name} · sent as 0005-heaven-and-earth\n" in capsys.readouterr().out + "\n"
+    assert cli.main(["submit", "--out", str(out), "--again", "--no-wait", "--passage", "Genesis 1:1-2"]) == 0
+    assert sent[-1]["wait"] is False and sent[-1]["passage"] == "Genesis 1:1-2"
+
+    # a sent run can still be named, by its folder or by its name inside --out; it no longer has a number
+    assert cli.main(["submit", str(proved), "--dry-run"]) == 0 and cli.main(["submit", proved.name, "--out", str(out), "--dry-run"]) == 0
+    capsys.readouterr()
+    assert cli.main(["submit", "1", "--out", str(out)]) == 1
+    assert "there is no run number 1: no run is waiting to be sent; see drash submit --list" in capsys.readouterr().err
+    capsys.readouterr()
+    assert cli.main(["submit", str(unproved)]) == 1 and "proved no theorem, so there is nothing to send" in capsys.readouterr().err
+    assert cli.main(["submit", "no-such-run", "--out", str(out)]) == 1 and "there is no run at no-such-run" in capsys.readouterr().err
+    assert cli.main(["submit", "--out", str(tmp_path / "empty")]) == 1
+    assert "has proved a theorem; run drash on a passage first" in capsys.readouterr().err
+    assert cli.main(["submit", "--out", str(tmp_path / "empty"), "--list"]) == 0
+    assert capsys.readouterr().out.strip() == "no run is waiting to be sent"
+
+    # a theorem the library already holds, however it got there, is not sent again
+    monkeypatch.setattr(shelf, "load", lambda *arguments, **options: a_shelf(("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701')))
+    before = len(sent)
+    assert cli.main(["submit", str(proved), "--dry-run"]) == 1 and len(sent) == before
+    assert "the library already holds this theorem, as 0001 (Heaven and earth). Nothing was sent." in capsys.readouterr().err
+    monkeypatch.setattr(shelf, "load", lambda *arguments, **options: None)
+
+    # what the library refuses is reported plainly
+    def refused(*arguments, **options):
+        raise cli.libraries.LibraryError("true.kab: not submitted, because the kernel did not prove it")
+    monkeypatch.setattr(cli.libraries, "submit", refused)
+    assert cli.main(["submit", str(proved), "--again"]) == 1 and "error: true.kab: not submitted" in capsys.readouterr().err
+
+
+def test_the_list_is_numbered_and_shown_five_at_a_time(tmp_path, monkeypatch, capsys):
+    out = tmp_path / "runs"
+    for number in range(1, 13):  # twelve runs, the twelfth the newest; every third proved nothing
+        run = out / f"202612{number:02d}120000-genesis-1-1"
+        run.mkdir(parents=True)
+        (run / "report.md").write_text("# report\n")
+        if number % 3:
+            (run / "theorem.kab").write_text(f"-- Title: Theorem {number}\n-- Passage: Genesis 1:{number}\n\n"
+                                             f"theorem t{number} : hechrachi(חסד) = {70 + number}\nby decide\n")
+    (out / "20261211120000-genesis-1-1" / cli.SUBMITTED).write_text(json.dumps({"file": "theorems/0007-theorem-11.kab"}))
+    library = a_shelf(("Seventy-eight", "hechrachi(חסד) = 78"))  # run 8's theorem got into the library another way
+    held = shelf.known(library)
+    assert len(cli.proved(out)) == 8 and cli.latest(out).name.startswith("20261211")
+    assert [run.name[6:8] for run in cli.unsent(out, held)] == ["10", "07", "05", "04", "02", "01"]
+
+    # by default: only what is not in the library yet, numbered from the newest, five to a page
+    first = cli.listing(out, held=held)
+    assert first.startswith("runs not yet sent, newest first (1 to 5 of 6)\n")
+    assert [line.split()[0] for line in first.splitlines()[1:11:2]] == ["1", "2", "3", "4", "5"]
+    assert "  1  Theorem 10  [Genesis 1:10]\n     20261210120000-genesis-1-1 · not sent\n" in first
+    assert "Theorem 11" not in first and "Theorem 8" not in first
+    assert f"to send one: drash submit NUMBER --out {out}      older: drash submit --list --page 2 --out {out}" in first
+    assert first.endswith(f"(2 already in the library: drash submit --list sent --out {out})")
+    second = cli.listing(out, page=2, held=held)
+    assert second.startswith("runs not yet sent, newest first (6 to 6 of 6)\n") and "  6  Theorem 1  [Genesis 1:1]" in second
+    assert "--page 3" not in second and cli.listing(out, page=9, held=held) == second
+    assert cli.listing(out, page=0, held=held) == first
+
+    # sent: what is there already, however it got there; these have no number, for there is nothing to send
+    there = cli.listing(out, held=held, show="sent")
+    assert there.startswith("runs already in the library, newest first (1 to 2 of 2)\n")
+    assert "  ·  Theorem 11  [Genesis 1:11]\n     20261211120000-genesis-1-1 · sent as 0007-theorem-11\n" in there
+    assert "  ·  Theorem 8  [Genesis 1:8]\n     20261208120000-genesis-1-1 · already in the library as 0001 (Seventy-eight)\n" in there
+    assert "drash submit NUMBER" not in there and there.endswith(f"(6 not sent yet: drash submit --list --out {out})")
+
+    # all: both together in order of time, the unsent ones keeping the numbers they have in the default list
+    whole = cli.listing(out, held=held, show="all")
+    assert whole.startswith("all runs that proved a theorem, newest first (1 to 5 of 8)\n")
+    assert [line.split()[0] for line in whole.splitlines()[1:11:2]] == ["·", "1", "·", "2", "3"]
+    assert f"older: drash submit --list all --page 2 --out {out}" in whole
+
+    # the numbers are the ones submit takes, and on the command line the list takes the same three words
+    sent = []
+    monkeypatch.setattr(shelf, "load", lambda *arguments, **options: library)
+    monkeypatch.setattr(cli.libraries, "submit", lambda shelf_, path, **options: sent.append(pathlib.Path(path)) or
+                        {"number": 9, "file": "theorems/0009-x.kab", "url": "u",
+                         "state": "prepared" if options.get("dry_run") else "merged"})
+    assert cli.main(["submit", "2", "--out", str(out), "--dry-run"]) == 0
+    assert sent == [out / "20261207120000-genesis-1-1" / "theorem.kab"] and "  Theorem 7\n" in capsys.readouterr().out
+    assert cli.main(["submit", "7", "--out", str(out)]) == 1
+    assert "there is no run number 7: the list of unsent runs goes from 1 to 6" in capsys.readouterr().err
+    for words, opening in [(["--list"], "runs not yet sent"), (["--list", "unsent", "--page", "2"], "runs not yet sent, newest first (6 to 6"),
+                           (["--list", "sent"], "runs already in the library"), (["--list", "all"], "all runs that proved a theorem")]:
+        assert cli.main(["submit", "--out", str(out)] + words) == 0
+        assert capsys.readouterr().out.startswith(opening), words
+    with pytest.raises(SystemExit):
+        cli.main(["submit", "--list", "everything"])
+
+    # at a terminal the list waits: Enter for the next page, b to go back, a number to choose, q to leave
+    def session(*typed, show="unsent", page=1):
+        answers, shown = list(typed), []
+
+        def ask(prompt):
+            shown.append(prompt)
+            if not answers:
+                raise EOFError
+            return answers.pop(0)
+        return cli.browse(out, held, show, page, ask=ask, say=shown.append), shown
+    chosen, shown = session("", "b", "", "6")
+    assert chosen == "6"
+    assert [line.split(" (")[1][:6] for line in shown if str(line).startswith("runs not yet sent")] == ["1 to 5", "6 to 6", "1 to 5", "6 to 6"]
+    assert "[Enter] next five · [number] send that run · [q] quit: " in shown  # the first page
+    assert "[b] back · [number] send that run · [q] quit: " in shown  # the last
+    assert not any("drash submit NUMBER" in str(line) for line in shown)  # the prompt says it instead
+    assert session("q")[0] is None and session("", "")[0] is None and session()[0] is None  # q, Enter at the end, end of input
+    chosen, shown = session("9", "zebra", "2")
+    assert chosen == "2" and "there is no run number 9; the unsent runs are numbered 1 to 6" in shown
+    assert "type a number from the list, Enter, or q" in shown
+    chosen, shown = session("1", show="sent")  # nothing to send from here except by the unsent runs' numbers
+    assert chosen == "1" and "[number] send that run · [q] quit: " in shown
+
+    # from the command: choose in the list, look once more, and only then is it sent
+    monkeypatch.setattr(cli, "_interactive", lambda: True)
+    typed = iter(["", "6", "n"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(typed))
+    sent.clear()
+    assert cli.main(["submit", "--out", str(out), "--list"]) == 0 and sent == []
+    told = capsys.readouterr().out
+    assert "  Theorem 1\n" in told and "nothing was sent" in told
+    typed = iter(["2", "y"])
+    assert cli.main(["submit", "--out", str(out), "--list"]) == 0
+    assert sent == [out / "20261207120000-genesis-1-1" / "theorem.kab"]
+    typed = iter(["q"])
+    assert cli.main(["submit", "--out", str(out), "--list", "all"]) == 0 and len(sent) == 1

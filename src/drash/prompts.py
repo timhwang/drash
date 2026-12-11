@@ -36,6 +36,20 @@ CANDIDATE = _object({
                                 "new: you cannot place it in any source."},
     "source": {**_STRING, "description": "For a known teaching, where it comes from, in a few plain words. "
                                          "For a new one, leave this empty."},
+    "cites": {**_STRING, "description": "For a known teaching: the id of the one source, among those given, that "
+                                        "teaches it (for example s12). Empty if none of them does, or none were given."},
+    "quote": {**_STRING, "description": "The words of that source that carry the teaching: a short run of consecutive "
+                                        "words copied from it unchanged, in the source's own language. Empty if "
+                                        "cites is empty."},
+    "citations": {"type": "array", "description": "One for each book or sage that the statement or the motivation "
+                                                  "names, whether the theorem is known or new. Empty if they name "
+                                                  "none, or no sources were given.",
+                  "items": _object({
+                      "cites": {**_STRING, "description": "The id of the source, among those given (for example s12)."},
+                      "quote": {**_STRING, "description": "The words of the source relied on: a short run of "
+                                                          "consecutive words copied from it unchanged, in its own language."},
+                      "says": {**_STRING, "description": "One plain sentence, for a general reader: what the source "
+                                                         "says at this place."}})},
 })
 CANDIDATES = _object({"candidates": {"type": "array", "items": CANDIDATE}})
 
@@ -60,6 +74,14 @@ JUDGEMENTS = _object({"judgements": {"type": "array", "items": JUDGEMENT}})
 EXEGESIS = _object({
     "exegesis": {**_STRING, "description": "The reflection itself, in plain language, at most 200 words."},
     "what_was_shown": {**_STRING, "description": "One plain sentence: what the proof establishes."},
+    "citations": {"type": "array", "description": "One for each named source the reflection draws on. Empty if it "
+                                                  "names none, or no sources were given.",
+                  "items": _object({
+                      "cites": {**_STRING, "description": "The id of the source, among those given (for example s12)."},
+                      "quote": {**_STRING, "description": "The words of the source relied on: a short run of "
+                                                          "consecutive words copied from it unchanged, in its own language."},
+                      "says": {**_STRING, "description": "One plain sentence, for a general reader: what the source "
+                                                         "says at this place."}})},
 })
 
 #: What a study puts first, chosen with --style.  There are two independent choices.  One is about depth:
@@ -291,6 +313,26 @@ substitutions and searches that were computed, not guessed. Build on them. They 
 you could not have seen by eye, with its numbers already right. A theorem may also use what the findings do not \
 cover; then leave a hole for anything you have not been given.
 
+Sources. You may be given traditional sources that are linked to the passage, fetched from the library \
+Sefaria, each with an id. They are the only sources you can cite. A theorem that states or tests a known \
+teaching must point to the source that teaches it: put that source's id in cites, and in quote copy the words \
+of the source that carry the teaching, a short run of consecutive words, unchanged, in the source's own \
+language. The citation is checked mechanically: the id must be one you were given and the quoted words must be \
+in that source. A citation that fails the check is thrown out, and the report then says the teaching could not \
+be confirmed. Never cite a source for something it does not say, and never alter a quotation to fit. If you \
+believe a teaching is known and none of the given sources teaches it, leave cites and quote empty and say in \
+source where you believe it comes from: it will be reported as unconfirmed, which is the honest result.
+
+The same holds for the motivation and the statement of every theorem, new ones as much as known ones. They \
+are printed for the reader, so they may name a book or a sage (Rashi, a midrash, the Talmud, the Zohar, any \
+commentator) only if you list it under citations: the id of a given source, the words you rely on copied from \
+it unchanged, and one plain sentence on what it says there. Each is checked the same way. Do not name any book \
+or sage in a motivation or a statement that you cannot cite from the sources given: say what the passage \
+itself shows instead, or speak in your own voice. For a new theorem the sources can show what the tradition \
+has said about these words; never suggest that one of them makes the new connection. The \
+sources that work on letters and numbers are the most useful to you: they show what the tradition has already \
+noticed about these very words.
+
 Known and new. Some theorems state or test a teaching already in the tradition: a midrash, a commentator's \
 remark, a familiar gematria. Others are new: connections you cannot place in any source. Say which each is. For \
 a known teaching set standing to "known" and name its source. For a new one set standing to "new" and leave the \
@@ -353,6 +395,15 @@ invented, say so in the critique. How much being new counts is set by the emphas
 from the library is already proved and kept by this study: score it 1, and let the suggestion point toward \
 something the library does not hold.
 
+Sources. A proposal that claims a known teaching may carry a note from the sources. "Citation confirmed" means \
+only that the quoted words were found in the named text: judge for yourself, from the quotation, whether that \
+text really teaches what the proposal says it does, and say so if it does not. "Not confirmed" means the \
+proposer named a source from memory, or cited one that does not contain the words: treat the attribution as \
+unproven. Where the emphasis is on known teachings, an unconfirmed attribution scores low, and a confirmed one \
+that fits scores high. A note may also say that the statement or the motivation names a book or a sage with no \
+confirmed quotation behind the name, or that a quotation offered was not found. Count that against the \
+proposal, whether it is known or new, and say in the suggestion to cite the source properly or to stop naming it.
+
 Use the whole scale. 1 or 2: not worth attempting. 3 or 4: weak. 5 or 6: sound but unremarkable. 7 or 8: strong. \
 9 or 10: exceptional, and rare. The scores decide the order in which the theorems are tried, so do not give two \
 proposals the same score unless you truly cannot separate them.
@@ -394,6 +445,16 @@ check left unexamined, and do not hedge the reflection with qualifications or wa
 beside the reflection and can weigh the argument for themselves. The one thing to hold to is accuracy: say what \
 the letters show as what the letters show, and what the tradition teaches as what the tradition teaches. Do \
 not restate the proof.
+
+Sources. You may be given traditional sources linked to the passage, fetched from the library Sefaria, each \
+with an id. When the reflection says what a named book or sage teaches (Rashi, a midrash, the Talmud, the Zohar, \
+any commentator), that teaching must be in one of these sources, and you must list it under citations: its id, \
+the words you rely on copied from it unchanged, and one plain sentence on what it says there. Each citation is \
+checked against the text, and one that fails is removed and reported. Do not name any book or sage that you \
+cannot cite from the sources given. Where you have no source, speak for yourself, or say plainly that this is \
+what the letters show; do not write "the tradition teaches" or "the sages say" for something you cannot cite. \
+If the theorem is a new connection, the sources are background on the passage: do not suggest that any of them \
+makes the connection. If no sources are given, name none.
 
 Then, separately, say in one plain sentence what the proof establishes."""
 
@@ -479,11 +540,18 @@ def _findings(findings: str) -> str:
             "be relied on; the notes are the explorer's own reading of them.\n\n" + findings)
 
 
+def _sources(shown: str) -> str:
+    if not shown:
+        return ""
+    return ("\n\nTraditional sources linked to the passage, from Sefaria. These are the only sources you can cite, "
+            "by id, quoting their words exactly. Each is shown in part.\n\n" + shown)
+
+
 def propose(passage, count: int, question: str | None = None, style: str = "default", library: str = "",
-            findings: str = "") -> str:
+            findings: str = "", sources: str = "") -> str:
     aim = f"Propose {count} theorems that bear on the question." if question else f"Propose {count} theorems about it."
-    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_library(library)}"
-            f"\n\n{aim} {wanted(style)}")
+    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_sources(sources)}"
+            f"{_library(library)}\n\n{aim} {wanted(style)}")
 
 
 def explore(passage, limit: int, question: str | None = None, library: str = "", style: str = "default") -> str:
@@ -506,6 +574,20 @@ def _proposal(candidate) -> str:
              "  said to be: " + (f"a known teaching ({candidate.source or 'no source given'})"
                                  if candidate.standing == "known" else "new"),
              f"  motivation: {candidate.motivation}"]
+    if candidate.citation:
+        lines.append(f"  NOTE FROM THE SOURCES: citation confirmed. These words are in {candidate.citation['ref']}: "
+                     f"“{candidate.citation['quote']}”")
+    elif candidate.standing == "known" and candidate.citation_problem:
+        lines.append(f"  NOTE FROM THE SOURCES: not confirmed ({candidate.citation_problem}).")
+    if candidate.citations:
+        lines.append("  NOTE FROM THE SOURCES: quotations confirmed for the motivation: "
+                     + "; ".join(f"{c['ref']} “{c['quote']}”" for c in candidate.citations))
+    if candidate.dropped:
+        lines.append(f"  NOTE FROM THE SOURCES: {len(candidate.dropped)} quotation(s) offered for the motivation were not "
+                     "found in the source named: " + "; ".join(d["problem"] for d in candidate.dropped))
+    if candidate.unanchored:
+        lines.append("  NOTE FROM THE SOURCES: the statement or motivation names " + ", ".join(candidate.unanchored)
+                     + " with no confirmed quotation behind the name.")
     if candidate.problems:
         lines.append("  NOTE FROM THE PARSER: " + "; ".join(candidate.problems))
     if candidate.repeats:
@@ -521,24 +603,25 @@ def judge(passage, candidates: list, question: str | None = None, style: str = "
 
 
 def refine(passage, candidates: list, count: int, question: str | None = None, style: str = "default",
-           library: str = "", findings: str = "") -> str:
+           library: str = "", findings: str = "", sources: str = "") -> str:
     reviewed = []
     for c in candidates:
         unfaithful = "" if c.faithful else "\n  NOTE FROM THE JUDGE: the goal does not say what the plain statement says."
         reviewed.append(f"{_proposal(c)}\n  score: {c.score} out of 10{unfaithful}"
                         f"\n  critique: {c.critique}\n  suggestion: {c.suggestion}")
-    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_library(library)}\n\n"
+    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_sources(sources)}"
+            f"{_library(library)}\n\n"
             f"Your earlier proposals, with a judge's score (1 to 10) and comments:\n\n"
             + "\n\n".join(reviewed)
             + f"\n\n{wanted(style)}"
             + f"\n\nNow give an improved set of {count} theorems. Keep a proposal that is already strong, word for "
-              f"word. Repair one that has a fixable flaw, especially a goal the parser rejected or one the judge says does not match its statement. Replace one the library "
+              f"word. Repair one that has a fixable flaw, especially a goal the parser rejected, one the judge says does not match its statement, or a citation the sources did not confirm (cite the right source with its exact words, or drop the claim that it is known). Where a note says the motivation names a book or a sage without a confirmed quotation, either cite it under citations with its exact words or rewrite the motivation without the name. Replace one the library "
               f"already holds with something it does not. Replace one "
               f"that is weak at the root with something better. The aim is a set whose best member is as good "
               f"as it can be.")
 
 
-def exegesis(passage, candidate, theorem: dict, question: str | None = None) -> str:
+def exegesis(passage, candidate, theorem: dict, question: str | None = None, sources: str = "") -> str:
     extra = []
     if theorem.get("filled"):
         extra.append("The prover filled in: " + ", ".join(f"{hole} = {value}" for hole, value in theorem["filled"].items()))
@@ -548,7 +631,11 @@ def exegesis(passage, candidate, theorem: dict, question: str | None = None) -> 
     extra += theorem.get("notes", [])
     return (f"{_asked(question)}The passage: {candidate.passage} (within {passage.reference}).\n\n"
             f"The theorem, as proposed: {candidate.title}. {candidate.statement}\n"
-            + ("It states a teaching already in the tradition" + (f": {candidate.source}" if candidate.source else "")
+            + (f"It states a teaching already in the tradition, confirmed in {candidate.citation['ref']} "
+               f"(source {candidate.citation['id']}), which has the words “{candidate.citation['quote']}”"
+               if candidate.standing == "known" and candidate.citation else
+               "It was proposed as a known teaching, but no source for that was confirmed, so do not attribute "
+               "it to any named source"
                if candidate.standing == "known" else
                "It is a new connection, not one taken from an earlier source, so do not attribute it to the "
                "tradition; the report already says it is new, so there is no need to remark on that")
@@ -557,4 +644,5 @@ def exegesis(passage, candidate, theorem: dict, question: str | None = None) -> 
             f"The theorem as proved (formal): {theorem['statement']}\n\n"
             f"The proof in plain words:\n{theorem['readable']}\n\n"
             + ("\n".join(extra) + "\n\n" if extra else "")
+            + (_sources(sources).lstrip("\n") + "\n\n" if sources else "No sources are given: name none.\n\n")
             + "Write the reflection.")
