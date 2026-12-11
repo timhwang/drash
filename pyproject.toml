@@ -7,6 +7,7 @@ name = "drash"
 version = "0.1.0"
 description = "An AI-driven exegesis generator: Claude proposes theorems about a passage of the Torah, a judge refines them, and remez proves one."
 readme = "README.md"
+license = {text = "MIT"}
 requires-python = ">=3.10"
 dependencies = [
     "anthropic>=0.120",

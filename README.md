@@ -644,3 +644,7 @@ To change what counts as a good proposal, edit the judge's brief
 (`JUDGE_SYSTEM`) or the emphasis lines (`_JUDGE_DEPTH`, `_JUDGE_TRADITION`) in `prompts.py`. To
 change what the model knows how to write, nothing needs editing here: the
 language guide follows remez.
+
+## License
+
+Released under the [MIT License](LICENSE).
