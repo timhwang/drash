@@ -342,8 +342,16 @@ in `run.json`.
 
 ## Setup
 
-Python 3.10 or later. This project uses remez as a library, so
-install that first, from its folder or from its repository:
+Python 3.10 or later.
+
+```bash
+pip install drash
+```
+
+That gives you the `drash` command, and installs
+[remez](https://github.com/timhwang/remez), which drash uses as a library. To
+work on drash itself, clone both repositories side by side and install them in
+place:
 
 ```bash
 python3 -m venv .venv
