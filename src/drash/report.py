@@ -80,6 +80,8 @@ def markdown(run: Run) -> str:
         lines.append(f"- Exploration: {len(run.exploration['calls'])} tool calls before proposing")
     if run.library:
         lines.append(f"- Library: {_library(run.library['name'])}")
+    if run.resources:
+        lines.append("- Resources: " + ", ".join(f"[{resource['title']}]({resource['url']})" for resource in run.resources))
     lines += [
               f"- Tokens: {totals.get('input', 0):,} in ({totals.get('cache_read', 0):,} more read from cache), "
               f"{totals.get('output', 0):,} out, over {totals.get('calls', 0)} calls"]

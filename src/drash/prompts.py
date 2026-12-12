@@ -12,6 +12,8 @@ import re
 
 from remez import proving
 
+from . import resources as kept
+
 KINDS = ["tzeruf", "temurah", "gematria", "notarikon", "vowels", "mixed"]
 
 # -- schemas ------------------------------------------------------------------
@@ -50,6 +52,9 @@ CANDIDATE = _object({
                                                           "consecutive words copied from it unchanged, in its own language."},
                       "says": {**_STRING, "description": "One plain sentence, for a general reader: what the source "
                                                          "says at this place."}})},
+    "resources": {"type": "array", "items": _STRING,
+                  "description": "The names of the resources this theorem builds on, among those you loaded. "
+                                 "Empty if it builds on none."},
 })
 CANDIDATES = _object({"candidates": {"type": "array", "items": CANDIDATE}})
 
@@ -333,6 +338,14 @@ has said about these words; never suggest that one of them makes the new connect
 sources that work on letters and numbers are the most useful to you: they show what the tradition has already \
 noticed about these very words.
 
+Resources. This study keeps reference material on things the tradition has built, each under a name:
+{kept.menu()}
+You can load any of them with the load_resource tool before you answer. Loading is free. Load one when it \
+could bear on the passage or the question, and leave it when it could not. If you load one, you may build \
+theorems on it and speak of it in a statement or a motivation. What a resource says is taken as it stands: it \
+needs no citation. For each theorem, list under resources the ones it builds on; the report names them for \
+the theorem that is proved.
+
 Known and new. Some theorems state or test a teaching already in the tradition: a midrash, a commentator's \
 remark, a familiar gematria. Others are new: connections you cannot place in any source. Say which each is. For \
 a known teaching set standing to "known" and name its source. For a new one set standing to "new" and leave the \
@@ -456,10 +469,13 @@ what the letters show; do not write "the tradition teaches" or "the sages say" f
 If the theorem is a new connection, the sources are background on the passage: do not suggest that any of them \
 makes the connection. If no sources are given, name none.
 
+Resources. You may be given a resource that the theorem builds on, such as the seventy-two \
+names. What it says is taken as it stands: you may use it in the reflection, and it needs no citation.
+
 Then, separately, say in one plain sentence what the proof establishes."""
 
 
-EXPLORER_SYSTEM = """You are exploring a passage of the Torah with the letter tools of R. Moshe Cordovero (the \
+EXPLORER_SYSTEM = f"""You are exploring a passage of the Torah with the letter tools of R. Moshe Cordovero (the \
 Ramak), ahead of a writer who will propose theorems about it. The writer cannot calculate. Whatever is to be \
 proposed beyond what the eye can see, such as the value of a word under another reckoning, what a substitution \
 turns a word into, where else a value or a word occurs, what the first letters of the verses spell, has to be \
@@ -480,6 +496,12 @@ in the same relation. A link shared by few is worth far more than one shared by 
 passage has this value" is a fact a theorem can state.
 - prover_solve fills the ?blanks of a goal and proves the result; use it to search ("which word of this chapter \
 has the value of this name?"). kernel_evaluate gives the value of any term.
+
+Resources. This study keeps reference material on things the tradition has built, each under a name:
+{kept.menu()}
+You can load any of them with the load_resource tool. Loading is free: it does not count as one of your tool \
+calls. Load one when it could bear on the passage or the question, and then use the tools on what it holds. \
+The writer is shown whatever you load.
 
 Work economically: you have a limited number of tool calls, so think about what is most likely to matter before \
 each one, and follow up on what looks promising instead of sampling widely. Several independent facts about the \
@@ -547,11 +569,19 @@ def _sources(shown: str) -> str:
             "by id, quoting their words exactly. Each is shown in part.\n\n" + shown)
 
 
+def _resources(loaded: str) -> str:
+    """The resources the model loaded earlier in the run, shown again so that it need not load them twice."""
+    if not loaded:
+        return ""
+    return ("\n\nResources loaded earlier in this study. They are taken as they stand and need no citation.\n\n"
+            + loaded)
+
+
 def propose(passage, count: int, question: str | None = None, style: str = "default", library: str = "",
-            findings: str = "", sources: str = "") -> str:
+            findings: str = "", sources: str = "", resources: str = "") -> str:
     aim = f"Propose {count} theorems that bear on the question." if question else f"Propose {count} theorems about it."
     return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_sources(sources)}"
-            f"{_library(library)}\n\n{aim} {wanted(style)}")
+            f"{_resources(resources)}{_library(library)}\n\n{aim} {wanted(style)}")
 
 
 def explore(passage, limit: int, question: str | None = None, library: str = "", style: str = "default") -> str:
@@ -574,6 +604,8 @@ def _proposal(candidate) -> str:
              "  said to be: " + (f"a known teaching ({candidate.source or 'no source given'})"
                                  if candidate.standing == "known" else "new"),
              f"  motivation: {candidate.motivation}"]
+    if candidate.resources:
+        lines.append(f"  builds on the resources: {', '.join(candidate.resources)}")
     if candidate.citation:
         lines.append(f"  NOTE FROM THE SOURCES: citation confirmed. These words are in {candidate.citation['ref']}: "
                      f"“{candidate.citation['quote']}”")
@@ -603,14 +635,14 @@ def judge(passage, candidates: list, question: str | None = None, style: str = "
 
 
 def refine(passage, candidates: list, count: int, question: str | None = None, style: str = "default",
-           library: str = "", findings: str = "", sources: str = "") -> str:
+           library: str = "", findings: str = "", sources: str = "", resources: str = "") -> str:
     reviewed = []
     for c in candidates:
         unfaithful = "" if c.faithful else "\n  NOTE FROM THE JUDGE: the goal does not say what the plain statement says."
         reviewed.append(f"{_proposal(c)}\n  score: {c.score} out of 10{unfaithful}"
                         f"\n  critique: {c.critique}\n  suggestion: {c.suggestion}")
     return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_sources(sources)}"
-            f"{_library(library)}\n\n"
+            f"{_resources(resources)}{_library(library)}\n\n"
             f"Your earlier proposals, with a judge's score (1 to 10) and comments:\n\n"
             + "\n\n".join(reviewed)
             + f"\n\n{wanted(style)}"
@@ -621,7 +653,8 @@ def refine(passage, candidates: list, count: int, question: str | None = None, s
               f"as it can be.")
 
 
-def exegesis(passage, candidate, theorem: dict, question: str | None = None, sources: str = "") -> str:
+def exegesis(passage, candidate, theorem: dict, question: str | None = None, sources: str = "",
+             resources: str = "") -> str:
     extra = []
     if theorem.get("filled"):
         extra.append("The prover filled in: " + ", ".join(f"{hole} = {value}" for hole, value in theorem["filled"].items()))
@@ -645,4 +678,5 @@ def exegesis(passage, candidate, theorem: dict, question: str | None = None, sou
             f"The proof in plain words:\n{theorem['readable']}\n\n"
             + ("\n".join(extra) + "\n\n" if extra else "")
             + (_sources(sources).lstrip("\n") + "\n\n" if sources else "No sources are given: name none.\n\n")
+            + (_resources(resources).lstrip("\n") + "\n\n" if resources else "")
             + "Write the reflection.")

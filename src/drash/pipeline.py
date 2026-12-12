@@ -31,6 +31,7 @@ from remez.prover.solve import Solver
 from . import passage as passages
 from . import segulah as segulot
 from . import prompts, shelf
+from . import resources as kept
 from . import sources as traditional
 from .llm import DEFAULT_MODEL, LLM
 
@@ -77,6 +78,7 @@ class Candidate:
     citations: list = field(default_factory=list)  # those of them whose quoted words were found in the source
     dropped: list = field(default_factory=list)  # those that were not, each with why
     unanchored: list = field(default_factory=list)  # sources the statement or motivation names with no quotation behind
+    resources: list = field(default_factory=list)  # the names of the resources the proposer says it builds on
 
 
 @dataclass
@@ -98,6 +100,7 @@ class Run:
     library: dict | None = None  # the shared library consulted so as not to repeat it, if there was one
     exploration: dict | None = None  # what the model found with the tools before proposing, if it explored
     sources: dict | None = None  # the traditional sources read for the passage, if they were fetched
+    resources: list = field(default_factory=list)  # the resources the proved theorem builds on, among those the model loaded
     methods: list = field(default_factory=list)  # the letter methods the theorem uses, each with the Ramak's chapter
 
     def to_json(self) -> dict:
@@ -121,6 +124,13 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     fetched first (by ``fetch_sources``, which is :func:`drash.sources.load`
     unless another is given).  The model may then cite only from them, and every
     citation is checked against the source's text before it is believed.
+
+    While it explores, proposes and refines, the model can load any of the resources kept
+    with drash (:mod:`drash.resources`), such as the seventy-two names.  Whether
+    to load one is the model's choice.  What it loads is shown again to the
+    proposer and the refiner, and may be built on without a citation.  Each
+    proposal says which resources it builds on; the writer of the exegesis is
+    shown, and the run records, only those of the theorem that was proved.
     """
     settings = settings or Settings()
     settings = dataclasses.replace(settings, style=prompts.style_name(settings.style))  # ValueError if it is not one
@@ -154,14 +164,31 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
         run.sources = {"from": "Sefaria", "for": list(passage.reading),
                        "read": [{key: source[key] for key in ("id", "ref", "title", "kind", "on", "url", "licence",
                                                               "letters")} for source in read]}
+    loaded: dict[str, str] = {}  # the resources the model has chosen to load, by name, with their text
+
+    def load_resource(name: str, arguments: dict) -> str:
+        """Answers the model's call for a resource, and keeps what it loaded for the later stages."""
+        try:
+            wanted = str(arguments.get("name", "")).strip().lower()
+            text = kept.load(wanted)
+        except ValueError as error:
+            return str(error)
+        if wanted not in loaded:
+            loaded[wanted] = text
+            log(f"  the model loaded the resource: {kept.title(wanted)}")
+        return text
+
+    shelf_tools = [kept.tool()] if kept.names() else []
     findings = ""
     if settings.explore > 0:
         log(f"exploring with the tools (up to {settings.explore} calls)")
         explored = llm.explore("explore", prompts.EXPLORER_SYSTEM,
                                prompts.explore(passage, settings.explore, question, shown, settings.style),
-                               exploring_tools(),
-                               lambda name, arguments: use_tool(name, arguments, log),
-                               model=settings.model, effort=settings.effort, limit=settings.explore)
+                               exploring_tools() + shelf_tools,
+                               lambda name, arguments: (load_resource(name, arguments) if name == kept.TOOL
+                                                        else use_tool(name, arguments, log)),
+                               model=settings.model, effort=settings.effort, limit=settings.explore,
+                               free=(kept.TOOL,))
         run.exploration = {"notes": explored["notes"],
                            "calls": [{"tool": call["tool"], "input": call["input"],
                                       "result": _shortened(call["result"], 1500)} for call in explored["calls"]]}
@@ -170,8 +197,10 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
 
     log(f"proposing {settings.candidates} theorems")
     proposed = llm.ask("propose", prompts.proposer_system(),
-                       prompts.propose(passage, settings.candidates, question, settings.style, shown, findings, cited),
-                       prompts.CANDIDATES, model=settings.model, effort=settings.effort)
+                       prompts.propose(passage, settings.candidates, question, settings.style, shown, findings, cited,
+                                       "\n\n".join(loaded.values())),
+                       prompts.CANDIDATES, model=settings.model, effort=settings.effort,
+                       tools=shelf_tools or None, run_tool=load_resource)
     candidates = _candidates(proposed, round_number=0)
 
     for round_number in range(settings.rounds + 1):
@@ -202,9 +231,10 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
             log("refining")
             improved = llm.ask("refine", prompts.proposer_system(),
                                prompts.refine(passage, candidates, settings.candidates, question, settings.style,
-                                              shown, findings, cited),
+                                              shown, findings, cited, "\n\n".join(loaded.values())),
                                prompts.CANDIDATES,
-                               model=settings.model, effort=settings.effort)
+                               model=settings.model, effort=settings.effort,
+                               tools=shelf_tools or None, run_tool=load_resource)
             candidates = _candidates(improved, round_number + 1)
 
     run.candidates = rank(candidates)
@@ -233,8 +263,11 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     if run.theorem:
         log("writing the exegesis")
         selected = next(c for c in run.candidates if c.id == run.chosen)
+        used = [name for name in loaded if name in selected.resources]  # only what this theorem builds on
+        run.resources = [{"name": name, "title": kept.title(name), "url": kept.page(name)} for name in used]
         run.exegesis = llm.ask("exegesis", prompts.EXEGESIS_SYSTEM,
-                               prompts.exegesis(passage, selected, run.theorem, question, cited),
+                               prompts.exegesis(passage, selected, run.theorem, question, cited,
+                                                "\n\n".join(loaded[name] for name in used)),
                                prompts.EXEGESIS, model=settings.model, effort="medium")
         run.methods = traditional.methods(run.theorem["statement"])
         confirmed, dropped = _confirmed(run.exegesis.get("citations"), read)
@@ -357,8 +390,9 @@ def _candidates(reply: dict, round_number: int) -> list:
         source = str(item.get("source", "")).strip() if standing == "known" else ""
         cites, quote = ((str(item.get(key, "")).strip() for key in ("cites", "quote")) if standing == "known" else ("", ""))
         cited = [claimed for claimed in item.get("citations") or [] if isinstance(claimed, dict)]
+        built_on = [str(name).strip().lower() for name in item.get("resources") or []]
         made.append(Candidate(id=f"{prefix}{number}", standing=standing, source=source, cites=cites, quote=quote,
-                              cited=cited, **fields))
+                              cited=cited, resources=built_on, **fields))
     return made
 
 

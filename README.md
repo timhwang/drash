@@ -71,7 +71,9 @@ flowchart TD
    language of remez, a motivation in prose, and a label saying whether it is
    a known teaching or a new finding. A goal may contain holes (`?x`) for the
    prover to fill, so "which word of this chapter shares the value of this
-   name?" is a valid theorem to propose.
+   name?" is a valid theorem to propose. While exploring or proposing, Claude
+   can also load a [resource](#resources-reference-material-the-model-can-load) kept
+   with drash, such as the seventy-two names, and build on it.
 4. **Judge.** A judge gives each proposal one score from 1 to 10, under the
    emphasis the run's style sets, and says whether the formal goal matches the
    plain statement. The judge is
@@ -702,6 +704,42 @@ of this.
 Each text on Sefaria has its own licence (most used here are public domain),
 and `run.json` records the licence of every source read.
 
+### Resources: reference material the model can load
+
+Some of what the tradition has built is a body of data, not one commentator's
+remark on one verse. The seventy-two names of God, read from the three verses
+that tell how the sea was split (Exodus 14:19-21), are the first example. drash
+keeps such things as resources in [src/drash/resources](src/drash/resources),
+one Markdown file each.
+
+| Resource | What the file holds |
+|---|---|
+| [`seventy-two-names`](src/drash/resources/seventy-two-names.md) | How the names are derived from the three verses, and a table of the 72 names in order |
+
+How it works:
+
+- **The model is told what there is.** The explorer's and the proposer's
+  instructions list every resource by name with a sentence on what it is.
+- **The model decides whether to load one.** While exploring, proposing or
+  refining it can call a tool, `load_resource`, and gets the file's text
+  back. For the explorer the call is free: it does not count against
+  `--explore`. Nothing loads a resource for the model: not the passage, and
+  not a flag.
+- **What it loads, it may use.** It can build theorems on the resource and
+  speak of it in the statement, the motivation and the exegesis. A resource
+  is taken as it stands and needs no citation. The proposer and the refiner
+  are shown what was loaded earlier.
+- **The report names it only if the theorem uses it.** Each proposal lists the
+  resources it builds on. The Record names a resource only when the theorem
+  that was proved builds on it, and only then is the writer of the exegesis
+  shown it.
+
+A resource is not checked during a run and has no sources attached. A theorem
+built on one is still proved by the kernel, like any other.
+
+To add a resource, add a Markdown file to the folder: a title on the first
+line, then a paragraph saying in a sentence what it is, then the content.
+
 ### A segulah
 
 A *segulah* (סגולה) is a text or practice traditionally held to bring
@@ -823,6 +861,7 @@ print(report.markdown(run))
 | [llm.py](src/drash/llm.py) | The two ways the model is called (one request with a fixed reply shape; a conversation with tools), and token accounting |
 | [report.py](src/drash/report.py) | The report, the full record, and the theorem file |
 | [shelf.py](src/drash/shelf.py) | Reading the shared library, and deciding whether a claim is already in it |
+| [resources/](src/drash/resources) | The resources the model can load while proposing, one Markdown file each, and the few lines that list and load them |
 | [sources.py](src/drash/sources.py) | Fetching the traditional sources from Sefaria, choosing which to show, checking each quotation against its text, and the Ramak's chapter for each method |
 | [segulah.py](src/drash/segulah.py) | The texts `--segulah` chooses from |
 | [cli.py](src/drash/cli.py) | The command line |

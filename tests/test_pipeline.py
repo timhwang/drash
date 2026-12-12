@@ -5,7 +5,7 @@ import pathlib
 import remez
 import pytest
 
-from drash import cli, passage, prompts, report, shelf, sources
+from drash import cli, passage, prompts, report, resources, shelf, sources
 from drash.llm import Usage
 from drash.pipeline import Settings, generate, prove, rank, syntax_problems
 
@@ -13,18 +13,23 @@ from drash.pipeline import Settings, generate, prove, rank, syntax_problems
 class Scripted:
     """Answers each stage from a script, and remembers what it was asked."""
 
-    def __init__(self, **script):
+    def __init__(self, loads=None, **script):
         self.script = {stage: list(replies) for stage, replies in script.items()}
+        self.loads = dict(loads or {})  # for a stage, the resources the model calls for before it answers
         self.asked = []
         self.usage = Usage()
 
-    def ask(self, stage, system, user, schema, *, model, effort):
-        self.asked.append({"stage": stage, "system": system, "user": user, "schema": schema, "model": model})
+    def ask(self, stage, system, user, schema, *, model, effort, tools=None, run_tool=None):
+        got = [run_tool(resources.TOOL, {"name": name}) for name in self.loads.get(stage, []) if tools]
+        self.asked.append({"stage": stage, "system": system, "user": user, "schema": schema, "model": model,
+                           "tools": tools, "got": got})
         return self.script[stage].pop(0)
 
-    def explore(self, stage, system, user, tools, run_tool, *, model, effort, limit):
+    def explore(self, stage, system, user, tools, run_tool, *, model, effort, limit, free=()):
         """Makes the scripted tool calls (for real, up to the limit) and returns the scripted notes."""
-        self.asked.append({"stage": stage, "system": system, "user": user, "tools": tools, "model": model, "limit": limit})
+        got = [run_tool(resources.TOOL, {"name": name}) for name in self.loads.get(stage, [])]  # free: not among the calls
+        self.asked.append({"stage": stage, "system": system, "user": user, "tools": tools, "model": model, "limit": limit,
+                           "free": free, "got": got})
         scripted = self.script[stage].pop(0) if self.script.get(stage) else {"calls": [], "notes": ""}
         calls = [{"tool": name, "input": arguments, "result": run_tool(name, arguments)}
                  for name, arguments in scripted["calls"][:limit]]
@@ -612,7 +617,8 @@ def test_exploring_feeds_the_proposer_what_the_tools_computed():
     names = [tool["name"] for tool in explore["tools"]]
     assert "gematria_hechrachi" in names and "prover_link" in names and "kernel_evaluate" in names
     assert not any(name.startswith("session_") for name in names)  # the notebook tools are not offered
-    assert "kernel_vocabulary" not in names and len(names) == 56  # nor the one that only lists the language
+    assert "kernel_vocabulary" not in names and len(names) == 57  # nor the one that only lists the language
+    assert names[-1] == "load_resource"  # remez's 56 tools, and the one that loads a resource
     for call in (llm.asked[1], llm.asked[3]):  # the proposer, and again when it refines
         assert "Findings from exploring the passage with the letter tools" in call["user"]
         assert "Notes:\nחסד is worth 72. Under Atbash the Name becomes מצפץ." in call["user"]
@@ -726,6 +732,15 @@ def test_the_tool_conversation():
         {"type": "text", "text": "That was the last tool call. Write your findings now."}]
     assert llm.usage.stages["explore"]["calls"] == 3 and llm.usage.stages["explore"]["input"] == 30
 
+    # a call to a free tool is answered, is not counted against the limit, and is not listed among the calls
+    api = FakeAPI(said(("f1", "load_resource", {"name": "x"}), ("t1", "double", {"n": 3})), said("Done.", stop="end_turn"))
+    out = Claude(client=api).explore("explore", "S", "U", tools, lambda name, a: "THE TEXT" if name == "load_resource" else {"value": 6},
+                                     model="m", effort="low", limit=1, free=("load_resource",))
+    assert out["calls"] == [{"tool": "double", "input": {"n": 3}, "result": {"value": 6}}]
+    assert api.sent[1]["messages"][2]["content"][:2] == [
+        {"type": "tool_result", "tool_use_id": "f1", "content": "THE TEXT"},
+        {"type": "tool_result", "tool_use_id": "t1", "content": '{"value": 6}'}]
+
     with pytest.raises(ModelRefused, match="declined the explore request \\(cyber\\)"):
         Claude(client=FakeAPI(said(stop="refusal", category="cyber"))).explore(
             "explore", "S", "U", tools, lambda *a: {}, model="m", effort="low", limit=2)
@@ -734,6 +749,28 @@ def test_the_tool_conversation():
             "explore", "S", "U", tools, lambda *a: pytest.fail("a cut-off call must not run"), model="m", effort="low",
             limit=2)
 
+
+def test_a_request_with_a_fixed_reply_may_call_a_tool_first():
+    from drash.llm import Claude
+    api = FakeAPI(said(("t1", "load_resource", {"name": "seventy-two-names"})), said('{"candidates": []}', stop="end_turn"))
+    llm = Claude(client=api)
+    schema = {"type": "object"}
+    out = llm.ask("propose", "SYSTEM", "Propose.", schema, model="claude-test", effort="high", tools=[resources.tool()],
+                  run_tool=lambda name, arguments: f"the text of {arguments['name']}")
+    assert out == {"candidates": []}
+    first, second = api.sent
+    assert first["tools"] == [resources.tool()] and first["tool_choice"] == {"type": "auto"}
+    assert first["output_config"] == {"effort": "high", "format": {"type": "json_schema", "schema": schema}}
+    assert first["cache_control"] == {"type": "ephemeral"}  # so the second request does not pay for the passage again
+    # what the model said goes back whole, with the resource's text as the tool's answer, and the reply shape still holds
+    assert second["messages"][1]["content"] is api.answered[0].content
+    assert second["messages"][2] == {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "t1", "content": "the text of seventy-two-names"}]}
+    assert second["output_config"] == first["output_config"] and llm.usage.stages["propose"]["calls"] == 2
+    # with no tools the request is as it always was: one message, nothing about tools
+    plain = FakeAPI(said('{"ok": true}', stop="end_turn"))
+    assert Claude(client=plain).ask("judge", "S", "U", schema, model="m", effort="low") == {"ok": True}
+    assert "tools" not in plain.sent[0] and "tool_choice" not in plain.sent[0] and "cache_control" not in plain.sent[0]
 
 
 # -- style: what a study puts first ------------------------------------------------------------------------------------
@@ -1084,6 +1121,95 @@ def test_a_source_is_linked_where_the_prose_names_it():
 def test_the_record_names_the_library_with_a_link():
     assert report._library("masorah") == "[masorah](https://masorah.dev)"
     assert report._library("no-such-library-anywhere") == "no-such-library-anywhere"
+
+
+# -- resources: reference material the model can choose to load while proposing --------------------------------------
+
+NAMES = "seventy-two-names"
+
+
+def test_a_resource_is_a_file_with_a_title_a_sentence_and_its_text():
+    assert resources.names() == [NAMES] and resources.title(NAMES) == "The seventy-two names"
+    assert resources.about(NAMES) == ("The seventy-two three-letter names of God (שם בן ע״ב) that the Kabbalah reads from "
+                                      "Exodus 14:19-21, in order.")
+    assert resources.menu() == f"- {NAMES}: {resources.about(NAMES)}"
+    text = resources.load(NAMES)
+    assert "## How the names are derived" in text and "Each has exactly 72 letters." in text
+    table = [line.strip("| ").split(" | ") for line in text.splitlines() if line.startswith("| ") and line[2].isdigit()]
+    assert [int(number) for number, _ in table] == list(range(1, 73))
+    # the table was written from remez, and this is the one place that says it still agrees with the text
+    assert [name for _, name in table] == str(remez.proving.evaluate('shem_72(torah("Exodus 14:19-21"))')[0]).split()
+    assert resources.tool()["input_schema"]["properties"]["name"]["enum"] == [NAMES]
+    with pytest.raises(ValueError, match="there is no resource named 'no-such'"):
+        resources.load("no-such")
+
+
+def of_the_names():
+    return {**proposal("The fifth name is Moses rearranged", "permutation(מהש, משה)", kind="tzeruf"),
+            "motivation": "The fifth of the seventy-two names has the letters of Moses' own name.",
+            "resources": [NAMES]}
+
+
+def test_the_model_may_load_a_resource_when_it_proposes_and_build_on_it():
+    llm = Scripted(loads={"propose": [NAMES]}, propose=[{"candidates": [of_the_names()]}],
+                   refine=[{"candidates": [of_the_names()]}], judge=[judged({"a1": 9}), judged({"b1": 9})],
+                   exegesis=[EXEGESIS])
+    said = []
+    result = generate("Genesis 1:1", llm, Settings(rounds=1), log=said.append)  # no flag, and not the verses of the names
+    told = {call["stage"]: call for call in llm.asked}
+    # the proposer is told what there is, in its fixed instructions, and is given the tool; nothing is loaded for it
+    assert f"- {NAMES}: The seventy-two three-letter names of God" in told["propose"]["system"]
+    assert "You can load any of them with the load_resource tool" in told["propose"]["system"]
+    assert [tool["name"] for tool in told["propose"]["tools"]] == ["load_resource"]
+    assert "| 5 | מהש |" not in told["propose"]["user"] and "| 5 | מהש |" not in told["propose"]["system"]
+    # it asked, and was given the table and how the names are derived: nothing else
+    assert told["propose"]["got"] == [resources.load(NAMES)]
+    assert "  the model loaded the resource: The seventy-two names" in said
+    assert result.resources == [{"name": NAMES, "title": "The seventy-two names",
+                                 "url": "https://github.com/timhwang/drash/blob/main/src/drash/resources/seventy-two-names.md"}]
+    # what it loaded is shown again to the refiner, and to the writer of the exegesis because the proved theorem
+    # builds on it; either may use it without citing
+    assert f"  builds on the resources: {NAMES}" in told["refine"]["user"]
+    for stage in ("refine", "exegesis"):
+        assert "Resources loaded earlier in this study. They are taken as they stand and need no citation." in told[stage]["user"]
+        assert "| 5 | מהש |" in told[stage]["user"] and "| 72 | מום |" in told[stage]["user"]
+    assert told["refine"]["tools"] and told["exegesis"]["tools"] is None and told["judge"]["tools"] is None
+    assert "it needs no citation" in told["exegesis"]["system"]
+    assert result.theorem["proved"] and result.candidates[0].unanchored == []
+    assert ("- Resources: [The seventy-two names](https://github.com/timhwang/drash/blob/main/src/drash/resources/"
+            "seventy-two-names.md)") in report.markdown(result)
+
+
+def test_a_resource_the_model_does_not_load_is_never_shown():
+    result, llm = run([TRUE], {"a1": 9}, reference="Exodus 14:19-21")  # the very verses of the names: still its choice
+    assert result.resources == [] and "- Resources:" not in report.markdown(result)
+    assert not any("| 5 | מהש |" in call["user"] or "Resources loaded earlier" in call["user"] for call in llm.asked)
+    # the explorer may load one too, free of charge, and then the proposer is shown it without asking
+    llm = Scripted(loads={"explore": [NAMES]}, explore=[{"calls": [("kernel_evaluate", {"term": "hechrachi(מהש)"})], "notes": "345."}],
+                   propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 9})], exegesis=[EXEGESIS])
+    result = generate("Genesis 1:1", llm, Settings(rounds=0, explore=3))
+    told = {call["stage"]: call for call in llm.asked}
+    assert told["explore"]["tools"][-1]["name"] == "load_resource" and told["explore"]["free"] == ("load_resource",)
+    assert f"- {NAMES}: The seventy-two three-letter names" in told["explore"]["system"]
+    assert "Loading is free: it does not count as one of your tool calls." in told["explore"]["system"]
+    assert told["explore"]["got"] == [resources.load(NAMES)] and len(result.exploration["calls"]) == 1
+    assert "Resources loaded earlier in this study." in told["propose"]["user"] and "| 5 | מהש |" in told["propose"]["user"]
+    # but the theorem that was proved does not build on it: the writer is not shown it and the report does not name it
+    assert result.theorem["proved"] and result.candidates[0].resources == []
+    assert "| 5 | מהש |" not in told["exegesis"]["user"] and "Resources loaded earlier" not in told["exegesis"]["user"]
+    assert result.resources == [] and "- Resources:" not in report.markdown(result)
+    # it may load one when refining instead, and a name that is not a resource gets an answer, not an error
+    llm = Scripted(loads={"refine": ["no-such", NAMES, NAMES]}, propose=[{"candidates": [TRUE]}],
+                   refine=[{"candidates": [TRUE]}], judge=[judged({"a1": 9}), judged({"b1": 9})], exegesis=[EXEGESIS])
+    result = generate("Genesis 1:1", llm, Settings(rounds=1))
+    told = {call["stage"]: call for call in llm.asked}
+    assert told["refine"]["got"][0].startswith("there is no resource named 'no-such'")
+    assert told["refine"]["got"][1] == told["refine"]["got"][2] == resources.load(NAMES)
+    assert "Resources loaded earlier" not in told["refine"]["user"] and result.resources == []
+    # a proposal that names a resource the model never loaded is not believed
+    llm = Scripted(propose=[{"candidates": [of_the_names()]}], judge=[judged({"a1": 9})], exegesis=[EXEGESIS])
+    result = generate("Genesis 1:1", llm, Settings(rounds=0))
+    assert result.theorem["proved"] and result.resources == [] and "- Resources:" not in report.markdown(result)
 
 
 # -- drash submit: sending a run to the shared library, as a step of its own ------------------------------------------
