@@ -1,11 +1,12 @@
 """The pipeline, exercised with a scripted stand-in for the model: no network, no cost."""
 import json
 import pathlib
+import re
 
 import remez
 import pytest
 
-from drash import cli, passage, prompts, report, resources, shelf, sources
+from drash import cli, lemmas, passage, prompts, report, resources, shelf, sources
 from drash.llm import Usage
 from drash.pipeline import Settings, generate, prove, rank, syntax_problems
 
@@ -1397,3 +1398,187 @@ def test_the_list_is_numbered_and_shown_five_at_a_time(tmp_path, monkeypatch, ca
     assert sent == [out / "20261207120000-genesis-1-1" / "theorem.kab"]
     typed = iter(["q"])
     assert cli.main(["submit", "--out", str(out), "--list", "all"]) == 0 and len(sent) == 1
+
+
+# -- building on theorems already proved: drash --build-on ---------------------------------------------------------
+
+MERCY = ("-- Title: Mercy and father\n-- Passage: Genesis 1:1\n\n"
+         "theorem mercy : hechrachi(חסד) = 72 and hechrachi(אב) = 3\n")
+FURTHER = proposal("Mercy, and love beside it", "hechrachi(חסד) = 72 and hechrachi(אהבה) = ?n")
+RESTATED = proposal("Mercy again", "hechrachi(אב) = 3 and hechrachi(חסד) = 72")
+BUILDING = "Theorems to build on. This study was asked to build on these theorems. Each is already proved."
+
+
+def written(folder, text=MERCY, name="mercy.kab"):
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / name
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_a_theorem_to_build_on_is_an_entry_of_the_library_or_a_file(tmp_path):
+    held = a_shelf(("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701'),
+                   ("Israel", 'permutation(ישראל,"לי ראש") and permutation(ישראל, "שיר אל")'))
+    held["contents"][1]["file"] = "theorems/0002-israel-rearranged.kab"
+    mine = written(tmp_path)
+    found = lemmas.resolve(["2", "masorah/0002-israel-rearranged", "0001-x", str(mine)], held, "masorah", "https://masorah.dev")
+    assert [lemma["label"] for lemma in found] == ["masorah 0002", "masorah 0001", "mercy.kab"]  # one named twice, once
+    assert found[0] == {"given": "2", "label": "masorah 0002", "title": "Israel", "passage": "Genesis 1:1",
+                        "import": "masorah/0002-israel-rearranged", "prefix": "israel_rearranged",
+                        "url": "https://masorah.dev/0002-israel-rearranged.html", "local": False,
+                        "theorems": [{"name": "t", "statement": 'permutation(ישראל, "לי ראש") and permutation(ישראל, "שיר אל")'}]}
+    assert found[2] == {"given": str(mine), "label": "mercy.kab", "title": "Mercy and father", "passage": "Genesis 1:1",
+                        "import": str(mine.resolve()), "prefix": "mercy", "url": "", "local": True,
+                        "theorems": [{"name": "mercy", "statement": "hechrachi(חסד) = 72 and hechrachi(אב) = 3"}]}
+    assert lemmas.import_line(found[0]) == 'import "masorah/0002-israel-rearranged"'
+    assert lemmas.import_line(found[2]) == f'import "{mine.resolve()}"'
+    assert lemmas.listing(found[1:]) == ('- masorah 0001: Heaven and earth [Genesis 1:1]\n'
+                                         '    states: hechrachi(torah("Genesis 1:1")) = 2701\n'
+                                         '- mercy.kab: Mercy and father [Genesis 1:1]\n'
+                                         '    states: hechrachi(חסד) = 72 and hechrachi(אב) = 3\n'
+                                         '      part 1: hechrachi(חסד) = 72\n'
+                                         '      part 2: hechrachi(אב) = 3')
+    assert lemmas.parts(found[2:]) == {"hechrachi(חסד) = 72": "mercy.kab (Mercy and father)",
+                                       "hechrachi(אב) = 3": "mercy.kab (Mercy and father)"}
+    # two files of the same name: the second is cited by a name of its own
+    twin = written(tmp_path / "other", "theorem love : hechrachi(אהבה) = 13\n")
+    both = lemmas.resolve([str(mine), str(twin)])
+    assert [lemma["prefix"] for lemma in both] == ["mercy", "lemma2"] and both[1]["title"] == "mercy"
+    assert lemmas.import_line(both[1]) == f'import "{twin.resolve()}" as lemma2'
+    assert lemmas.resolve(None) == [] and lemmas.resolve([]) == []
+    # what cannot be built on is refused, with why, before anything is asked of the model
+    for given, manifest, why in (
+            ("9", held, "the library masorah has no such entry; it has entries 1 to 2"),
+            ("2", None, "the library masorah is needed to find it, and it could not be read"),
+            (str(tmp_path / "nope.kab"), held, "cannot read it"),
+            (str(written(tmp_path, "theorem wrong : hechrachi(חסד) = 73\n", "wrong.kab")), None, "the kernel does not prove wrong"),
+            (str(written(tmp_path, "def x := חסד\ntheorem t : hechrachi(x) = 72\n", "defs.kab")), None,
+             "makes definitions of its own"),
+            (str(written(tmp_path, "theorem t : hechrachi(חסד = 72\n", "broken.kab")), None, "line 1")):
+        with pytest.raises(lemmas.LemmaError, match=re.escape(why)):
+            lemmas.resolve([given], manifest)
+
+
+def test_a_proof_cites_what_it_restates_and_the_kernel_checks_it(tmp_path):
+    mine = written(tmp_path)
+    found = lemmas.resolve([str(mine)])
+    held = lemmas.parts(found)
+    proved = prove("hechrachi(חסד) = 72 and hechrachi(אהבה) = ?n", held, found)
+    assert proved["proved"] and proved["statement"] == "hechrachi(חסד) = 72 and hechrachi(אהבה) = 13"
+    assert proved["proof"] == "split(part(mercy.mercy, 1), decide)"
+    assert proved["imports"] == [f'import "{mine.resolve()}"'] and proved["cites"] == ["mercy.kab"]
+    assert proved["certificate"]["proved"] and proved["certificate"]["uses"] == ["mercy.mercy"]
+    assert "This is part 1 of the theorem “mercy.mercy”, established earlier" in proved["readable"]
+    # the whole of it, in brackets as a model may well write it: cited whole where remez keeps the brackets
+    # (after 0.6.3), and part by part where it does not
+    whole = prove("(hechrachi(חסד) = 72 and hechrachi(אב) = 3) and hechrachi(אהבה) = 13", held, found)
+    assert whole["proved"] and whole["cites"] == ["mercy.kab"]
+    assert whole["proof"] in ("split(mercy.mercy, decide)", "split(part(mercy.mercy, 1), part(mercy.mercy, 2), decide)")
+    # a goal that says nothing more than the earlier theorem proves nothing new
+    again = prove("hechrachi(אב) = 3 and hechrachi(חסד) = 72", held, found)
+    assert not again["proved"] and again["repeats"] == "mercy.kab (Mercy and father)"
+    # a theorem that restates nothing is proved as it always was, and cites nothing
+    for apart in (prove("hechrachi(אהבה) = 13", held, found), prove("hechrachi(אהבה) = 13")):
+        assert apart["proved"] and apart["proof"] == "decide" and apart["imports"] == [] and apart["cites"] == []
+    # a theorem of one claim is cited whole; the rewriting alone proves nothing, the kernel's check does
+    one = lemmas.resolve([str(written(tmp_path, "theorem love : hechrachi(אהבה) = 13\n", "one.kab"))])
+    claim = "hechrachi(אהבה) = 13 and hechrachi(אחד) = 13"
+    proof, cited = lemmas.cite(claim, "decide", one)
+    assert proof == "split(one.love, decide)" and cited == one and lemmas.check(claim, proof, cited).proved
+    assert not lemmas.check("hechrachi(אהבה) = 14 and hechrachi(אחד) = 13", proof, cited).proved
+    assert lemmas.cite("hechrachi(אחד) = 13", "decide", one) == ("decide", [])
+    assert lemmas.flat("split(split(decide, witness(4, decide)), decide)") == "split(decide, witness(4, decide), decide)"
+    # remez up to 0.6.3 writes "(P and Q) and R" without its brackets; the proof is then flattened to fit
+    bracketed = prove("(permutation(שכם, שמך) and hechrachi(אחד) = 13) and hechrachi(אהבה) = 13")
+    assert bracketed["proved"] and bracketed["proof"] in ("split(witness([1, 3, 2], decide), decide, decide)",
+                                                          "split(split(witness([1, 3, 2], decide), decide), decide)")
+
+
+def test_a_study_builds_on_the_theorems_it_is_pointed_at(tmp_path):
+    mine = written(tmp_path)
+    found = lemmas.resolve([str(mine)])
+    llm = Scripted(propose=[{"candidates": [RESTATED, FURTHER]}], judge=[judged({"a1": 9, "a2": 5})], exegesis=[EXEGESIS])
+    said = []
+    result = generate("Genesis 1:1", llm, Settings(rounds=0, explore=2), log=said.append, build_on=found)
+    told = {call["stage"]: call for call in llm.asked}
+    for stage in ("explore", "propose", "judge"):  # every stage is shown them, and told what to do with them
+        assert BUILDING in told[stage]["user"] and "- mercy.kab: Mercy and father [Genesis 1:1]" in told[stage]["user"]
+        assert "      part 1: hechrachi(חסד) = 72" in told[stage]["user"]
+    assert "Look for what could carry them further" in told["explore"]["user"]
+    assert "spelled exactly as above and joined by 'and' to what is new, with no brackets round it" in told["propose"]["user"]
+    assert "A proposal that has nothing to do with any of them should score low." in told["judge"]["user"]
+    assert "building on: mercy.kab (Mercy and father)" in said and "  the proof cites mercy.kab" in said
+    # the better-scored proposal only restates the earlier theorem, so it is never attempted
+    assert [(c.id, c.status) for c in result.candidates] == [("a2", "proved"), ("a1", "in library")]
+    assert result.candidates[1].outcome == "already in the library as mercy.kab (Mercy and father)"
+    assert result.theorem["proof"] == "split(part(mercy.mercy, 1), decide)" and result.theorem["cites"] == ["mercy.kab"]
+    assert result.building == [{**found[0], "cited": True}]
+    assert "This study was asked to build on these theorems, which were proved before it" in told["exegesis"]["user"]
+    assert "The proof cites mercy.kab: the new theorem rests on what was proved there" in told["exegesis"]["user"]
+    page = report.markdown(result)
+    assert f'```\nimport "{mine.resolve()}"\ntheorem : hechrachi(חסד) = 72 and hechrachi(אהבה) = 13\n' in page
+    assert "The proof cites mercy.kab, Mercy and father. Those parts are taken from the earlier proofs" in page
+    assert "- Builds on: mercy.kab, Mercy and father (cited in the proof)\n" in page
+    # the theorem's file imports what it cites, and the kernel proves it from that file alone
+    kept = report.theorem_file(result)
+    assert f'\n\nimport "{mine.resolve()}"\n\ntheorem mercy_and_love_beside_it : ' in kept
+    checked = remez.check_source(kept)
+    assert [c.proved for c in checked] == [True] and checked[0].uses == ["mercy.mercy"]
+    folder = report.save(result, tmp_path / "runs")
+    assert json.loads((folder / "run.json").read_text(encoding="utf-8"))["building"][0]["cited"] is True
+
+    # an entry of the library is shown apart from the ones to steer clear of, and a theorem may leave it uncited
+    held = a_shelf(("Heaven and earth", 'hechrachi(torah("Genesis 1:1")) = 2701'), ("Mercy", "hechrachi(חסד) = 72"))
+    entry = lemmas.resolve(["1"], held, "masorah", "https://masorah.dev")
+    llm = Scripted(propose=[{"candidates": [proposal("Love", "hechrachi(אהבה) = 13")]}], judge=[judged({"a1": 5})],
+                   exegesis=[EXEGESIS])
+    result = generate("Genesis 1:1", llm, Settings(rounds=0), library=held, build_on=entry)
+    propose = llm.asked[0]["user"]
+    assert "- masorah 0001: Heaven and earth [Genesis 1:1]" in propose and "- 0002 Mercy [Genesis 1:1]" in propose
+    assert "- 0001 Heaven and earth" not in propose  # not among those it is told not to propose again
+    assert result.theorem["cites"] == [] and result.theorem["imports"] == [] and result.building[0]["cited"] is False
+    assert "The proof does not cite them." in llm.asked[-1]["user"]
+    page = report.markdown(result)
+    assert ("- Builds on: [masorah 0001, Heaven and earth](https://masorah.dev/0001-x.html) (not cited in the proof)\n"
+            in page) and "The proof cites" not in page and "import" not in report.theorem_file(result)
+
+    # and a study that is pointed at nothing says nothing of any of this
+    result, llm = run([TRUE], {"a1": 9})
+    assert not any(BUILDING in call["user"] for call in llm.asked) and result.building == []
+    assert "- Builds on:" not in report.markdown(result)
+
+
+def test_the_command_line_builds_on_theorems_alone_or_with_a_passage(tmp_path, monkeypatch, capsys):
+    mine = written(tmp_path)
+    out = tmp_path / "runs"
+    script = dict(propose=[{"candidates": [FURTHER]}], judge=[judged({"a1": 7})], exegesis=[EXEGESIS])
+    monkeypatch.setattr(cli, "Claude", lambda: Scripted(**script))
+    # alone: the study reads the passage the theorem is about
+    assert cli.main(["--build-on", str(mine), "--rounds", "0", "--no-explore", "--out", str(out)]) == 0
+    said = capsys.readouterr()
+    assert "Genesis 1:1: 1 verses" in said.err and "building on: mercy.kab (Mercy and father)" in said.err
+    assert "- Builds on: mercy.kab, Mercy and father (cited in the proof)" in said.out
+    # with a passage of its own, that passage is read
+    monkeypatch.setattr(cli, "Claude", lambda: Scripted(**script))
+    assert cli.main(["Genesis 1:2", "--build-on", str(mine), "--rounds", "0", "--no-explore", "--out", str(out), "--quiet"]) == 0
+    # theorems that name no passage: the whole Torah, the model choosing what to read with the theorems before it
+    bare = written(tmp_path, "theorem love : hechrachi(אהבה) = 13\n", "love.kab")
+    asked = Scripted(focus=[{"passages": [{"ref": "Genesis 22:1-3", "reason": "love"}], "terms": []}],
+                     propose=[{"candidates": [TRUE]}], judge=[judged({"a1": 7})], exegesis=[EXEGESIS])
+    monkeypatch.setattr(cli, "Claude", lambda: asked)
+    assert cli.main(["--build-on", str(bare), "--rounds", "0", "--no-explore", "--out", str(out), "--quiet"]) == 0
+    assert asked.asked[0]["stage"] == "focus" and BUILDING in asked.asked[0]["user"]
+    assert "Choose passages where they can be carried further." in asked.asked[0]["user"]
+    capsys.readouterr()
+    # one that cannot be found stops the run before the model is asked anything
+    assert cli.main(["Genesis 1:1", "--build-on", "3", "--out", str(out)]) == 1
+    assert "error: --build-on 3: the library masorah is needed to find it, and it could not be read" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        cli.main([])
+    assert "theorems to --build-on" in capsys.readouterr().err
+
+    # a proof that cites a file of one's own cannot go to the library, which does not hold that file
+    monkeypatch.setattr(cli.libraries, "submit", lambda *arguments, **options: pytest.fail("nothing should be sent"))
+    citing = next(folder for folder in sorted(out.iterdir()) if "genesis-1-1" in folder.name)
+    assert cli.main(["submit", str(citing)]) == 1
+    assert f"this theorem's proof cites {mine.resolve()}, which is not in masorah" in capsys.readouterr().err

@@ -388,13 +388,16 @@ ant auth login   # or: export ANTHROPIC_API_KEY=...
 
 ## Using it
 
-Start from a passage, from a question, or from both:
+Start from a passage, from a question, from theorems already proved, or from
+any of these together:
 
 ```bash
 drash "Genesis 1:1-5"                                          # a passage
 drash --question "Why is Jacob renamed Israel?"                # a question, across the whole Torah
 drash "Genesis 32" --question "Why is Jacob renamed Israel?"   # a question, within one passage
 drash Torah                                                    # everything, with no question
+drash --build-on 6                                             # build on entry 6 of masorah
+drash "Genesis 33" --build-on 6 -q "What does the name hide?"  # all three together
 drash "Genesis 17" --style new                                 # look for connections not in the tradition
 drash "Genesis 17" --style simple                              # one relation between two words, stated in a line
 drash "Genesis 17" --style deep                                # several facts together, or the whole passage
@@ -408,6 +411,7 @@ down proposals that do not, and the reflection speaks to it.
 | Option | Default | Meaning |
 |---|---|---|
 | `-q`, `--question TEXT` | none | An open question to start from. With no passage given, the whole Torah is the field |
+| `--build-on THEOREM` | none | A theorem already proved, for the study to build on: an entry of masorah or a theorem file of your own. May be given more than once. See [below](#building-on-theorems-already-proved) |
 | `--style KIND` | `default` | What the study puts first: `simple` or `deep`, `new` or `known`, or one of each joined by a comma (`simple,new`). See above |
 | `--explore N` | 12 | Tool calls the model may make to explore the passage before proposing. See below |
 | `--no-explore` | | Propose from the text alone, with no tools |
@@ -530,6 +534,74 @@ how many entries were consulted.
 If the library cannot be fetched, the copy already on the machine is used. If
 there is none, the run goes ahead and says that repeats were not checked.
 `--no-library` skips all of this.
+
+### Building on theorems already proved
+
+A study can be pointed at particular theorems and asked to go further than
+they do. This works alone, or together with a passage and a question:
+
+```bash
+drash --build-on 6                                   # entry 6 of masorah, on the passage it is about
+drash --build-on 0006-shechem-spells-your-name       # the same entry, by its file
+drash "Genesis 33" --build-on 6 --build-on 1         # two entries, read against another passage
+drash --build-on mine.kab -q "What does the name hide?"   # a theorem file of your own, and a question
+```
+
+A theorem to build on is an entry of the shared library, named by its number
+or its file, or a `.kab` file on your machine. A file of your own is checked by
+the kernel first, and the run stops if any theorem in it is not proved.
+
+What is read:
+
+- **With a passage or a question,** those decide what is read, as they always
+  do.
+- **With theorems alone,** the study reads the passage they are filed under,
+  if they share one. If they name several passages, or none, the field is the
+  whole Torah and the model chooses what to read with the theorems before it.
+
+The theorems are used in two ways.
+
+- **They steer every stage.** The explorer, the proposer, the refiner and the
+  judge are shown each theorem with its statement and its parts. The model is
+  asked for theorems that extend one, sharpen it, or join it to something new
+  in the text. The judge marks down a proposal that has nothing to do with
+  them. The entries named are left out of the list the model is told not to
+  repeat.
+- **The proof cites them.** When the theorem that is proved contains an
+  earlier statement, or one of its parts, spelled exactly, that part of the
+  proof is replaced by a citation of the earlier theorem. The kernel then
+  checks the whole again with the earlier theorem's file imported and checked
+  in full. The new theorem rests on the earlier one formally: its certificate
+  says so, and its file begins with the import.
+
+```
+import "masorah/0006-shechem-spells-your-name"
+
+theorem shechem_weighs : permutation(שכם, שמך) and occurs(שמך, torah("Genesis 32:28")) and hechrachi(שכם) = 360
+by split(part(shechem_spells_your_name.shechem_spells_your_name, 1), part(shechem_spells_your_name.shechem_spells_your_name, 2), decide)
+```
+
+Things to know:
+
+- **Citing adds no proving power.** Every claim in the language can be decided
+  by computing it, so the cited parts could have been worked out again. What a
+  citation adds is the record that one result rests on another.
+- **The match is by exact spelling,** the kernel's own rule. A theorem that
+  carries an earlier one further in other words is still proved, but it cites
+  nothing, and the report says so.
+- **Restating is not enough.** A goal whose every part is already in the
+  theorems named, or in the library, is never attempted.
+- **The citation is drash's, and the kernel's to accept.** The prover works
+  every part out for itself. drash then swaps in the citation and has the
+  kernel check the result. If the kernel refuses it, the proof stands as the
+  prover wrote it.
+
+The report's Record lists each theorem named under "Builds on", with whether
+the proof cites it. `drash submit` sends a theorem that cites library entries
+as it is, and the library checks the citation again. A theorem that cites a
+file of your own cannot be sent, because the library does not hold that file:
+send that theorem first, then run again with `--build-on` and its entry
+number.
 
 ### Keeping a result: `drash submit`
 
@@ -815,7 +887,7 @@ looked up are in `run.json`.
 ### From Python
 
 ```python
-from drash import Claude, Settings, generate, report, shelf
+from drash import Claude, Settings, generate, lemmas, report, shelf
 
 run = generate("Genesis 17:1-8", Claude(), Settings(candidates=6, rounds=1))
 run = generate("Genesis 17:1-8", Claude(), Settings(style="new", explore=12))    # explore with the tools first
@@ -823,6 +895,9 @@ run = generate("Genesis 28:10-22", Claude(), Settings(style="simple"))          
 run = generate("Genesis 28:10-22", Claude(), Settings(style="simple,new"))         # one of each choice, combined
 run = generate("Torah", Claude(), question="Why is Jacob renamed Israel?")
 run = generate("Genesis 32", Claude(), library=shelf.load("masorah"))   # do not repeat the shared library
+held = shelf.load("masorah")
+run = generate("Genesis 32", Claude(), library=held,                    # build on entry 6, and cite it
+               build_on=lemmas.resolve(["6"], held, "masorah", "https://masorah.dev"))
 run.theorem["statement"], run.theorem["proof"]     # what was proved, or run.theorem is None
 print(report.markdown(run))
 ```
@@ -861,6 +936,7 @@ print(report.markdown(run))
 | [llm.py](src/drash/llm.py) | The two ways the model is called (one request with a fixed reply shape; a conversation with tools), and token accounting |
 | [report.py](src/drash/report.py) | The report, the full record, and the theorem file |
 | [shelf.py](src/drash/shelf.py) | Reading the shared library, and deciding whether a claim is already in it |
+| [lemmas.py](src/drash/lemmas.py) | The theorems a study is asked to build on: finding them, showing them to the model, and citing them in a proof |
 | [resources/](src/drash/resources) | The resources the model can load while proposing, one Markdown file each, and the few lines that list and load them |
 | [sources.py](src/drash/sources.py) | Fetching the traditional sources from Sefaria, choosing which to show, checking each quotation against its text, and the Ramak's chapter for each method |
 | [segulah.py](src/drash/segulah.py) | The texts `--segulah` chooses from |

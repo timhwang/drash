@@ -577,24 +577,52 @@ def _resources(loaded: str) -> str:
             + loaded)
 
 
+#: What each stage is told about the theorems a study was asked to build on (``drash --build-on``).
+_BUILDING = {
+    "focus": "Choose passages where they can be carried further.",
+    "explore": "Look for what could carry them further: the same words elsewhere, the same method on the words "
+               "beside them, what else the passage says of the things they name.",
+    "propose": "Propose theorems that go further than these: extend one, sharpen it, or join it to something new "
+               "in the text that bears on it. A new theorem rests on one of them formally when its goal contains "
+               "that theorem's statement, or one of its parts, spelled exactly as above and joined by 'and' to what "
+               "is new, with no brackets round it. That part is then cited from the earlier proof and not worked "
+               "out again. Do this wherever the new theorem truly depends on the earlier one. A goal that only "
+               "restates them, adding nothing, is not attempted.",
+    "judge": "A proposal serves this study when it goes further than one of them. One whose goal contains an "
+             "earlier statement or part exactly, joined to something new, rests on it formally: count that in its "
+             "favour only if the new part truly bears on the old one, and not if the two are merely set side by "
+             "side. A proposal that has nothing to do with any of them should score low.",
+}
+
+
+def _building(shown: str, stage: str) -> str:
+    """The theorems the study was asked to build on, and what this stage is to do with them."""
+    if not shown:
+        return ""
+    return ("\n\nTheorems to build on. This study was asked to build on these theorems. Each is already proved.\n\n"
+            f"{shown}\n\n{_BUILDING[stage]}")
+
+
 def propose(passage, count: int, question: str | None = None, style: str = "default", library: str = "",
-            findings: str = "", sources: str = "", resources: str = "") -> str:
+            findings: str = "", sources: str = "", resources: str = "", building: str = "") -> str:
     aim = f"Propose {count} theorems that bear on the question." if question else f"Propose {count} theorems about it."
     return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_sources(sources)}"
-            f"{_resources(resources)}{_library(library)}\n\n{aim} {wanted(style)}")
+            f"{_resources(resources)}{_library(library)}{_building(building, 'propose')}\n\n{aim} {wanted(style)}")
 
 
-def explore(passage, limit: int, question: str | None = None, library: str = "", style: str = "default") -> str:
+def explore(passage, limit: int, question: str | None = None, library: str = "", style: str = "default",
+            building: str = "") -> str:
     aim = ("Explore it with the tools for facts that bear on the question." if question
            else "Explore it with the tools for facts worth building theorems on.")
-    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_library(library)}\n\n{aim}"
+    return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_library(library)}"
+            f"{_building(building, 'explore')}\n\n{aim}"
             f"{_EXPLORE.get(parts(style)[0], '')} "
             f"You have at most {limit} tool calls. Then write your findings.")
 
 
-def focus(passage, question: str | None = None) -> str:
+def focus(passage, question: str | None = None, building: str = "") -> str:
     return (f"{_asked(question)}The segment is {passage.reference}: {passage.verses:,} verses, "
-            f"{passage.letters:,} letters.\n\nOutline:\n\n{passage.outline}\n\n"
+            f"{passage.letters:,} letters.\n\nOutline:\n\n{passage.outline}{_building(building, 'focus')}\n\n"
             "Choose the passages to read closely, and any words to look up.")
 
 
@@ -628,21 +656,22 @@ def _proposal(candidate) -> str:
     return "\n".join(lines)
 
 
-def judge(passage, candidates: list, question: str | None = None, style: str = "default") -> str:
-    return (f"{_asked(question)}{reading(passage)}\n\nThe emphasis of this study:\n{emphasis(style)}"
+def judge(passage, candidates: list, question: str | None = None, style: str = "default", building: str = "") -> str:
+    return (f"{_asked(question)}{reading(passage)}{_building(building, 'judge')}"
+            f"\n\nThe emphasis of this study:\n{emphasis(style)}"
             "\n\nThe proposals:\n\n" + "\n\n".join(_proposal(c) for c in candidates)
             + "\n\nJudge every proposal, using its id.")
 
 
 def refine(passage, candidates: list, count: int, question: str | None = None, style: str = "default",
-           library: str = "", findings: str = "", sources: str = "", resources: str = "") -> str:
+           library: str = "", findings: str = "", sources: str = "", resources: str = "", building: str = "") -> str:
     reviewed = []
     for c in candidates:
         unfaithful = "" if c.faithful else "\n  NOTE FROM THE JUDGE: the goal does not say what the plain statement says."
         reviewed.append(f"{_proposal(c)}\n  score: {c.score} out of 10{unfaithful}"
                         f"\n  critique: {c.critique}\n  suggestion: {c.suggestion}")
     return (f"{_asked(question)}{reading(passage)}{_lookup(passage)}{_findings(findings)}{_sources(sources)}"
-            f"{_resources(resources)}{_library(library)}\n\n"
+            f"{_resources(resources)}{_library(library)}{_building(building, 'propose')}\n\n"
             f"Your earlier proposals, with a judge's score (1 to 10) and comments:\n\n"
             + "\n\n".join(reviewed)
             + f"\n\n{wanted(style)}"
@@ -654,8 +683,14 @@ def refine(passage, candidates: list, count: int, question: str | None = None, s
 
 
 def exegesis(passage, candidate, theorem: dict, question: str | None = None, sources: str = "",
-             resources: str = "") -> str:
+             resources: str = "", building: str = "") -> str:
     extra = []
+    if building:
+        cited = theorem.get("cites") or []
+        extra.append("This study was asked to build on these theorems, which were proved before it:\n\n" + building
+                     + "\n\n" + (f"The proof cites {', '.join(cited)}: the new theorem rests on what was proved there, "
+                                   "and adds to it. " if cited else "The proof does not cite them. ")
+                     + "Say what the new theorem adds to what was already proved.")
     if theorem.get("filled"):
         extra.append("The prover filled in: " + ", ".join(f"{hole} = {value}" for hole, value in theorem["filled"].items()))
     if theorem.get("solutions", 1) > 1:

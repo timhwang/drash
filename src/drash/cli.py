@@ -4,12 +4,13 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import re
 import sys
 
 import anthropic
 from remez import library as libraries
 
-from . import prompts, report
+from . import lemmas, prompts, report
 from .llm import DEFAULT_MODEL, Claude, ModelCutOff, ModelRefused
 from . import shelf
 from .pipeline import Settings, generate
@@ -28,6 +29,11 @@ examples:
   starting from a question:
   drash --question "Why is Jacob renamed Israel?"                 across the whole Torah
   drash "Genesis 32" --question "Why is Jacob renamed Israel?"    within one passage
+
+  building on theorems already proved, alone or with a passage or a question:
+  drash --build-on 6                                 entry 6 of masorah, on the passage it is about
+  drash "Genesis 33" --build-on 6 --build-on 1       two entries, read against another passage
+  drash --build-on mine.kab -q "What does the name hide?"   a theorem file of your own
 
   when a run has proved something you want to keep:
   drash submit                      send the latest run's theorem and exegesis to masorah
@@ -53,6 +59,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("-q", "--question", metavar="TEXT",
                         help="an open question to start from; the model chooses what to read and proposes "
                              "theorems that bear on it")
+    parser.add_argument("--build-on", action="append", metavar="THEOREM", dest="build_on",
+                        help="a theorem already proved, for the study to build on: an entry of the library by its "
+                             "number (6) or its file (0006-shechem-spells-your-name), or a theorem file of your own "
+                             "(mine.kab). Every stage is shown it and asked to go further; where the new theorem "
+                             "restates it, or a part of it, the proof cites it. May be given more than once. Alone, "
+                             "with no segment and no question, the study reads the passage the theorems are about")
     parser.add_argument("--style", action="append", metavar="KIND",
                         help="what the study puts first, as two independent choices. Depth: 'simple' (one relation "
                              "between two words) or 'deep' (several facts together, or a claim about a whole "
@@ -86,9 +98,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if min(args.candidates, args.attempts) < 1 or args.rounds < 0:
         parser.error("--candidates and --attempts must be at least 1, and --rounds at least 0")
-    if not args.reference and not args.question:
-        parser.error('give a segment of the Torah, a --question, or both')
-    reference = args.reference or "Torah"
+    if not args.reference and not args.question and not args.build_on:
+        parser.error('give a segment of the Torah, a --question, theorems to --build-on, or any of these together')
 
     try:
         style = prompts.style_name(",".join(args.style or ["default"]))
@@ -101,7 +112,17 @@ def main(argv: list[str] | None = None) -> int:
     log = (lambda message: None) if args.quiet else (lambda message: print(message, file=sys.stderr))
     try:
         held = None if args.no_library else shelf.load(args.library, log)
-        run = generate(reference, Claude(), settings, log, question=args.question, library=held)
+        entries = [item for item in args.build_on or [] if not pathlib.Path(item).expanduser().is_file()]
+        # an entry of the library is found in its list, which is read for that even when the library is not consulted
+        listed = held or (shelf.load(args.library, lambda message: None) if entries else None)
+        build_on = lemmas.resolve(args.build_on, listed, args.library, report.LIBRARY_SITES.get(args.library))
+    except lemmas.LemmaError as error:
+        return _fail(str(error))
+    about = list(dict.fromkeys(lemma["passage"] for lemma in build_on if lemma["passage"]))
+    # with theorems alone: the passage they are about if they share one, else the whole Torah, the model choosing
+    reference = args.reference or (about[0] if len(about) == 1 and not args.question else "Torah")
+    try:
+        run = generate(reference, Claude(), settings, log, question=args.question, library=held, build_on=build_on)
     except ValueError as error:  # a reference that is not in the Torah
         hint = "" if args.question else f'; to ask a question instead, use: drash --question "{reference}"'
         return _fail(f"{error}{hint}")
@@ -360,6 +381,12 @@ def submit(argv: list[str]) -> int:
         return _fail(f"this run was already sent, as {before.get('file')} ({before.get('url')}). "
                      "To send it once more, add --again; to see your other runs, drash submit --list")
 
+    outside = [target for target in re.findall(r'^\s*import\s+"([^"]+)"', theorem.read_text(encoding="utf-8"), re.M)
+               if not target.replace("\\", "/").startswith(f"{args.to}/")]
+    if outside:  # the proof cites a theorem the library does not hold, so the library could not check it
+        return _fail(f"this theorem's proof cites {', '.join(outside)}, which is not in {args.to}. Send that theorem "
+                     f"first, then run drash again with --build-on and its entry number, so that the proof cites the "
+                     "entry.")
     said = libraries.header(theorem.read_text(encoding="utf-8"))
     stated = next((line for line in theorem.read_text(encoding="utf-8").splitlines() if line.startswith("theorem ")), "")
     claim = _claim(folder)

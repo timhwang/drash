@@ -45,8 +45,13 @@ def markdown(run: Run) -> str:
                   f"*Why it was proposed.* {_linked(chosen.motivation, _behind(chosen, chosen.citations))}", "",
                   "*Known or new.* " + _standing(chosen), "",
                   "## Formal statement and proof", "",
-                  "```", f"theorem : {theorem['statement']}", f"by {theorem['proof']}", "```", "",
+                  "```", *(theorem.get("imports") or []), f"theorem : {theorem['statement']}", f"by {theorem['proof']}",
+                  "```", "",
                   f"Checked by the proof kernel of remez (kernel {run.kernel}).", ""]
+        if theorem.get("cites"):
+            lines += ["The proof cites " + ", ".join(_built_on(lemma, False) for lemma in run.building if lemma.get("cited"))
+                      + ". Those parts are taken from the earlier proofs, which the kernel checked again here, and are "
+                        "not worked out a second time.", ""]
         if theorem["filled"]:
             lines += ["The goal was proposed with blanks, which the prover filled: "
                       + ", ".join(f"`{hole}` = {value}" for hole, value in theorem["filled"].items()) + ".", ""]
@@ -82,10 +87,19 @@ def markdown(run: Run) -> str:
         lines.append(f"- Library: {_library(run.library['name'])}")
     if run.resources:
         lines.append("- Resources: " + ", ".join(f"[{resource['title']}]({resource['url']})" for resource in run.resources))
+    if run.building:
+        lines.append("- Builds on: " + "; ".join(_built_on(lemma, bool(chosen)) for lemma in run.building))
     lines += [
               f"- Tokens: {totals.get('input', 0):,} in ({totals.get('cache_read', 0):,} more read from cache), "
               f"{totals.get('output', 0):,} out, over {totals.get('calls', 0)} calls"]
     return "\n".join(lines) + "\n"
+
+
+def _built_on(lemma: dict, proved: bool) -> str:
+    """A theorem the study was asked to build on, as a link where it has a page, with whether the proof cites it."""
+    name = f"{lemma['label']}, {lemma['title']}"
+    how = "" if not proved else " (cited in the proof)" if lemma.get("cited") else " (not cited in the proof)"
+    return (f"[{name}]({lemma['url']})" if lemma.get("url") else name) + how
 
 
 #: Where a shared library can be read, when it has a site of its own.
@@ -210,7 +224,9 @@ def theorem_file(run: Run) -> str | None:
     name = name if name[0].isalpha() else f"t_{name}"
     return (f"-- Title: {chosen.title}\n-- Passage: {_place(run.reference)}\n"
             f"-- Proposed by an AI model; proved by the prover of remez.\n-- {chosen.statement}\n\n"
-            f"theorem {name} : {run.theorem['statement']}\nby {run.theorem['proof']}\n")
+            + "".join(f"{line}\n" for line in run.theorem.get("imports") or [])
+            + ("\n" if run.theorem.get("imports") else "")
+            + f"theorem {name} : {run.theorem['statement']}\nby {run.theorem['proof']}\n")
 
 
 def save(run: Run, directory: str | pathlib.Path) -> pathlib.Path:

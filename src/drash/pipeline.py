@@ -30,7 +30,7 @@ from remez.prover.solve import Solver
 
 from . import passage as passages
 from . import segulah as segulot
-from . import prompts, shelf
+from . import lemmas, prompts, shelf
 from . import resources as kept
 from . import sources as traditional
 from .llm import DEFAULT_MODEL, LLM
@@ -101,6 +101,7 @@ class Run:
     exploration: dict | None = None  # what the model found with the tools before proposing, if it explored
     sources: dict | None = None  # the traditional sources read for the passage, if they were fetched
     resources: list = field(default_factory=list)  # the resources the proved theorem builds on, among those the model loaded
+    building: list = field(default_factory=list)  # the theorems the study was asked to build on; "cited" if the proof cites one
     methods: list = field(default_factory=list)  # the letter methods the theorem uses, each with the Ramak's chapter
 
     def to_json(self) -> dict:
@@ -109,7 +110,8 @@ class Run:
 
 def generate(reference: str, llm: LLM, settings: Settings | None = None,
              log: Callable[[str], None] = lambda message: None, question: str | None = None,
-             library: dict | None = None, fetch_sources: Callable | None = None) -> Run:
+             library: dict | None = None, fetch_sources: Callable | None = None,
+             build_on: list | None = None) -> Run:
     """Run the whole pipeline on a segment of the Torah.
 
     With a ``question``, the study starts from it: the model chooses what to
@@ -131,6 +133,12 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     proposer and the refiner, and may be built on without a citation.  Each
     proposal says which resources it builds on; the writer of the exegesis is
     shown, and the run records, only those of the theorem that was proved.
+
+    ``build_on`` is a list of theorems already proved (from
+    :func:`drash.lemmas.resolve`).  Every stage is shown them and asked for
+    theorems that go further.  Where the theorem that is proved restates one of
+    them, or a part of one, the proof cites it, and the kernel checks the
+    result with the earlier theorem imported.
     """
     settings = settings or Settings()
     settings = dataclasses.replace(settings, style=prompts.style_name(settings.style))  # ValueError if it is not one
@@ -141,23 +149,30 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     passage = passages.load(reference)
     run = Run(passage.reference, datetime.datetime.now().astimezone().isoformat(timespec="seconds"), question,
               settings, passage, text=remez.torah().fingerprint(), segulah=recited)
-    held = shelf.known(library)  # every part of every theorem already proved, in the kernel's spelling
+    build_on = list(build_on or [])
+    building = lemmas.listing(build_on)  # the theorems to build on, as the model is shown them
+    run.building = [{**lemma, "cited": False} for lemma in build_on]
+    # every part of every theorem already proved, in the kernel's spelling: a new theorem must add to these
+    held = {**lemmas.parts(build_on), **shelf.known(library)}
     if library:
         run.library = {"name": library["library"], "entries": library["entries"], "theorems": library["theorems"],
                        "signed": library["generated"], "commit": library.get("commit")}
     log(f"{passage.reference}: {passage.verses:,} verses, {passage.words:,} words, {passage.letters:,} letters")
     if question:
         log(f"question: {question}")
+    if build_on:
+        log("building on: " + "; ".join(f"{lemma['label']} ({lemma['title']})" for lemma in build_on))
 
     if not passage.whole:
         log("too long to read whole; asking the model which passages to read closely and which words to look up")
-        chosen = llm.ask("focus", prompts.FOCUS_SYSTEM, prompts.focus(passage, question), prompts.FOCUS,
+        chosen = llm.ask("focus", prompts.FOCUS_SYSTEM, prompts.focus(passage, question, building), prompts.FOCUS,
                          model=settings.model, effort="medium")
         passages.focus(passage, chosen["passages"])
         passages.look_up(passage, chosen.get("terms") or [])
         log("reading " + ", ".join(passage.reading))
 
-    shown = shelf.listing(library, passage)  # what the library already holds, for the model to steer clear of
+    # what the library already holds, for the model to steer clear of: all but the entries it is to build on
+    shown = shelf.listing(_without(library, build_on), passage)
     read = (fetch_sources or traditional.load)(passage.reading, log) if settings.sources else []
     cited = traditional.listing(read)  # the sources as the model is shown them
     if settings.sources:
@@ -183,7 +198,7 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     if settings.explore > 0:
         log(f"exploring with the tools (up to {settings.explore} calls)")
         explored = llm.explore("explore", prompts.EXPLORER_SYSTEM,
-                               prompts.explore(passage, settings.explore, question, shown, settings.style),
+                               prompts.explore(passage, settings.explore, question, shown, settings.style, building),
                                exploring_tools() + shelf_tools,
                                lambda name, arguments: (load_resource(name, arguments) if name == kept.TOOL
                                                         else use_tool(name, arguments, log)),
@@ -198,7 +213,7 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
     log(f"proposing {settings.candidates} theorems")
     proposed = llm.ask("propose", prompts.proposer_system(),
                        prompts.propose(passage, settings.candidates, question, settings.style, shown, findings, cited,
-                                       "\n\n".join(loaded.values())),
+                                       "\n\n".join(loaded.values()), building),
                        prompts.CANDIDATES, model=settings.model, effort=settings.effort,
                        tools=shelf_tools or None, run_tool=load_resource)
     candidates = _candidates(proposed, round_number=0)
@@ -224,14 +239,14 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
         if settings.sources and loose:
             log(f"  sources: {loose} of the motivations name a source without a confirmed quotation")
         log(f"judging round {round_number + 1}" + _malformed_note(candidates))
-        _apply(candidates, _judged(llm, passage, candidates, question, settings, log))
+        _apply(candidates, _judged(llm, passage, candidates, question, settings, log, building))
         run.history.append([asdict(c) for c in candidates])
         log("  best so far: " + "; ".join(f"{c.title} ({c.score})" for c in rank(candidates)[:2]))
         if round_number < settings.rounds:
             log("refining")
             improved = llm.ask("refine", prompts.proposer_system(),
                                prompts.refine(passage, candidates, settings.candidates, question, settings.style,
-                                              shown, findings, cited, "\n\n".join(loaded.values())),
+                                              shown, findings, cited, "\n\n".join(loaded.values()), building),
                                prompts.CANDIDATES,
                                model=settings.model, effort=settings.effort,
                                tools=shelf_tools or None, run_tool=load_resource)
@@ -246,7 +261,7 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
 
     for candidate in [c for c in run.candidates if not c.problems and not c.repeats][: settings.attempts]:
         log(f"attempting to prove: {candidate.title}")
-        theorem = prove(candidate.goal, held)
+        theorem = prove(candidate.goal, held, build_on)
         if theorem.get("repeats"):  # everything the prover found is on the shelf already
             candidate.status, candidate.outcome = "in library", theorem["reason"]
             candidate.repeats = theorem["repeats"]
@@ -256,6 +271,10 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
             candidate.status, candidate.outcome = "proved", theorem["statement"]
             run.theorem, run.chosen = theorem, candidate.id
             log("  proved, and checked by the kernel")
+            for lemma in run.building:
+                lemma["cited"] = lemma["label"] in theorem["cites"]
+            if theorem["cites"]:
+                log(f"  the proof cites {', '.join(theorem['cites'])}")
             break
         candidate.status, candidate.outcome = "not proved", theorem["reason"]
         log(f"  not proved: {theorem['reason']}")
@@ -267,7 +286,7 @@ def generate(reference: str, llm: LLM, settings: Settings | None = None,
         run.resources = [{"name": name, "title": kept.title(name), "url": kept.page(name)} for name in used]
         run.exegesis = llm.ask("exegesis", prompts.EXEGESIS_SYSTEM,
                                prompts.exegesis(passage, selected, run.theorem, question, cited,
-                                                "\n\n".join(loaded[name] for name in used)),
+                                                "\n\n".join(loaded[name] for name in used), building),
                                prompts.EXEGESIS, model=settings.model, effort="medium")
         run.methods = traditional.methods(run.theorem["statement"])
         confirmed, dropped = _confirmed(run.exegesis.get("citations"), read)
@@ -331,12 +350,28 @@ def syntax_problems(goal: str) -> list[str]:
     return []
 
 
-def prove(goal: str, held: dict | None = None) -> dict:
+def _without(library: dict | None, build_on: list) -> dict | None:
+    """A library's manifest without the entries a study is to build on: those are shown apart, to be used."""
+    named = {lemma["import"].rsplit("/", 1)[-1] for lemma in build_on if not lemma["local"]}
+    if not library or not named:
+        return library
+    rest = [entry for entry in library["contents"] if entry["file"].rsplit("/", 1)[-1].removesuffix(".kab") not in named]
+    return {**library, "contents": rest, "entries": library["entries"] - (len(library["contents"]) - len(rest))}
+
+
+def prove(goal: str, held: dict | None = None, build_on: list | None = None) -> dict:
     """Hand a goal to the prover.  Whatever comes back as proved has been checked by the kernel.
 
-    ``held`` is what a shared library already holds (:func:`drash.shelf.known`).
-    A result that is already there is passed over for the next one the prover
-    found; if all of them are there, nothing is proved and ``repeats`` says where.
+    ``held`` is what is already proved: the parts of the theorems in a shared
+    library (:func:`drash.shelf.known`) and of those the study builds on.  A
+    result that is all there already is passed over for the next one the prover
+    found; if every one is, nothing is proved and ``repeats`` says where.
+
+    ``build_on`` is the theorems the study was asked to build on.  Where the
+    result restates one of them, or a part of one, that part of the proof is
+    replaced by a citation, and the kernel checks the whole with the earlier
+    theorem imported.  If the kernel does not accept that, the proof stands as
+    the prover wrote it.
     """
     try:
         search = remez.solve(goal, limit=5)
@@ -354,14 +389,28 @@ def prove(goal: str, held: dict | None = None) -> dict:
                 "reason": f"what the prover found is already in the library as {where}"}
     found = fresh[0]
     # Read the result back as text and have the kernel check it once more, from scratch.
-    certificate = remez.prove(found.statement, by=found.proof)
+    proof, cited = found.proof, []
+    certificate = remez.prove(found.statement, by=proof)
+    if not certificate.proved:  # remez up to 0.6.3 writes "(P and Q) and R" without its brackets: flatten the proof to match
+        proof = lemmas.flat(found.proof)
+        certificate = remez.prove(found.statement, by=proof)
     if not certificate.proved:
         return {"proved": False, "reason": f"the kernel refused the prover's result: {certificate.reason}"}
+    citing, wanted = lemmas.cite(found.statement, proof, build_on or [])
+    if wanted:  # the same theorem, resting on the earlier ones: checked again, with them imported
+        try:
+            resting = lemmas.check(found.statement, citing, wanted)
+        except (language.ParseError, kernel.KernelError, OSError):
+            resting = None
+        if resting is not None and resting.proved:
+            proof, cited, certificate = citing, wanted, resting
     return {
         "proved": True,
         "goal": goal,
         "statement": found.statement,
-        "proof": found.proof,
+        "proof": proof,
+        "imports": [lemmas.import_line(lemma) for lemma in cited],
+        "cites": [lemma["label"] for lemma in cited],
         "filled": found.filled,
         "solutions": search.total,
         "complete": search.complete,
@@ -408,13 +457,14 @@ def _confirmed(claimed: list | None, read: list) -> tuple[list, list]:
     return held, dropped
 
 
-def _judged(llm: LLM, passage, candidates: list, question, settings: Settings, log) -> dict:
+def _judged(llm: LLM, passage, candidates: list, question, settings: Settings, log, building: str = "") -> dict:
     """The judge's reply.  If it leaves proposals out, the whole set is judged once more.
 
     The whole set, not just the ones left out, because the scores are relative to each other.
     """
     def ask() -> dict:
-        return llm.ask("judge", prompts.JUDGE_SYSTEM, prompts.judge(passage, candidates, question, settings.style),
+        return llm.ask("judge", prompts.JUDGE_SYSTEM,
+                       prompts.judge(passage, candidates, question, settings.style, building),
                        prompts.JUDGEMENTS, model=settings.judge_model, effort=settings.effort)
 
     def covered(reply: dict) -> int:
